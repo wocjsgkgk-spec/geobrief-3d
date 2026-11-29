@@ -286,11 +286,11 @@ const PBR_FRAGMENT_DIFFUSE = /* glsl */ `
   float shadowFactor = smoothstep(0.0, 1.8, max(0.0, vHeight));
   float finalGroundingAo = mix(0.92, 1.0, shadowFactor);
 
-  // [V-World 실사 방향성 외벽 음영 & 림 라이트] 양지 웜화이트 vs 음지 쿨스카이 대비로 입체감 극대화
+  // [V-World 실사 방향성 외벽 음영 & 림 라이트] 양지 웜화이트 vs 음지 쿨스카이 대비 + 음지 텍스처 가독성 확보
   if (isVerticalWall) {
-    float wallSunShade = mix(0.68, 1.08, clamp(NdotL * 0.65 + 0.35, 0.0, 1.0));
+    float wallSunShade = mix(0.76, 1.10, clamp(NdotL * 0.65 + 0.35, 0.0, 1.0));
     diffuseColor.rgb *= mix(wallSunShade, 1.0, uNightFactor * 0.7);
-    float rim = oneMinusNdotV2 * 0.10 * (1.0 - uNightFactor);
+    float rim = oneMinusNdotV2 * 0.11 * (1.0 - uNightFactor);
     diffuseColor.rgb += uSkyHorizonColor * rim;
   }
 

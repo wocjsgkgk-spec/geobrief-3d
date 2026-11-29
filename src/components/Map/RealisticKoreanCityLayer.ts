@@ -580,24 +580,24 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
       vworld3DTilesManager.initTileset('wonju');
 
       // 1. [V-World 3D WebGL / XDWorld 역공학(VWorldWebGLShaderSpec) 사양 조명 캘리브레이션]
-      // - ACESFilmic 톤매핑 기준 백화 현상(Overexposure) 제거 및 양지/음지 실사 음영 대비 복원
-      this.sunLight = new THREE.DirectionalLight(0xfff6e3, 1.55);
+      // - ACESFilmic 톤매핑 기준 밝고 선명한 V-World 주간 색감 + 양지/음지 실사 음영 대비
+      this.sunLight = new THREE.DirectionalLight(0xfff7e6, 1.65);
       const sunDir = getXDWorldSunDirection(215, 45);
       this.sunLight.position.set(sunDir[0] * 300, sunDir[1] * 300, sunDir[2] * 300);
       this.sunLight.castShadow = false;
       this.scene.add(this.sunLight);
 
-      // - 역광 음영 완화 보조광 (남동측 쿨 스카이 바운스: 0.36배로 양지-음지 입체 대비 유지)
-      this.fillLight = new THREE.DirectionalLight(0xdbeafe, 0.36);
+      // - 역광 음영 완화 보조광 (남동측 쿨 스카이 바운스: 0.46배로 음지 텍스처 가독성 확보)
+      this.fillLight = new THREE.DirectionalLight(0xdbeafe, 0.46);
       this.fillLight.position.set(160, 220, 140);
       this.scene.add(this.fillLight);
 
-      // - AmbientLight(환경광): 과노출 방지 0.34배
-      this.ambientLight = new THREE.AmbientLight(0xf1f5f9, 0.34);
+      // - AmbientLight(환경광): 밝고 선명한 주간 디테일 0.46배
+      this.ambientLight = new THREE.AmbientLight(0xf8fafc, 0.46);
       this.scene.add(this.ambientLight);
 
-      // - HemisphereLight: 청명 하늘 #bae6fd, 대지 반사 #94a3b8, 0.48배
-      this.hemisphereLight = new THREE.HemisphereLight(0xbae6fd, 0x94a3b8, 0.48);
+      // - HemisphereLight: 청명 하늘 #bae6fd, 대지 반사 #cbd5e1, 0.62배
+      this.hemisphereLight = new THREE.HemisphereLight(0xbae6fd, 0xcbd5e1, 0.62);
       this.scene.add(this.hemisphereLight);
 
       // [V-World 3D 실사화] 원거리 대기 원근감 안개 (선명한 근·중경 유지)
@@ -669,7 +669,7 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
           this.renderer.outputColorSpace = THREE.SRGBColorSpace;
           this.renderer.shadowMap.enabled = false;
           this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-          this.renderer.toneMappingExposure = 0.96;
+          this.renderer.toneMappingExposure = 1.10;
           const pr = typeof window !== 'undefined' ? Math.min(window.devicePixelRatio || 1, 1.5) : 1;
           this.renderer.setPixelRatio(pr);
         } catch (rErr) {
@@ -692,7 +692,7 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
       this.renderer.outputColorSpace = THREE.SRGBColorSpace;
       this.renderer.shadowMap.enabled = false;
       this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      this.renderer.toneMappingExposure = 0.96;
+      this.renderer.toneMappingExposure = 1.10;
       const pr = typeof window !== 'undefined' ? Math.min(window.devicePixelRatio || 1, 1.5) : 1;
       this.renderer.setPixelRatio(pr);
 
@@ -1117,21 +1117,21 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
     }
 
     this.sunLight.color.set(actualSunColor);
-    this.sunLight.intensity = Math.max(0.25, Math.min(1.65, intensity * 1.1));
+    this.sunLight.intensity = Math.max(0.28, Math.min(1.72, intensity * 1.15));
 
     const nightAtten = 1.0 - SHARED_PBR_UNIFORMS.uNightFactor.value * 0.65;
     if (this.fillLight) {
       this.fillLight.position.set(160, 220, 140);
-      this.fillLight.intensity = Math.max(0.14, 0.38 * nightAtten);
+      this.fillLight.intensity = Math.max(0.16, 0.46 * nightAtten);
     }
     if (this.ambientLight) {
-      this.ambientLight.intensity = Math.max(0.18, Math.min(0.40, intensity * 0.25 * nightAtten));
-      this.ambientLight.color.set(0xf1f5f9);
+      this.ambientLight.intensity = Math.max(0.22, Math.min(0.50, intensity * 0.33 * nightAtten));
+      this.ambientLight.color.set(0xf8fafc);
     }
     if (this.hemisphereLight) {
-      this.hemisphereLight.intensity = Math.max(0.22, Math.min(0.52, intensity * 0.35 * nightAtten));
+      this.hemisphereLight.intensity = Math.max(0.26, Math.min(0.65, intensity * 0.44 * nightAtten));
       this.hemisphereLight.color.set(0xbae6fd);
-      this.hemisphereLight.groundColor.set(0x94a3b8);
+      this.hemisphereLight.groundColor.set(0xcbd5e1);
     }
 
     // [3단계: mourner/suncalc & 브이월드 원경 대기 원근감(Aerial Perspective Fog)]
@@ -2071,8 +2071,9 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
 
         const sliceStartTime = performance.now();
         let sliceCount = 0;
-        const TIME_BUDGET_MS = this.hasInitialBuilt ? 22.0 : 45.0;
-        const MIN_SLICE_COUNT = this.hasInitialBuilt ? 80 : 250;
+        // [60fps 16.6ms 프레임 예산 엄수]: 초기 프리뷰 이후 슬라이스당 7.5ms 이하로 제한해 버벅거림 제로화
+        const TIME_BUDGET_MS = this.hasInitialBuilt ? 7.5 : 18.0;
+        const MIN_SLICE_COUNT = this.hasInitialBuilt ? 20 : 80;
 
         while (featureIdx < features.length && (sliceCount < MIN_SLICE_COUNT || (performance.now() - sliceStartTime) < TIME_BUDGET_MS)) {
           sliceCount++;
@@ -2107,7 +2108,7 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
               }
             }
           }
-          this.activeBuildIdleId = setTimeout(executeSlice, 0);
+          this.activeBuildIdleId = setTimeout(executeSlice, this.hasInitialBuilt ? 4 : 0);
         } else {
           // 전체 피처 슬라이싱 완료! 최종 1회 커밋으로 GPU 파이프라인 정체 0% 달성
           this.activeBuildIdleId = null;

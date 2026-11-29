@@ -1132,13 +1132,15 @@ export const MapViewer: React.FC = () => {
           // [60fps 단일 렌더러 분리]: 모드 1(facade)과 모드 2(native) 데이터 파이프라인 단일화
           const curMode = useMapStore.getState().renderMode3D || 'facade';
 
-          // [A] GeoJSON 소스에 실측 피처 주입
-          const vworldSrc = targetMap.getSource('vworld-buildings-source') as maplibregl.GeoJSONSource | undefined;
-          if (vworldSrc && typeof vworldSrc.setData === 'function') {
-            vworldSrc.setData({
-              type: 'FeatureCollection',
-              features: viewportFeatures.slice(0, 3000),
-            });
+          // [A] GeoJSON 소스에 실측 피처 주입 (facade 모드에서는 Three.js 단일 렌더러만 사용해 3,000동 워커 직렬화 스톨 제거)
+          if (curMode !== 'facade') {
+            const vworldSrc = targetMap.getSource('vworld-buildings-source') as maplibregl.GeoJSONSource | undefined;
+            if (vworldSrc && typeof vworldSrc.setData === 'function') {
+              vworldSrc.setData({
+                type: 'FeatureCollection',
+                features: viewportFeatures.slice(0, 3000),
+              });
+            }
           }
 
           // [B] Three.js RealisticKoreanCityLayer 정점 버퍼에 주입 (최대 6,500동 대규모 도심 표출)
