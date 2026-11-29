@@ -1027,16 +1027,19 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
       }
     } catch {}
 
-    // 1) 뷰포트 내 벡터 타일 건물 전면 수집 (화면 내 모든 건물 100% 3D 입체화 복원)
-    try {
-      const extracted = extractRenderedVectorBuildings(this.map);
-      if (extracted && extracted.length > 0) {
-        this.vectorTileFeatures = extracted;
-      }
-    } catch {}
-
-    // 2) 외부 실측 피처와 벡터 피처 스마트 결합 (건물 탈락 0%)
-    const combined = this.mergeBuildingFeatures(this.vectorTileFeatures, this.externalFeatures);
+    // 1) 로컬 브이월드 실측 데이터(>=50동)가 이미 있으면 무거운 동기식 queryRenderedFeatures 스킵 (버벅거림 제로화)
+    let combined: GeoJSON.Feature<GeoJSON.Polygon | GeoJSON.MultiPolygon>[];
+    if (this.externalFeatures.length >= 50) {
+      combined = this.externalFeatures;
+    } else {
+      try {
+        const extracted = extractRenderedVectorBuildings(this.map);
+        if (extracted && extracted.length > 0) {
+          this.vectorTileFeatures = extracted;
+        }
+      } catch {}
+      combined = this.mergeBuildingFeatures(this.vectorTileFeatures, this.externalFeatures);
+    }
 
     // [건물 ID 기반 증분 캐시 & 신규 미빌드 건물만 선별]
     let unbuiltCount = 0;
@@ -2425,11 +2428,7 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
     }
 
     if (this.activeBuildIdleId !== null) {
-      if (typeof window !== 'undefined' && 'cancelIdleCallback' in window) {
-        (window as any).cancelIdleCallback(this.activeBuildIdleId);
-      } else {
-        clearTimeout(this.activeBuildIdleId);
-      }
+      clearTimeout(this.activeBuildIdleId);
       this.activeBuildIdleId = null;
     }
     if (this.moveEndTimer) {
@@ -2439,14 +2438,15 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
     if (this.masterMesh) {
       this.scene.remove(this.masterMesh);
       this.masterGeometry?.dispose();
+      this.masterGeometry = null;
       this.masterMesh = null;
     }
-    console.log('[RealisticKoreanCityLayer] onRemove CALLED!');
     // [3-1 싱글톤 보존]: 16종 독립 Material 및 옥상 재질은 전역 싱글톤으로 영구 보존하여 렉 원천 차단
     this.materialMeshes = [];
     if (this.rooftopMesh) {
       this.scene.remove(this.rooftopMesh);
       this.rooftopGeometry?.dispose();
+      this.rooftopGeometry = null;
       this.rooftopMesh = null;
     }
     if (this.bridgeGroup) {
