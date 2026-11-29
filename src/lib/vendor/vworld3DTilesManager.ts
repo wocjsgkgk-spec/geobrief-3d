@@ -14,6 +14,7 @@ import { VWorldB3dmLoader, ParsedB3dmResult } from '@/lib/vendor/vworldB3dmLoade
 import { vworldReverseApiClient, VWorld3DTileset, VWorld3DTilesetRoot } from '@/lib/vendor/vworldReverseApiClient';
 import { jiangshanCameraCoalescer } from '@/lib/vendor/jiangshanCameraCoalescer';
 import { elevationCache } from '@/utils/elevationCache';
+import { computeTileSSE, disposeObject3DResources } from '@/lib/vendor/vworldOpenSourceSuite';
 
 export interface TileBoundingRegion {
   westDeg: number;
@@ -204,13 +205,13 @@ export class VWorld3DTilesManager {
       visibleTilesToRender
     );
 
-    // 뷰포트 중심 거리 기반 SSE 우선순위 정렬 (최대 24개 핵심 타일만 동시 활성화해 60 FPS 보장)
+    // [NASA-AMMOS/3DTilesRendererJS (MIT)] 뷰포트 중심 거리 + SSE 기반 우선순위 정렬 (최대 24개 핵심 타일)
     const centerLng = mapCenter.lng;
     const centerLat = mapCenter.lat;
     visibleTilesToRender.sort((a, b) => {
-      const da = Math.hypot(a.region.centerLng - centerLng, a.region.centerLat - centerLat);
-      const db = Math.hypot(b.region.centerLng - centerLng, b.region.centerLat - centerLat);
-      return da - db;
+      const da = Math.max(10, Math.hypot((a.region.centerLng - centerLng) * 88900, (a.region.centerLat - centerLat) * 111000));
+      const db = Math.max(10, Math.hypot((b.region.centerLng - centerLng) * 88900, (b.region.centerLat - centerLat) * 111000));
+      return computeTileSSE(40.0, db) - computeTileSSE(40.0, da);
     });
     const prioritizedTiles = visibleTilesToRender.slice(0, 24);
 
@@ -405,17 +406,7 @@ export class VWorld3DTilesManager {
       const [uri, entry] = entries[i];
       if (!entry.visible) {
         this.tilesGroup.remove(entry.group);
-        entry.group.traverse((obj) => {
-          if ((obj as THREE.Mesh).isMesh) {
-            const m = obj as THREE.Mesh;
-            m.geometry?.dispose();
-            if (Array.isArray(m.material)) {
-              m.material.forEach((mat) => mat.dispose());
-            } else {
-              m.material?.dispose();
-            }
-          }
-        });
+        disposeObject3DResources(entry.group);
         this.tileCache.delete(uri);
       }
     }

@@ -94,6 +94,11 @@ import { vworldReverseApiClient } from '@/lib/vendor/vworldReverseApiClient';
 import { VWorldB3dmLoader } from '@/lib/vendor/vworldB3dmLoader';
 import { vworld3DTilesManager } from '@/lib/vendor/vworld3DTilesManager';
 import { applyAtmosphericPerspectiveFog } from '@/lib/vendor/openSource3DEnhancer';
+import {
+  AdaptiveFramePacer,
+  computePreethamSkyColors,
+  getRegionalGroundBounceRgb,
+} from '@/lib/vendor/vworldOpenSourceSuite';
 // 교량 및 터널 가짜 3D 박스 메쉬 완전 제거 (위성사진 및 2D 벡터 원본 노출)
 // import { buildAuthenticBridgeMeshGroup, WONJU_AUTHENTIC_BRIDGES } from '@/utils/authenticBridgeBuilder';
 import {
@@ -260,6 +265,7 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
   private roadSignGroup: THREE.Group = new THREE.Group();
   // V-World 공식 LOD4 실사 3D 타일셋(.b3dm) 루트 씬 그룹
   private vworld3DTilesGroup: THREE.Group = vworld3DTilesManager.tilesGroup;
+  private framePacer = new AdaptiveFramePacer();
 
   // 60fps 무지연 렌더링을 위한 사전 할당 수학 객체 (GC 프리즈 방지)
   private renderMatrix = new THREE.Matrix4();
@@ -1119,6 +1125,12 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
     this.sunLight.color.set(actualSunColor);
     this.sunLight.intensity = Math.max(0.28, Math.min(1.72, intensity * 1.15));
 
+    // [mrdoob/three.js Sky.js (MIT)] 태양 고도각 기반 Preetham 하늘 산란 색조 동기화
+    const sunElevDeg = typeof dirOrAlt === 'number' ? dirOrAlt : 45;
+    const skyColors = computePreethamSkyColors(sunElevDeg, SHARED_PBR_UNIFORMS.uNightFactor.value);
+    SHARED_PBR_UNIFORMS.uSkyZenithColor.value.copy(skyColors.zenith);
+    SHARED_PBR_UNIFORMS.uSkyHorizonColor.value.copy(skyColors.horizon);
+
     const nightAtten = 1.0 - SHARED_PBR_UNIFORMS.uNightFactor.value * 0.65;
     if (this.fillLight) {
       this.fillLight.position.set(160, 220, 140);
@@ -1194,6 +1206,7 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
     this.setOrigin(newCenterLngLat, true);
     if (regionId) {
       vworld3DTilesManager.switchRegion(regionId);
+      SHARED_PBR_UNIFORMS.uGroundReflectColor.value.copy(getRegionalGroundBounceRgb(regionId));
     }
     if (this.map) {
       this.map.triggerRepaint();
@@ -2071,8 +2084,8 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
 
         const sliceStartTime = performance.now();
         let sliceCount = 0;
-        // [60fps 16.6ms 프레임 예산 엄수]: 초기 80동 프리뷰 후 슬라이스당 10.0ms 이하로 제한해 버벅거림 제로화
-        const TIME_BUDGET_MS = this.hasInitialBuilt ? 10.0 : 24.0;
+        // [Adaptive Frame Pacer]: 직전 프레임 시간 기반 동적 예산(5.0~10.0ms)으로 60 FPS 버벅거림 제로화
+        const TIME_BUDGET_MS = this.framePacer.getSliceBudgetMs(this.hasInitialBuilt);
         const MIN_SLICE_COUNT = this.hasInitialBuilt ? 25 : 80;
 
         while (featureIdx < features.length && (sliceCount < MIN_SLICE_COUNT || (performance.now() - sliceStartTime) < TIME_BUDGET_MS)) {
@@ -2373,8 +2386,10 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
       // GPU 파이프라인 스톨(gl.getParameter) 방지 및 FBO 상태 보존
       const prevFbo = options?.defaultFramebuffer ?? null;
 
+      const frameStart = performance.now();
       this.renderer.resetState();
       this.renderer.render(this.scene, this.camera);
+      this.framePacer.recordFrame(performance.now() - frameStart);
 
       if (gl && typeof (gl as any).bindFramebuffer === 'function') {
         (gl as any).bindFramebuffer(gl.FRAMEBUFFER, prevFbo);
