@@ -93,6 +93,7 @@ import {
 import { vworldReverseApiClient } from '@/lib/vendor/vworldReverseApiClient';
 import { VWorldB3dmLoader } from '@/lib/vendor/vworldB3dmLoader';
 import { vworld3DTilesManager } from '@/lib/vendor/vworld3DTilesManager';
+import { jiangshanCameraCoalescer } from '@/lib/vendor/jiangshanCameraCoalescer';
 import { applyAtmosphericPerspectiveFog } from '@/lib/vendor/openSource3DEnhancer';
 import {
   AdaptiveFramePacer,
@@ -1915,16 +1916,16 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
         continue;
       }
 
-      // [버벅거림 제로화] LOD 거리 현실화: 초근접(350m)만 LOD 3, 중거리(900m) LOD 2, 그 외 깔끔한 V-World LOD 1로 정점 65% 절감
+      // [V-World 실사화 도심 디테일 확대]: 근경 500m LOD 3(기단·쇼윈도·옥상), 중경 1,200m LOD 2, 원경 LOD 1
       let lodLevel: 1 | 2 | 3 = 3;
       if (zoom < 14.2) {
         lodLevel = 1;
       } else if (zoom < 15.3) {
-        lodLevel = distFromCenterM < 450 ? 2 : 1;
+        lodLevel = distFromCenterM < 600 ? 2 : 1;
       } else {
-        if (distFromCenterM < 350) {
+        if (distFromCenterM < 500) {
           lodLevel = 3;
-        } else if (distFromCenterM < 900) {
+        } else if (distFromCenterM < 1200) {
           lodLevel = 2;
         } else {
           lodLevel = 1;
@@ -2075,8 +2076,8 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
           return;
         }
 
-        // [인터랙션 잠금: 카메라 이동/회전/줌 중에는 가벼운 대기 후 재시도 (60fps 유지)]
-        if (this.map && (this.map.isMoving() || this.map.isRotating() || this.map.isZooming())) {
+        // [인터랙션 잠금: 카메라 이동/회전/줌/드래그 중에는 빌드 완전 동결 (60fps 끊킴 제로화)]
+        if (jiangshanCameraCoalescer.isInteracting || (this.map && (this.map.isMoving() || this.map.isRotating() || this.map.isZooming()))) {
           if (this.masterMesh) {
             this.isMoving = true;
             this.activeBuildIdleId = setTimeout(executeSlice, 150);
@@ -2124,7 +2125,11 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
               }
             }
           }
-          this.activeBuildIdleId = setTimeout(executeSlice, 0);
+          if (this.hasInitialBuilt && typeof window !== 'undefined' && typeof window.requestAnimationFrame === 'function') {
+            this.activeBuildIdleId = window.requestAnimationFrame(() => executeSlice());
+          } else {
+            this.activeBuildIdleId = setTimeout(executeSlice, 0);
+          }
         } else {
           // 전체 피처 슬라이싱 완료! 최종 1회 커밋으로 GPU 파이프라인 정체 0% 달성
           this.activeBuildIdleId = null;
@@ -2429,6 +2434,9 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
 
     if (this.activeBuildIdleId !== null) {
       clearTimeout(this.activeBuildIdleId);
+      if (typeof window !== 'undefined' && typeof window.cancelAnimationFrame === 'function') {
+        window.cancelAnimationFrame(this.activeBuildIdleId);
+      }
       this.activeBuildIdleId = null;
     }
     if (this.moveEndTimer) {

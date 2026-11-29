@@ -350,10 +350,14 @@ export class VWorld3DTilesManager {
               group.name = `Tile_${item.uri}`;
               group.frustumCulled = false;
 
-              // Mercator 상대 좌표 및 DEM 표고 정합 안착
+              // Mercator 상대 좌표 및 RTC_CENTER 기준 DEM 표고 차분 정합 (이중 고도 부양 100% 방지)
               const targetLng = parsed.rtcCenterWgs84?.lng ?? item.region.centerLng;
               const targetLat = parsed.rtcCenterWgs84?.lat ?? item.region.centerLat;
-              const elevY = map.getTerrain() ? Math.max(0, elevationCache.getFromMap(map, [targetLng, targetLat]) || 0) : 0;
+              const terrainElev = map.getTerrain() ? Math.max(0, elevationCache.getFromMap(map, [targetLng, targetLat]) || 0) : 0;
+              const rtcAltApprox = parsed.rtcCenterWgs84 ? Math.max(0, parsed.rtcCenterWgs84.alt - 28.0) : 0;
+              const elevY = parsed.rtcCenterWgs84 && terrainElev > 0
+                ? Math.max(-40, Math.min(40, terrainElev - rtcAltApprox))
+                : terrainElev;
 
               const tileMerc = maplibregl.MercatorCoordinate.fromLngLat([targetLng, targetLat], 0);
               const dx = (tileMerc.x - originMercator.x) / originMeterScale;

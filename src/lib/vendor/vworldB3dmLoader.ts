@@ -155,13 +155,13 @@ export function createEcefToThreeMatrix(lngDeg: number, latDeg: number): THREE.M
   const cosLat = Math.cos(latRad);
 
   const mat = new THREE.Matrix4();
-  // Row 0: East = [-sinLng, cosLng, 0]
-  // Row 1: Up   = [cosLat * cosLng, cosLat * sinLng, sinLat]
-  // Row 2: South = [-sinLat * cosLng, -sinLat * sinLng, -cosLat]
+  // Row 0: East  = [-sinLng, cosLng, 0]
+  // Row 1: Up    = [cosLat * cosLng, cosLat * sinLng, sinLat]
+  // Row 2: South = [sinLat * cosLng, sinLat * sinLng, -cosLat] (det = +1 직교 순수 회전)
   mat.set(
     -sinLng,            cosLng,            0,       0,
     cosLat * cosLng,   cosLat * sinLng,   sinLat,   0,
-    -sinLat * cosLng,  -sinLat * sinLng,  -cosLat,  0,
+    sinLat * cosLng,   sinLat * sinLng,  -cosLat,  0,
     0,                 0,                 0,       1
   );
   return mat;
