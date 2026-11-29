@@ -2071,9 +2071,9 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
 
         const sliceStartTime = performance.now();
         let sliceCount = 0;
-        // [60fps 16.6ms 프레임 예산 엄수]: 초기 프리뷰 이후 슬라이스당 7.5ms 이하로 제한해 버벅거림 제로화
-        const TIME_BUDGET_MS = this.hasInitialBuilt ? 7.5 : 18.0;
-        const MIN_SLICE_COUNT = this.hasInitialBuilt ? 20 : 80;
+        // [60fps 16.6ms 프레임 예산 엄수]: 초기 80동 프리뷰 후 슬라이스당 10.0ms 이하로 제한해 버벅거림 제로화
+        const TIME_BUDGET_MS = this.hasInitialBuilt ? 10.0 : 24.0;
+        const MIN_SLICE_COUNT = this.hasInitialBuilt ? 25 : 80;
 
         while (featureIdx < features.length && (sliceCount < MIN_SLICE_COUNT || (performance.now() - sliceStartTime) < TIME_BUDGET_MS)) {
           sliceCount++;
@@ -2096,8 +2096,8 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
         }
 
         if (featureIdx < features.length) {
-          // [무정지 60fps 커밋]: 초기 80동 프리뷰 후에는 600동 단위로 일괄 GPU 커밋해 이동 중 버벅거림 제거
-          if ((!this.hasInitialBuilt && newlyAddedCount >= 80) || newlyAddedCount >= 600) {
+          // [무정지 60fps 커밋]: 초기 80동 프리뷰 후 240동 단위로 부드럽게 일괄 GPU 커밋
+          if ((!this.hasInitialBuilt && newlyAddedCount >= 80) || newlyAddedCount >= 240) {
             if (this.hasAnySlotVertices()) {
               this.commitAccumulatedGeometry();
               this.options.onBuildingCountChange?.(this.builtBuildingKeys.size);
@@ -2108,7 +2108,7 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
               }
             }
           }
-          this.activeBuildIdleId = setTimeout(executeSlice, this.hasInitialBuilt ? 4 : 0);
+          this.activeBuildIdleId = setTimeout(executeSlice, 0);
         } else {
           // 전체 피처 슬라이싱 완료! 최종 1회 커밋으로 GPU 파이프라인 정체 0% 달성
           this.activeBuildIdleId = null;
