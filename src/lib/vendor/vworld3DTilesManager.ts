@@ -204,13 +204,23 @@ export class VWorld3DTilesManager {
       visibleTilesToRender
     );
 
+    // 뷰포트 중심 거리 기반 SSE 우선순위 정렬 (최대 24개 핵심 타일만 동시 활성화해 60 FPS 보장)
+    const centerLng = mapCenter.lng;
+    const centerLat = mapCenter.lat;
+    visibleTilesToRender.sort((a, b) => {
+      const da = Math.hypot(a.region.centerLng - centerLng, a.region.centerLat - centerLat);
+      const db = Math.hypot(b.region.centerLng - centerLng, b.region.centerLat - centerLat);
+      return da - db;
+    });
+    const prioritizedTiles = visibleTilesToRender.slice(0, 24);
+
     const now = Date.now();
     const activeUris = new Set<string>();
     const newActiveBounds: TileBoundingRegion[] = [];
 
     // 1. 이미 캐시에 존재하는 타일 즉각 표시 & 위치 보정
-    for (let i = 0; i < visibleTilesToRender.length; i++) {
-      const item = visibleTilesToRender[i];
+    for (let i = 0; i < prioritizedTiles.length; i++) {
+      const item = prioritizedTiles[i];
       activeUris.add(item.uri);
 
       const cached = this.tileCache.get(item.uri);
@@ -231,8 +241,8 @@ export class VWorld3DTilesManager {
         const dz = (tileMerc.y - originMercator.y) / originMeterScale;
         cached.group.position.set(dx, elevY, dz);
         cached.group.updateMatrix();
-      } else if (!this.loadingUris.has(item.uri)) {
-        // 미캐싱 타일은 큐에 추가
+      } else if (!this.loadingUris.has(item.uri) && !this.loadQueue.some((q) => q.uri === item.uri)) {
+        // 미캐싱 타일은 큐에 추가 (중복 적재 방지)
         this.loadQueue.push(item);
       }
     }
@@ -308,6 +318,7 @@ export class VWorld3DTilesManager {
     const activeRegionAtStart = this.currentRegion;
 
     try {
+      const CONCURRENT_TILE_LOADS = 4;
       while (this.loadQueue.length > 0) {
         if (this.currentRegion !== activeRegionAtStart) break;
 
@@ -317,55 +328,63 @@ export class VWorld3DTilesManager {
           continue;
         }
 
-        const item = this.loadQueue.shift();
-        if (!item || this.tileCache.has(item.uri) || this.loadingUris.has(item.uri)) continue;
-
-        this.loadingUris.add(item.uri);
-
-        try {
-          const sep = item.uri.includes('?') ? '&' : '?';
-          const tileUrl = `/api/vworld/3dtiles/${item.uri}${sep}region=${encodeURIComponent(activeRegionAtStart)}`;
-          const parsed: ParsedB3dmResult = await VWorldB3dmLoader.loadFromUrl(tileUrl, renderer);
-          if (this.currentRegion !== activeRegionAtStart) break;
-
-          const group = parsed.scene;
-          group.name = `Tile_${item.uri}`;
-          group.frustumCulled = false;
-
-          // Mercator 상대 좌표 및 DEM 표고 정합 안착
-          const targetLng = parsed.rtcCenterWgs84?.lng ?? item.region.centerLng;
-          const targetLat = parsed.rtcCenterWgs84?.lat ?? item.region.centerLat;
-          const elevY = map.getTerrain() ? Math.max(0, elevationCache.getFromMap(map, [targetLng, targetLat]) || 0) : 0;
-
-          const tileMerc = maplibregl.MercatorCoordinate.fromLngLat([targetLng, targetLat], 0);
-          const dx = (tileMerc.x - originMercator.x) / originMeterScale;
-          const dz = (tileMerc.y - originMercator.y) / originMeterScale;
-
-          group.position.set(dx, elevY, dz);
-          group.updateMatrix();
-
-          this.tilesGroup.add(group);
-
-          const modelNames = parsed.batchTable?.MODEL_NAME || [];
-
-          this.tileCache.set(item.uri, {
-            uri: item.uri,
-            region: item.region,
-            group,
-            totalVertices: parsed.totalVertices,
-            modelNames,
-            lastUsedTime: Date.now(),
-            visible: true,
-          });
-          this.activeTileBounds.push(item.region);
-        } catch {
-          // 타일 미제공 영역에서는 절차적 실사 3D 메쉬가 자동으로 대체 표출되므로 무음 처리
-        } finally {
-          this.loadingUris.delete(item.uri);
+        const batch: { uri: string; region: TileBoundingRegion }[] = [];
+        while (batch.length < CONCURRENT_TILE_LOADS && this.loadQueue.length > 0) {
+          const item = this.loadQueue.shift();
+          if (!item || this.tileCache.has(item.uri) || this.loadingUris.has(item.uri)) continue;
+          this.loadingUris.add(item.uri);
+          batch.push(item);
         }
+        if (batch.length === 0) continue;
 
-        // 8ms 대기하여 브라우저 렌더링 프레임 확보
-        await new Promise((r) => setTimeout(r, 8));
+        await Promise.allSettled(
+          batch.map(async (item) => {
+            try {
+              const sep = item.uri.includes('?') ? '&' : '?';
+              const tileUrl = `/api/vworld/3dtiles/${item.uri}${sep}region=${encodeURIComponent(activeRegionAtStart)}`;
+              const parsed: ParsedB3dmResult = await VWorldB3dmLoader.loadFromUrl(tileUrl, renderer);
+              if (this.currentRegion !== activeRegionAtStart) return;
+
+              const group = parsed.scene;
+              group.name = `Tile_${item.uri}`;
+              group.frustumCulled = false;
+
+              // Mercator 상대 좌표 및 DEM 표고 정합 안착
+              const targetLng = parsed.rtcCenterWgs84?.lng ?? item.region.centerLng;
+              const targetLat = parsed.rtcCenterWgs84?.lat ?? item.region.centerLat;
+              const elevY = map.getTerrain() ? Math.max(0, elevationCache.getFromMap(map, [targetLng, targetLat]) || 0) : 0;
+
+              const tileMerc = maplibregl.MercatorCoordinate.fromLngLat([targetLng, targetLat], 0);
+              const dx = (tileMerc.x - originMercator.x) / originMeterScale;
+              const dz = (tileMerc.y - originMercator.y) / originMeterScale;
+
+              group.position.set(dx, elevY, dz);
+              group.updateMatrix();
+
+              this.tilesGroup.add(group);
+
+              const modelNames = parsed.batchTable?.MODEL_NAME || [];
+
+              this.tileCache.set(item.uri, {
+                uri: item.uri,
+                region: item.region,
+                group,
+                totalVertices: parsed.totalVertices,
+                modelNames,
+                lastUsedTime: Date.now(),
+                visible: true,
+              });
+              this.activeTileBounds.push(item.region);
+            } catch (tileErr) {
+              console.warn(`[VWorld3DTilesManager] Tile load notice (${item.uri}):`, tileErr);
+            } finally {
+              this.loadingUris.delete(item.uri);
+            }
+          })
+        );
+
+        map.triggerRepaint();
+        await new Promise((r) => setTimeout(r, 4));
       }
     } finally {
       this.isProcessingQueue = false;

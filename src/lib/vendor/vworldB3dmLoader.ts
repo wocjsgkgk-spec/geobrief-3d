@@ -25,7 +25,6 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
 import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
-import { attachSharedPbrShader } from '@/lib/vendor/photorealisticPbrShader';
 
 export interface B3dmHeader {
   magic: string;
@@ -284,15 +283,28 @@ export class VWorldB3dmLoader {
                 totalVertices += mesh.geometry.attributes.position.count;
               }
 
-              // StreetsGL + V-World PBR 셰이더 및 전역 0-GC Uniform 바인딩
+              // [NASA-AMMOS/3DTilesRendererJS 패턴] V-World .b3dm 내장 glTF 2.0 실사 포토 텍스처 보존
+              // (절차적 건물 전용 aHeight 어트리뷰트 셰이더 주입으로 인한 셰이더 컴파일 실패/백화 차단)
+              const normalizeVworldPhotoMaterial = (mat: THREE.Material) => {
+                mat.side = THREE.DoubleSide;
+                const std = mat as THREE.MeshStandardMaterial;
+                if (std.isMeshStandardMaterial) {
+                  if (std.map) {
+                    std.map.colorSpace = THREE.SRGBColorSpace;
+                    std.map.needsUpdate = true;
+                  }
+                  std.roughness = typeof std.roughness === 'number' ? Math.max(0.55, std.roughness) : 0.72;
+                  std.metalness = typeof std.metalness === 'number' ? Math.min(0.15, std.metalness) : 0.05;
+                  std.envMapIntensity = 0.85;
+                  std.needsUpdate = true;
+                }
+              };
               if (Array.isArray(mesh.material)) {
                 for (let i = 0; i < mesh.material.length; i++) {
-                  attachSharedPbrShader(mesh.material[i]);
-                  mesh.material[i].side = THREE.DoubleSide;
+                  normalizeVworldPhotoMaterial(mesh.material[i]);
                 }
               } else if (mesh.material) {
-                attachSharedPbrShader(mesh.material);
-                mesh.material.side = THREE.DoubleSide;
+                normalizeVworldPhotoMaterial(mesh.material);
               }
 
               mesh.castShadow = false;
