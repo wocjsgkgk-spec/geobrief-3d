@@ -1860,7 +1860,7 @@ export const ControlPanel: React.FC = () => {
                     data-testid={`landmark-tour-${spot.regionId}`}
                     onClick={() => {
                       selectRegion(spot.regionId);
-                      requestAnimationFrame(() => {
+                      setTimeout(() => {
                         flyToLocation({
                           longitude: spot.lng,
                           latitude: spot.lat,
@@ -1868,7 +1868,7 @@ export const ControlPanel: React.FC = () => {
                           pitch: 56,
                           bearing: -25,
                         }, 1200);
-                      });
+                      }, 80);
                     }}
                     className={`py-1.5 px-2 rounded-lg text-[10.5px] font-bold border text-left flex items-center justify-between transition-all ${
                       selectedRegionId === spot.regionId
