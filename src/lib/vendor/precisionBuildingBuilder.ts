@@ -21,7 +21,11 @@ import {
   classifyBuildingStyle,
   ROOF_COLORS,
 } from '@/utils/precisionBuildingMaterials';
-import { computeOrientedGableRidge } from '@/lib/vendor/vworldOpenSourceSuite';
+import {
+  computeOrientedGableRidge,
+  computeVisualPoleOfInaccessibility,
+  normalizePolygonCcw,
+} from '@/lib/vendor/vworldOpenSourceSuite';
 
 const Earcut = (earcut as any).default || earcut;
 
@@ -161,7 +165,7 @@ export class PrecisionBuildingBuilder {
    */
   public static buildBuilding(options: PrecisionBuildingOptions): void {
     const {
-      pts2D,
+      pts2D: rawPts2D,
       baseElev,
       height: rawHeight,
       seed,
@@ -177,6 +181,7 @@ export class PrecisionBuildingBuilder {
       addRooftopTriangle,
     } = options;
 
+    const pts2D = normalizePolygonCcw(rawPts2D);
     const N = pts2D.length;
     if (N < 3) return;
 
@@ -609,14 +614,16 @@ export class PrecisionBuildingBuilder {
       if (style.roofType !== 'gabled') {
         const absSeed = Math.abs(seed);
 
-        // A. 옥탑 엘리베이터 코어 (중거리 필수 실루엣)
+        // A. 옥탑 엘리베이터 코어 (중거리 필수 실루엣 - Polylabel 최대 내접원 중심 배치)
         if (height >= 12.0 && areaSqm >= 110) {
-          const coreSize = 4.2;
-          const coreH = 3.0;
-          const coreTop = topElev + coreH;
-          const ox = cx + 1.2;
-          const oz = cz + 1.2;
-          const half = coreSize * 0.5;
+          const pole = computeVisualPoleOfInaccessibility(pts2D);
+          if (pole.radius >= 1.8) {
+            const coreSize = Math.min(4.2, Math.max(2.0, pole.radius * 1.1));
+            const coreH = 3.0;
+            const coreTop = topElev + coreH;
+            const ox = pole.x;
+            const oz = pole.z;
+            const half = coreSize * 0.5;
 
           const c0: [number, number] = [ox - half, oz - half];
           const c1: [number, number] = [ox + half, oz - half];
@@ -656,6 +663,7 @@ export class PrecisionBuildingBuilder {
             [0, 1],
             [style.penthouseColorRgb[0] * 1.1, style.penthouseColorRgb[1] * 1.1, style.penthouseColorRgb[2] * 1.1]
           );
+          }
         }
 
         // B. 중거리 FRP 물탱크 (저층 주택 및 중소형 상가 필수 실루엣)
@@ -1195,15 +1203,15 @@ export class PrecisionBuildingBuilder {
     if (style.roofType !== 'gabled') {
       const absSeed = Math.abs(seed);
 
-      // A. 엘리베이터 권상기실(옥탑방) 코어 박스 (4층 이상, 12m+, 면적 120㎡+)
+      // A. 엘리베이터 권상기실(옥탑방) 코어 박스 (4층 이상, 12m+, 면적 120㎡+ - Polylabel 내접 코어)
       if (height >= 12.0 && areaSqm >= 120) {
-        const coreSize = 4.5;
+        const pole = computeVisualPoleOfInaccessibility(pts2D);
+        const coreSize = Math.min(4.5, Math.max(2.2, pole.radius * 1.15));
         const coreH = 3.0;
         const coreTop = topElev + coreH;
 
-        const offsetM = Math.min(3.0, Math.sqrt(areaSqm) * 0.15);
-        const ox = cx + offsetM * 0.5;
-        const oz = cz + offsetM * 0.5;
+        const ox = pole.radius >= 1.6 ? pole.x : cx;
+        const oz = pole.radius >= 1.6 ? pole.z : cz;
         const half = coreSize * 0.5;
 
         const c0: [number, number] = [ox - half, oz - half];

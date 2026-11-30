@@ -11,6 +11,7 @@
  */
 
 import * as THREE from 'three';
+import { matchVWorldPaletteOklab } from '@/lib/vendor/vworldOpenSourceSuite';
 
 export interface BuildingStyleAssignment {
   category: 'apartment' | 'commercial' | 'public' | 'villa';
@@ -123,14 +124,21 @@ export function classifyBuildingStyle(
   // [V-World 3D 텍스처×버텍스컬러 이중 암화 버그 제거]
   // Mat 16..21 텍스처가 이미 고유 색상(우레탄 그린/콘크리트/기와/블루강판)을 보유하고 있으므로
   // 정점 색상은 순백색 [1,1,1] 기반 미세 명도 차이만 부여하여 본래 색상이 100% 화사하게 발색되도록 보정
-  const roofColorRgb: [number, number, number] =
-    reaStyle.roofMaterialIndex === 0
-      ? [1.0, 1.0, 1.0]
-      : reaStyle.roofMaterialIndex === 1
-      ? [1.0, 1.0, 1.0]
-      : reaStyle.roofMaterialIndex === 2
-      ? [1.0, 1.0, 1.0]
-      : [1.0, 1.0, 1.0];
+  const VWORLD_ROOF_PALETTE: ReadonlyArray<{ roofType: 'urethane' | 'concrete' | 'gabled' | 'zinc'; rgb: [number, number, number]; tint: [number, number, number] }> = [
+    { roofType: 'urethane', rgb: [0.21, 0.41, 0.33], tint: [0.94, 1.0, 0.96] },
+    { roofType: 'concrete', rgb: [0.62, 0.64, 0.67], tint: [0.98, 0.99, 1.0] },
+    { roofType: 'gabled', rgb: [0.49, 0.25, 0.17], tint: [1.0, 0.94, 0.92] },
+    { roofType: 'zinc', rgb: [0.18, 0.35, 0.55], tint: [0.93, 0.96, 1.0] },
+  ];
+
+  const rawRoofHex = String(featProps.roofColor || featProps.roofColour || '').trim();
+  let roofColorRgb: [number, number, number] = [1.0, 1.0, 1.0];
+  if (/^#[0-9a-fA-F]{6}$/.test(rawRoofHex)) {
+    const r = parseInt(rawRoofHex.slice(1, 3), 16) / 255;
+    const g = parseInt(rawRoofHex.slice(3, 5), 16) / 255;
+    const b = parseInt(rawRoofHex.slice(5, 7), 16) / 255;
+    roofColorRgb = matchVWorldPaletteOklab([r, g, b], VWORLD_ROOF_PALETTE).tint;
+  }
 
   // 아파트 측벽 동 번호 배분: 101동(slot 4), 102동(slot 14), 201동(slot 15)
   const sideWallSlots = [4, 14, 15];

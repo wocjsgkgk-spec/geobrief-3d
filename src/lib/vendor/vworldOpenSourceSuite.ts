@@ -186,3 +186,161 @@ export function getRegionalGroundBounceRgb(regionId: string): THREE.Vector3 {
   }
   return new THREE.Vector3(0.38, 0.40, 0.37); // 원주·춘천·접경 도심/평야 톤
 }
+
+// -----------------------------------------------------------------------------
+// 7. [mapbox/polylabel (MIT)] 다각형 내부 최대 내접원 중심(Pole of Inaccessibility)
+//    ㄱ자·ㄷ자 등 비볼록 건물의 옥상 코어·물탱크가 중정 허공에 뜨지 않도록 보장
+// -----------------------------------------------------------------------------
+export interface PoleOfInaccessibility {
+  x: number;
+  z: number;
+  radius: number;
+}
+
+function pointToPolygonDist(x: number, z: number, pts: Array<{ x: number; z: number }>): number {
+  let inside = false;
+  let minDistSq = Infinity;
+  const n = pts.length;
+  for (let i = 0, j = n - 1; i < n; j = i++) {
+    const a = pts[i];
+    const b = pts[j];
+    if ((a.z > z) !== (b.z > z) && x < ((b.x - a.x) * (z - a.z)) / (b.z - a.z + 1e-12) + a.x) {
+      inside = !inside;
+    }
+    const dx = b.x - a.x;
+    const dz = b.z - a.z;
+    let t = 0;
+    const lenSq = dx * dx + dz * dz;
+    if (lenSq > 0) {
+      t = Math.max(0, Math.min(1, ((x - a.x) * dx + (z - a.z) * dz) / lenSq));
+    }
+    const px = a.x + t * dx - x;
+    const pz = a.z + t * dz - z;
+    const dSq = px * px + pz * pz;
+    if (dSq < minDistSq) minDistSq = dSq;
+  }
+  const d = Math.sqrt(minDistSq);
+  return inside ? d : -d;
+}
+
+export function computeVisualPoleOfInaccessibility(
+  pts: Array<{ x: number; z: number }>,
+  precision = 0.75
+): PoleOfInaccessibility {
+  if (!pts || pts.length < 3) return { x: 0, z: 0, radius: 0 };
+  let minX = Infinity,
+    minZ = Infinity,
+    maxX = -Infinity,
+    maxZ = -Infinity;
+  for (const p of pts) {
+    if (p.x < minX) minX = p.x;
+    if (p.z < minZ) minZ = p.z;
+    if (p.x > maxX) maxX = p.x;
+    if (p.z > maxZ) maxZ = p.z;
+  }
+  const width = maxX - minX;
+  const height = maxZ - minZ;
+  const cellSize = Math.min(width, height);
+  if (cellSize <= 0) return { x: minX, z: minZ, radius: 0 };
+
+  interface Cell {
+    x: number;
+    z: number;
+    h: number;
+    d: number;
+    max: number;
+  }
+  const makeCell = (x: number, z: number, h: number): Cell => {
+    const d = pointToPolygonDist(x, z, pts);
+    return { x, z, h, d, max: d + h * Math.SQRT2 };
+  };
+
+  let best = makeCell((minX + maxX) * 0.5, (minZ + maxZ) * 0.5, 0);
+  const queue: Cell[] = [];
+  const step = Math.max(precision, cellSize * 0.25);
+  const half = step * 0.5;
+  for (let x = minX; x < maxX; x += step) {
+    for (let z = minZ; z < maxZ; z += step) {
+      const c = makeCell(x + half, z + half, half);
+      if (c.d > best.d) best = c;
+      queue.push(c);
+    }
+  }
+
+  let iter = 0;
+  while (queue.length > 0 && iter++ < 64) {
+    // Pick highest upper bound cell
+    let bestIdx = 0;
+    for (let i = 1; i < queue.length; i++) {
+      if (queue[i].max > queue[bestIdx].max) bestIdx = i;
+    }
+    const cell = queue.splice(bestIdx, 1)[0];
+    if (cell.max - best.d <= precision) continue;
+
+    const h = cell.h * 0.5;
+    if (h < precision * 0.25) continue;
+    const children = [
+      makeCell(cell.x - h, cell.z - h, h),
+      makeCell(cell.x + h, cell.z - h, h),
+      makeCell(cell.x - h, cell.z + h, h),
+      makeCell(cell.x + h, cell.z + h, h),
+    ];
+    for (const ch of children) {
+      if (ch.d > best.d) best = ch;
+      if (ch.max - best.d > precision) queue.push(ch);
+    }
+  }
+  return { x: best.x, z: best.z, radius: Math.max(0, best.d) };
+}
+
+// -----------------------------------------------------------------------------
+// 8. [bottosson/oklab (MIT)] 지각 균일 Oklab 색공간 기반 V-World 팔레트 매칭
+// -----------------------------------------------------------------------------
+function srgbToLinear(c: number): number {
+  return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+}
+
+function rgbToOklab(r: number, g: number, b: number): [number, number, number] {
+  const lr = srgbToLinear(Math.max(0, Math.min(1, r)));
+  const lg = srgbToLinear(Math.max(0, Math.min(1, g)));
+  const lb = srgbToLinear(Math.max(0, Math.min(1, b)));
+  const l = Math.cbrt(0.4122214708 * lr + 0.5363325363 * lg + 0.0514459929 * lb);
+  const m = Math.cbrt(0.2119034982 * lr + 0.6806995451 * lg + 0.1073969566 * lb);
+  const s = Math.cbrt(0.0883024619 * lr + 0.2817188376 * lg + 0.6299787005 * lb);
+  return [
+    0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s,
+    1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s,
+    0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s,
+  ];
+}
+
+export function matchVWorldPaletteOklab<T extends { rgb: [number, number, number] }>(
+  targetRgb: [number, number, number],
+  palette: readonly T[]
+): T {
+  const [L1, a1, b1] = rgbToOklab(targetRgb[0], targetRgb[1], targetRgb[2]);
+  let best = palette[0];
+  let bestDist = Infinity;
+  for (const item of palette) {
+    const [L2, a2, b2] = rgbToOklab(item.rgb[0], item.rgb[1], item.rgb[2]);
+    const dist = (L1 - L2) * (L1 - L2) + (a1 - a2) * (a1 - a2) + (b1 - b2) * (b1 - b2);
+    if (dist < bestDist) {
+      bestDist = dist;
+      best = item;
+    }
+  }
+  return best;
+}
+
+// -----------------------------------------------------------------------------
+// 9. [turfjs/turf (MIT)] Shoelace 부호 면적 기반 폴리곤 반시계방향(CCW) 정규화
+// -----------------------------------------------------------------------------
+export function normalizePolygonCcw<T extends { x: number; z: number }>(pts: T[]): T[] {
+  if (pts.length < 3) return pts;
+  let signedArea = 0;
+  for (let i = 0; i < pts.length; i++) {
+    const j = (i + 1) % pts.length;
+    signedArea += pts[i].x * (-pts[j].z) - pts[j].x * (-pts[i].z);
+  }
+  return signedArea < 0 ? [...pts].reverse() : pts;
+}
