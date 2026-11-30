@@ -59,7 +59,12 @@ export class VWorld3DTilesManager {
   private loadingUris = new Set<string>();
   private loadingSubTilesets = new Set<string>();
   private emptyRegions = new Set<string>();
+  private onTilesUpdatedCallback: (() => void) | null = null;
   private loadQueue: { uri: string; region: TileBoundingRegion }[] = [];
+
+  public setOnTilesUpdated(cb: (() => void) | null): void {
+    this.onTilesUpdatedCallback = cb;
+  }
   private isProcessingQueue = false;
   private lastUpdateCtx: {
     map: maplibregl.Map;
@@ -386,6 +391,7 @@ export class VWorld3DTilesManager {
         }
         if (batch.length === 0) continue;
 
+        let loadedInBatch = 0;
         await Promise.allSettled(
           batch.map(async (item) => {
             try {
@@ -429,6 +435,7 @@ export class VWorld3DTilesManager {
                 visible: true,
               });
               this.activeTileBounds.push(item.region);
+              loadedInBatch++;
             } catch (tileErr) {
               console.warn(`[VWorld3DTilesManager] Tile load notice (${item.uri}):`, tileErr);
             } finally {
@@ -437,6 +444,9 @@ export class VWorld3DTilesManager {
           })
         );
 
+        if (loadedInBatch > 0 && this.currentRegion === activeRegionAtStart) {
+          this.onTilesUpdatedCallback?.();
+        }
         map.triggerRepaint();
         await new Promise((r) => setTimeout(r, 4));
       }

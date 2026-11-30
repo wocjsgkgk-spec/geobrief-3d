@@ -976,6 +976,16 @@ export const MapViewer: React.FC = () => {
     showLegendBox,
   } = useMapStore();
 
+  // [URL ?region= 초기 동기화] 직접 권역 URL 진입 시 해당 시·군으로 즉시 전환
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const urlRegion = new URLSearchParams(window.location.search).get('region')?.trim().toLowerCase();
+    if (urlRegion && urlRegion !== selectedRegionId) {
+      useMapStore.getState().selectRegion(urlRegion);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   // [조치 1: 자체 Three.js CPU 건물 생성 루프 전면 중단]
   // 렉 원천 제거를 위해 메인 스레드 대량 지오메트리 계산 및 외부 공간데이터 주입 중단
   const syncExternalSpatialBuildings = useCallback(

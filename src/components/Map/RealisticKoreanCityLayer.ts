@@ -601,9 +601,28 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
     try {
       // 0. [V-World 3D 실사 타일셋 Three.js 씬 직접 연동 + 초기 진입 권역 동기화]
       this.scene.add(this.vworld3DTilesGroup);
-      const initialRegion = useMapStore.getState?.()?.selectedRegionId || 'wonju';
+      const urlRegion = typeof window !== 'undefined'
+        ? new URLSearchParams(window.location.search).get('region')?.trim().toLowerCase()
+        : null;
+      const initialRegion = urlRegion || useMapStore.getState?.()?.selectedRegionId || 'wonju';
       vworld3DTilesManager.initTileset(initialRegion);
       SHARED_PBR_UNIFORMS.uGroundReflectColor.value.copy(getRegionalGroundBounceRgb(initialRegion));
+
+      let b3dmPurgeTimer: any = null;
+      let hasPurgedForB3dm = false;
+      vworld3DTilesManager.setOnTilesUpdated(() => {
+        if (hasPurgedForB3dm) return;
+        if (b3dmPurgeTimer) clearTimeout(b3dmPurgeTimer);
+        b3dmPurgeTimer = setTimeout(() => {
+          b3dmPurgeTimer = null;
+          if (hasPurgedForB3dm || !this.map || this.isMoving || this.isBuildingGeometry) return;
+          hasPurgedForB3dm = true;
+          this.persistentBuildingMap.clear();
+          this.resetAccumulatedBuffers();
+          this.hasInitialBuilt = false;
+          this.extractAndBuildFromMap();
+        }, 1200);
+      });
 
       this.groundShadowMaterial = new THREE.MeshBasicMaterial({
         color: 0x0b1220,
