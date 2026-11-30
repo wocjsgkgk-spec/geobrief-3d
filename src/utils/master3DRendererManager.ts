@@ -25,6 +25,7 @@ import { VworldMasterEngine } from '@/lib/vendor/vworldMasterEngine';
 import { setGpuBuildingLayersVisibility, setGpuBuildingLayersMode } from '@/utils/gpuRealisticBuildingStack';
 import { setTerrainClampedBuildingsVisible } from '@/lib/vendor/terrainClampedBuildingEngine';
 import { VworldGpuMasterEngine } from '@/lib/vendor/vworldGpuMasterEngine';
+import { elevationCache as demElevationCache } from '@/utils/elevationCache';
 
 export const ALL_FILL_EXTRUSION_LAYER_IDS = [
   'bldg-tier1-podium',
@@ -364,6 +365,9 @@ export function isPointInGangwonWaterBody(lng: number, lat: number, elev?: numbe
   if (lng >= 128.578 && lng <= 128.595 && lat >= 38.213 && lat <= 38.225) return true;
   // 청초호 (Cheongcho Lake in Sokcho)
   if (lng >= 128.580 && lng <= 128.595 && lat >= 38.195 && lat <= 38.206) return true;
+  // 남대천 하구 (강릉) & 전천 하구 (동해) 저지대 수면
+  if (lng >= 128.918 && lng <= 128.945 && lat >= 37.768 && lat <= 37.778 && (elev === undefined || elev <= 2.0)) return true;
+  if (lng >= 129.118 && lng <= 129.145 && lat >= 37.475 && lat <= 37.486 && (elev === undefined || elev <= 2.0)) return true;
 
   return false;
 }
@@ -497,12 +501,11 @@ export function isMountainGhostBuilding(
     return true;
   }
 
-  // [-0.5] 강원 전역 호수·수계 및 동해 바다 위 비정상 건물 100% 원천 차단
-  // [초기 버벅거림 제로화]: 내륙(lng < 128.6)에서는 무거운 map.queryTerrainElevation 동기 쿼리 일체 생략 (수만 회 WebGL 스톨 방지)
+  // [-0.5] 강원 전역 호수·수계 및 동해 바다 위 비정상 건물 100% 원천 차단 (demElevationCache O(1) 캐싱 활용)
   let terrainElev: number | undefined;
-  if (lng >= 128.60 && map && typeof map.queryTerrainElevation === 'function') {
-    const q = map.queryTerrainElevation([lng, lat]);
-    if (typeof q === 'number' && Number.isFinite(q)) {
+  if (map) {
+    const q = demElevationCache.getFromMap(map, [lng, lat]);
+    if (typeof q === 'number' && Number.isFinite(q) && q > 0) {
       terrainElev = q;
     }
   }
@@ -510,15 +513,26 @@ export function isMountainGhostBuilding(
     return true;
   }
 
-  // [0] 가짜/더미/절차적 생성기 태그 전수 검출
+  // [0] 가짜/더미/비건물(비닐하우스·축사·온실·묘지·분뇨·가설물) 전수 검출
   const bldName = String(featProps.name || featProps.buld_nm || featProps.bld_nm || featProps.buildingName || '').toLowerCase();
+  const mainPurps = String(featProps.main_purps_cd_nm || featProps.usageType || featProps.bld_category || '').toLowerCase();
   if (
     bldName.includes('dummy') ||
     bldName.includes('mock') ||
     bldName.includes('synthetic') ||
     bldName.includes('procedural') ||
     bldName.includes('임의') ||
-    bldName.includes('가짜')
+    bldName.includes('가짜') ||
+    bldName.includes('비닐하우스') ||
+    bldName.includes('온실') ||
+    bldName.includes('축사') ||
+    bldName.includes('가설') ||
+    mainPurps.includes('동.식물') ||
+    mainPurps.includes('동·식물') ||
+    mainPurps.includes('묘지') ||
+    mainPurps.includes('분뇨') ||
+    mainPurps.includes('가설') ||
+    mainPurps.includes('비닐하우스')
   ) {
     return true;
   }
@@ -622,14 +636,20 @@ export function isMountainGhostBuilding(
     }
   }
 
-  // [3] 원주 및 강원 표고 기반 산악 사면 필터 (각 시·군 maxMountainElev 초과 고산 능선 100% 영구 배제, 보호 도심 제외)
-  if (!isProtectedUrban && map && typeof map.queryTerrainElevation === 'function') {
+  // [3] 원주 및 강원 표고 기반 산악 사면 필터 (각 시·군 maxMountainElev 초과 고산 능선 + 18° 이상 급경사 산림 사면 영구 배제)
+  if (map) {
     try {
-      const sampled = map.queryTerrainElevation([lng, lat]);
+      const sampled = terrainElev ?? demElevationCache.getFromMap(map, [lng, lat]);
       if (typeof sampled === 'number' && !isNaN(sampled) && sampled > 0) {
-        const dynamicMaxElev = getGangwonMaxMountainElev(lng, lat);
-        if (sampled >= dynamicMaxElev) {
-          return true; // 산악 사면 및 고산 능선 100% 영구 배제
+        if (!isProtectedUrban) {
+          const dynamicMaxElev = getGangwonMaxMountainElev(lng, lat);
+          if (sampled >= dynamicMaxElev) {
+            return true; // 산악 사면 및 고산 능선 100% 영구 배제
+          }
+        }
+        const hasVerifiedMultiStory = Boolean(featProps.bd_mgt_sn) || Number(featProps.levels || featProps.grnd_flr || 0) >= 3;
+        if ((!isProtectedUrban || !hasVerifiedMultiStory) && isSteepMountainSlope(map, lng, lat, 18)) {
+          return true; // 급경사 산림 사면 위 비정상 건물 차단
         }
       }
     } catch {
@@ -797,16 +817,13 @@ export function isSteepMountainSlope(
 ): boolean {
   if (!map || typeof map.queryTerrainElevation !== 'function') return false;
   try {
-    const centerElev = map.queryTerrainElevation([lng, lat]);
-    if (centerElev === null || centerElev === undefined) return false;
+    const centerElev = demElevationCache.getFromMap(map, [lng, lat]);
+    if (!centerElev || centerElev < 140) return false;
 
-    // 평지(표고 180m 이하)는 안전 구역
-    if (centerElev < 180) return false;
-
-    // 25m 동/북 지점의 고도 샘플링
+    // 25m 동/북 지점의 고도 샘플링 (캐시 활용)
     const dDeg = 0.00025; // ~25m
-    const eEast = map.queryTerrainElevation([lng + dDeg, lat]) ?? centerElev;
-    const eNorth = map.queryTerrainElevation([lng, lat + dDeg]) ?? centerElev;
+    const eEast = demElevationCache.getFromMap(map, [lng + dDeg, lat]) || centerElev;
+    const eNorth = demElevationCache.getFromMap(map, [lng, lat + dDeg]) || centerElev;
 
     const dzE = Math.abs(eEast - centerElev) / 25;
     const dzN = Math.abs(eNorth - centerElev) / 25;

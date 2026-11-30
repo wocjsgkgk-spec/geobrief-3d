@@ -33,6 +33,8 @@ import {
   Plane,
   Car,
   Activity,
+  ChevronDown,
+  ChevronRight,
   TrendingUp,
   BarChart3,
   Crosshair,
@@ -267,6 +269,8 @@ export const ControlPanel: React.FC = () => {
   const [showGltfDrawer, setShowGltfDrawer] = useState(false);
   const [editingFacilityId, setEditingFacilityId] = useState<string | null>(null);
   const [editingFacilityName, setEditingFacilityName] = useState('');
+  const [isSolarSimulatorOpen, setIsSolarSimulatorOpen] = useState(false);
+  const [isRooftopSolarOpen, setIsRooftopSolarOpen] = useState(false);
 
   const handleCopyOpinionDraft = async () => {
     if (!defenseAnalysisResult?.officialOpinionDraft) return;
@@ -464,31 +468,57 @@ export const ControlPanel: React.FC = () => {
 
           return (
             <section className="p-4 border-b border-[#242f27] space-y-3 bg-[#111913]">
-              <div className="flex items-center justify-between">
-                <h2 className="text-xs font-bold uppercase tracking-wider text-amber-400 flex items-center gap-1.5">
-                  <Sun className="w-4 h-4 text-amber-400" />
-                  3D 일조권 & 그림자 침해 시뮬레이터
-                </h2>
-                <div className="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={toggleSunPlaying}
-                    className={`px-2 py-0.5 rounded text-[10px] font-bold border flex items-center gap-1 transition-all ${
-                      isSunPlaying
-                        ? 'bg-amber-500 text-slate-950 border-amber-300 shadow-md animate-pulse'
-                        : 'bg-[#18231c] text-amber-300 border-amber-700/60 hover:bg-[#203126]'
-                    }`}
-                    title="태양 궤적 타임라인 자동 재생/정지"
-                  >
-                    {isSunPlaying ? <Pause className="w-2.5 h-2.5" /> : <Play className="w-2.5 h-2.5" />}
-                    <span>{isSunPlaying ? '정지' : '재생'}</span>
-                  </button>
-                  <span className="text-[10px] font-mono font-bold bg-amber-950/80 text-amber-300 px-2 py-0.5 rounded border border-amber-700/60 flex items-center gap-1">
-                    <Clock className="w-3 h-3 text-amber-400" />
-                    {sunInfo?.label ?? `${Math.floor(safeHour)}:00`}
+              <div className="flex items-center justify-between gap-2">
+                <button
+                  type="button"
+                  onClick={() => setIsSolarSimulatorOpen((prev) => !prev)}
+                  className="flex-1 text-left flex items-center justify-between gap-1.5 group cursor-pointer"
+                  aria-expanded={isSolarSimulatorOpen}
+                  data-testid="toggle-3d-solar-panel"
+                >
+                  <h2 className="text-xs font-bold uppercase tracking-wider text-amber-400 flex items-center gap-1.5 group-hover:text-amber-300 transition-colors">
+                    <Sun className="w-4 h-4 text-amber-400" />
+                    3D 일조권 & 그림자 침해 시뮬레이터
+                  </h2>
+                  <span className="text-[10px] text-slate-400 flex items-center gap-0.5 shrink-0">
+                    {isSolarSimulatorOpen ? (
+                      <>
+                        <span>접기</span>
+                        <ChevronDown className="w-3.5 h-3.5 text-amber-400" />
+                      </>
+                    ) : (
+                      <>
+                        <span>펼치기</span>
+                        <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
+                      </>
+                    )}
                   </span>
-                </div>
+                </button>
+                {isSolarSimulatorOpen && (
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={toggleSunPlaying}
+                      className={`px-2 py-0.5 rounded text-[10px] font-bold border flex items-center gap-1 transition-all ${
+                        isSunPlaying
+                          ? 'bg-amber-500 text-slate-950 border-amber-300 shadow-md animate-pulse'
+                          : 'bg-[#18231c] text-amber-300 border-amber-700/60 hover:bg-[#203126]'
+                      }`}
+                      title="태양 궤적 타임라인 자동 재생/정지"
+                    >
+                      {isSunPlaying ? <Pause className="w-2.5 h-2.5" /> : <Play className="w-2.5 h-2.5" />}
+                      <span>{isSunPlaying ? '정지' : '재생'}</span>
+                    </button>
+                    <span className="text-[10px] font-mono font-bold bg-amber-950/80 text-amber-300 px-2 py-0.5 rounded border border-amber-700/60 flex items-center gap-1">
+                      <Clock className="w-3 h-3 text-amber-400" />
+                      {sunInfo?.label ?? `${Math.floor(safeHour)}:00`}
+                    </span>
+                  </div>
+                )}
               </div>
+
+              {isSolarSimulatorOpen && (
+                <>
 
               {/* 동지/춘분/하지 절기 선택 (건축법 법적 기준) */}
               <div className="space-y-1">
@@ -609,6 +639,8 @@ export const ControlPanel: React.FC = () => {
                     {continuousDaylightResult.legalVerdict}
                   </p>
                 </div>
+              )}
+                </>
               )}
             </section>
           );
@@ -2686,18 +2718,31 @@ export const ControlPanel: React.FC = () => {
                 </div>
               </div>
 
-              {/* [신규] 3D 옥상 일조권 & 신재생에너지 발전 잠재량 카드 */}
+              {/* [신규] 3D 옥상 일조권 & 신재생에너지 발전 잠재량 카드 (기본 접힘) */}
               {siteFeasibilityResult.solarPotential && (
                 <div className="p-2 rounded-lg bg-[#07160d] border border-emerald-800/40 space-y-1.5">
-                  <div className="flex items-center justify-between">
+                  <button
+                    type="button"
+                    onClick={() => setIsRooftopSolarOpen((prev) => !prev)}
+                    className="w-full flex items-center justify-between cursor-pointer"
+                    aria-expanded={isRooftopSolarOpen}
+                  >
                     <span className="font-bold text-slate-200 flex items-center gap-1.5 text-[10px]">
                       <Sun className="w-3.5 h-3.5 text-amber-400" />
                       3D 옥상 일조권 & 신재생에너지 발전 잠재량
                     </span>
-                    <span className="px-1.5 py-0.2 rounded text-[8.5px] font-extrabold bg-emerald-950 text-emerald-300 border border-emerald-600/60">
-                      자립률 {siteFeasibilityResult.solarPotential.selfSufficiencyRate}%
+                    <span className="flex items-center gap-1">
+                      <span className="px-1.5 py-0.2 rounded text-[8.5px] font-extrabold bg-emerald-950 text-emerald-300 border border-emerald-600/60">
+                        자립률 {siteFeasibilityResult.solarPotential.selfSufficiencyRate}%
+                      </span>
+                      {isRooftopSolarOpen ? (
+                        <ChevronDown className="w-3.5 h-3.5 text-amber-400" />
+                      ) : (
+                        <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
+                      )}
                     </span>
-                  </div>
+                  </button>
+                  {isRooftopSolarOpen && (
                   <div className="grid grid-cols-2 gap-1.5 text-[9px]">
                     <div className="p-1 rounded bg-[#0b1b11] border border-[#1b3b27]">
                       <span className="text-slate-400 block text-[8.5px]">옥상 태양광 유효면적</span>
@@ -2724,6 +2769,7 @@ export const ControlPanel: React.FC = () => {
                       </span>
                     </div>
                   </div>
+                  )}
                 </div>
               )}
 

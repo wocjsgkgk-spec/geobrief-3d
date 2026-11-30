@@ -1067,24 +1067,31 @@ export const MapViewer: React.FC = () => {
           const east = bbox[2];
           const north = bbox[3];
 
-          // 1차 필터링: 바운딩 박스 내 존재 & 산악 유령 건물 검사 (경사면, 임야, 비건물 구역)
+          // 1차 필터링: 바운딩 박스 내 존재 & 폴리곤 중심점(Centroid) 기반 산악/수계/비건물 유령 건물 검사
           const filteredFeatures = features.filter((f) => {
             const geom = f.geometry;
             if (!geom) return false;
-            let pt: any;
-            if (geom.type === 'Polygon') pt = geom.coordinates[0]?.[0];
-            else if (geom.type === 'MultiPolygon') pt = geom.coordinates[0]?.[0]?.[0];
-            if (!pt) return false;
+            const ring = geom.type === 'Polygon' ? geom.coordinates[0] : geom.coordinates[0]?.[0];
+            if (!ring || ring.length < 3) return false;
+
+            let sumLng = 0;
+            let sumLat = 0;
+            for (let ri = 0; ri < ring.length; ri++) {
+              sumLng += ring[ri][0];
+              sumLat += ring[ri][1];
+            }
+            const cLng = sumLng / ring.length;
+            const cLat = sumLat / ring.length;
 
             // 뷰포트 내 좌표 확인
-            if (pt[0] < west || pt[0] > east || pt[1] < south || pt[1] > north) {
+            if (cLng < west || cLng > east || cLat < south || cLat > north) {
               return false;
             }
 
-            // 산악 유령 건물 검사 (1회 판정 메모이제이션으로 카메라 이동 중 중복 연산 0ms 소멸)
+            // 산악/수계/비건물 유령 건물 검사 (1회 판정 메모이제이션)
             const props = (f.properties || {}) as any;
             if (props._isGhost === undefined) {
-              props._isGhost = isMountainGhostBuilding(pt[0], pt[1], props, targetMap);
+              props._isGhost = isMountainGhostBuilding(cLng, cLat, props, targetMap);
             }
             if (props._isGhost) {
               return false;

@@ -1859,6 +1859,9 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
       if (rawFlr >= 2) {
         // [1순위] 브이월드 LT_C_SPBD 및 건축물대장의 실제 층수 우선 적용 (gro_flo_co * 3.2m)
         height = Math.max(6.5, rawFlr * 3.2);
+      } else if (rawFlr === 1) {
+        // [1순위 단층] 1층 건물(창고·소형 점포·단독주택)이 고층 아파트(48~75m)로 오인되지 않도록 실제 단층 높이 유지
+        height = Math.min(6.5, Math.max(3.8, rawH > 0 ? rawH : 4.2));
       } else if (rawH >= 12.0 || featProps.is_real_measured === true) {
         // [1순위 보조] 12m 이상 실측치 또는 건축물대장 매칭 높이 우선 반영
         height = rawH;
