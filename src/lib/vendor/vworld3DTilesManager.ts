@@ -30,6 +30,7 @@ export interface TileBoundingRegion {
 export interface CachedTileEntry {
   uri: string;
   region: TileBoundingRegion;
+  rtcCenterWgs84?: { lng: number; lat: number; alt: number };
   group: THREE.Group;
   totalVertices: number;
   modelNames: string[];
@@ -198,13 +199,13 @@ export class VWorld3DTilesManager {
       visibleTilesToRender
     );
 
-    // [NASA-AMMOS/3DTilesRendererJS (MIT)] 뷰포트 중심 거리 + SSE 기반 우선순위 정렬 (최대 24개 핵심 타일)
+    // [NASA-AMMOS/3DTilesRendererJS (MIT)] 뷰포트 중심 거리 + SSE 기반 내림차순 우선순위 정렬 (최대 24개 근접 핵심 타일)
     const centerLng = mapCenter.lng;
     const centerLat = mapCenter.lat;
     visibleTilesToRender.sort((a, b) => {
       const da = Math.max(10, Math.hypot((a.region.centerLng - centerLng) * 88900, (a.region.centerLat - centerLat) * 111000));
       const db = Math.max(10, Math.hypot((b.region.centerLng - centerLng) * 88900, (b.region.centerLat - centerLat) * 111000));
-      return computeTileSSE(40.0, db) - computeTileSSE(40.0, da);
+      return computeTileSSE(40.0, db) < computeTileSSE(40.0, da) ? -1 : 1;
     });
     const prioritizedTiles = visibleTilesToRender.slice(0, 24);
 
@@ -226,10 +227,14 @@ export class VWorld3DTilesManager {
         }
         newActiveBounds.push(item.region);
 
-        // 기준 원점(originMercator) 및 지형 표고 동기화
-        const targetLng = item.region.centerLng;
-        const targetLat = item.region.centerLat;
-        const elevY = map.getTerrain() ? Math.max(0, elevationCache.getFromMap(map, [targetLng, targetLat]) || 0) : 0;
+        // 기준 원점(originMercator) 및 RTC_CENTER 기반 지형 표고 차분 정합 (2프레임째 공중 부양 방지)
+        const targetLng = cached.rtcCenterWgs84?.lng ?? item.region.centerLng;
+        const targetLat = cached.rtcCenterWgs84?.lat ?? item.region.centerLat;
+        const terrainElev = map.getTerrain() ? Math.max(0, elevationCache.getFromMap(map, [targetLng, targetLat]) || 0) : 0;
+        const rtcAltApprox = cached.rtcCenterWgs84 ? Math.max(0, cached.rtcCenterWgs84.alt - 28.0) : 0;
+        const elevY = cached.rtcCenterWgs84 && terrainElev > 0
+          ? Math.max(-40, Math.min(40, terrainElev - rtcAltApprox))
+          : terrainElev;
         const tileMerc = maplibregl.MercatorCoordinate.fromLngLat([targetLng, targetLat], 0);
         const dx = (tileMerc.x - originMercator.x) / originMeterScale;
         const dz = (tileMerc.y - originMercator.y) / originMeterScale;
@@ -366,6 +371,7 @@ export class VWorld3DTilesManager {
               this.tileCache.set(item.uri, {
                 uri: item.uri,
                 region: item.region,
+                rtcCenterWgs84: parsed.rtcCenterWgs84 ?? undefined,
                 group,
                 totalVertices: parsed.totalVertices,
                 modelNames,

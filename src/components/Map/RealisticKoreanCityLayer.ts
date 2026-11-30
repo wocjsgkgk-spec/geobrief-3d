@@ -1879,15 +1879,15 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
         height = rawH;
       } else {
         // [2순위] 층수 미상 및 OSM 5m 기본값 건물: 실제 바닥 면적(area)과 평면 형상별 한국 도시 비례 층고 분리
-        if (isTrueHighRiseApt || (areaSqm >= 320.0 && areaSqm <= 2200.0)) {
-          // 아파트 단지 (16층 ~ 25층): 48m ~ 75m (image_dbcb02.jpg 스카이라인 동일)
+        if (isTrueHighRiseApt) {
+          // 검증된 아파트 단지 (16층 ~ 25층): 48m ~ 75m
           height = Math.min(75.0, Math.max(48.0, 48.0 + (diverseSeed % 28) * 1.0));
         } else if (areaSqm >= 700.0) {
-          // 혁신도시 공공청사·도청·시청·대형 오피스 타워 (area >= 700㎡): 28m ~ 60m (8층 ~ 18층)
-          height = Math.min(60.0, Math.max(28.0, 28.0 + (diverseSeed % 33) * 1.0));
-        } else if (areaSqm >= 200.0 && areaSqm < 500.0) {
-          // 시·군 중심 상가·근린생활 (200㎡ <= area < 500㎡): 12.0m ~ 21.0m (4층 ~ 6층)
-          height = Math.min(21.0, Math.max(12.0, 12.0 + (diverseSeed % 10) * 1.0));
+          // 대형 공공청사·마트·학교·업무시설 (area >= 700㎡): 14m ~ 28m (4층 ~ 8층)
+          height = Math.min(28.0, Math.max(14.0, 14.0 + (diverseSeed % 15) * 1.0));
+        } else if (areaSqm >= 200.0) {
+          // 시·군 일반 상가·근린생활·중대형 건물 (200㎡ <= area < 700㎡): 9.5m ~ 16.0m (3층 ~ 5층)
+          height = Math.min(16.0, Math.max(9.5, 9.5 + (diverseSeed % 7) * 1.0));
         } else {
           // 뒤쪽 택지지구 단독주택·빌라 (30㎡ <= area < 200㎡): 6.5m ~ 10.0m (2층 ~ 3층)
           height = Math.min(10.0, Math.max(6.5, 6.5 + (diverseSeed % 36) * 0.1));
