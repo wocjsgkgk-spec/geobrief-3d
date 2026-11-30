@@ -29,6 +29,7 @@
 import maplibregl from 'maplibre-gl';
 import * as THREE from 'three';
 import earcut from 'earcut';
+import { useMapStore } from '@/store/useMapStore';
 import { extractCustomLayerMatrix } from '@/utils/customLayerMatrix';
 import { MapLibreThreeMatrixAdapter } from '@/lib/vendor/maplibreThreePluginAdapter';
 import { getXDWorldSunDirection } from '@/lib/vendor/xdworldEngineAdapter';
@@ -232,6 +233,13 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
   private slotPosIdx: number[] = new Array(22).fill(0);
   private slotUvIdx: number[] = new Array(22).fill(0);
   private slotHeightIdx: number[] = new Array(22).fill(0);
+  private groundShadowMesh: THREE.Mesh | null = null;
+  private groundShadowGeometry: THREE.BufferGeometry | null = null;
+  private groundShadowMaterial: THREE.MeshBasicMaterial | null = null;
+  private shadowPosBuf: Float32Array = new Float32Array(300000);
+  private shadowPosIdx: number = 0;
+  private shadowSunDirX: number = -0.58;
+  private shadowSunDirZ: number = -0.45;
   private currentBuildingSlot: number = 0;
   private currentRooftopSlot: number = 16;
   private currentParapetSlot: number = 20;
@@ -329,6 +337,12 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
         this.rooftopMesh.geometry.dispose();
         this.rooftopMesh = null;
       }
+      if (this.groundShadowMesh && this.scene) {
+        this.scene.remove(this.groundShadowMesh);
+        this.groundShadowGeometry?.dispose();
+        this.groundShadowMesh = null;
+        this.groundShadowGeometry = null;
+      }
     }
 
     // 원점 변경 시 3D 도로 표지판 갠트리를 새 원점 기준으로 1:1 재정합
@@ -344,6 +358,9 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
     }
     if (this.rooftopMesh) {
       this.rooftopMesh.visible = visible;
+    }
+    if (this.groundShadowMesh) {
+      this.groundShadowMesh.visible = visible;
     }
     this.roadSignGroup.visible = false;
     this.bridgeGroup.visible = false;
@@ -582,9 +599,22 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
     }
 
     try {
-      // 0. [V-World 3D 실사 타일셋 Three.js 씬 직접 연동]
+      // 0. [V-World 3D 실사 타일셋 Three.js 씬 직접 연동 + 초기 진입 권역 동기화]
       this.scene.add(this.vworld3DTilesGroup);
-      vworld3DTilesManager.initTileset('wonju');
+      const initialRegion = useMapStore.getState?.()?.selectedRegionId || 'wonju';
+      vworld3DTilesManager.initTileset(initialRegion);
+      SHARED_PBR_UNIFORMS.uGroundReflectColor.value.copy(getRegionalGroundBounceRgb(initialRegion));
+
+      this.groundShadowMaterial = new THREE.MeshBasicMaterial({
+        color: 0x0b1220,
+        transparent: true,
+        opacity: 0.24,
+        depthWrite: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -1,
+        polygonOffsetUnits: -1,
+        side: THREE.DoubleSide,
+      });
 
       // 1. [V-World 3D WebGL / XDWorld 역공학(VWorldWebGLShaderSpec) 사양 조명 캘리브레이션]
       // - ACESFilmic 톤매핑 기준 밝고 선명한 V-World 주간 색감 + 양지/음지 실사 음영 대비
@@ -1137,6 +1167,14 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
 
     const nightFactor = SHARED_PBR_UNIFORMS.uNightFactor.value;
     const nightAtten = 1.0 - nightFactor * 0.65;
+    if (this.groundShadowMaterial) {
+      this.groundShadowMaterial.opacity = Math.max(0.03, 0.24 * (1.0 - nightFactor * 0.8));
+    }
+    const sunHorizLen = Math.hypot(this.sunLight.position.x, this.sunLight.position.z);
+    if (sunHorizLen > 1e-3) {
+      this.shadowSunDirX = -this.sunLight.position.x / sunHorizLen;
+      this.shadowSunDirZ = -this.sunLight.position.z / sunHorizLen;
+    }
     const horizonColor = new THREE.Color(skyColors.horizon.x, skyColors.horizon.y, skyColors.horizon.z);
     const zenithColor = new THREE.Color(skyColors.zenith.x, skyColors.zenith.y, skyColors.zenith.z);
     if (this.fillLight) {
@@ -1169,6 +1207,9 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
   public setNightFactor(val: number): void {
     const clamped = Math.max(0, Math.min(1, Number.isFinite(val) ? val : 0));
     SHARED_PBR_UNIFORMS.uNightFactor.value = clamped;
+    if (this.groundShadowMaterial) {
+      this.groundShadowMaterial.opacity = Math.max(0.03, 0.24 * (1.0 - clamped * 0.8));
+    }
     if (this.map) {
       this.map.triggerRepaint();
     }
@@ -1259,6 +1300,7 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
   private resetAccumulatedBuffers(): void {
     this.builtBuildingKeys.clear();
     this.centroidSpatialGrid.clear();
+    this.shadowPosIdx = 0;
     for (let s = 0; s < RealisticKoreanCityLayer.NUM_SLOTS; s++) {
       this.slotPosIdx[s] = 0;
       this.slotUvIdx[s] = 0;
@@ -1961,6 +2003,33 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
         addRooftopTriangle: this.addRooftopTriangle,
       });
 
+      // [V-World 60fps 1-Draw-Call 지면 투영 건물 그림자]
+      const shadowLen = Math.min(height * 0.45, 14.0);
+      const sx = this.shadowSunDirX * shadowLen;
+      const sz = this.shadowSunDirZ * shadowLen;
+      const sy = baseElev + 0.08;
+      const neededFloats = this.shadowPosIdx + pts2D.length * 18;
+      if (neededFloats > this.shadowPosBuf.length) {
+        const nextBuf = new Float32Array(Math.max(this.shadowPosBuf.length * 2, neededFloats + 60000));
+        nextBuf.set(this.shadowPosBuf.subarray(0, this.shadowPosIdx));
+        this.shadowPosBuf = nextBuf;
+      }
+      for (let ei = 0; ei < pts2D.length; ei++) {
+        const ep0 = pts2D[ei];
+        const ep1 = pts2D[(ei + 1) % pts2D.length];
+        const sp = this.shadowPosIdx;
+        const b = this.shadowPosBuf;
+        // Tri 1: ep0 -> ep1 -> ep1+s
+        b[sp] = ep0.x; b[sp + 1] = sy; b[sp + 2] = ep0.z;
+        b[sp + 3] = ep1.x; b[sp + 4] = sy; b[sp + 5] = ep1.z;
+        b[sp + 6] = ep1.x + sx; b[sp + 7] = sy; b[sp + 8] = ep1.z + sz;
+        // Tri 2: ep0 -> ep1+s -> ep0+s
+        b[sp + 9] = ep0.x; b[sp + 10] = sy; b[sp + 11] = ep0.z;
+        b[sp + 12] = ep1.x + sx; b[sp + 13] = sy; b[sp + 14] = ep1.z + sz;
+        b[sp + 15] = ep0.x + sx; b[sp + 16] = sy; b[sp + 17] = ep0.z + sz;
+        this.shadowPosIdx += 18;
+      }
+
       anyBuilt = true;
     }
 
@@ -2270,6 +2339,42 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
       }
 
       this.options.onBuildingCountChange?.(this.builtBuildingKeys.size);
+    }
+
+    // 2-A2. [V-World 60fps 지면 투영 건물 그림자 단일 메쉬 동기화]
+    if (this.shadowPosIdx > 0 && this.groundShadowMaterial) {
+      const shadowVertCount = this.shadowPosIdx / 3;
+      const canReuseShadow =
+        this.groundShadowMesh !== null &&
+        this.groundShadowGeometry !== null &&
+        (this.groundShadowGeometry.getAttribute('position') as THREE.BufferAttribute)?.count >= shadowVertCount;
+
+      if (canReuseShadow && this.groundShadowGeometry) {
+        const sAttr = this.groundShadowGeometry.getAttribute('position') as THREE.BufferAttribute;
+        (sAttr.array as Float32Array).set(this.shadowPosBuf.subarray(0, this.shadowPosIdx));
+        sAttr.clearUpdateRanges();
+        sAttr.addUpdateRange(0, this.shadowPosIdx);
+        sAttr.needsUpdate = true;
+        this.groundShadowGeometry.setDrawRange(0, shadowVertCount);
+      } else {
+        if (this.groundShadowGeometry) this.groundShadowGeometry.dispose();
+        const sGeo = new THREE.BufferGeometry();
+        const sArr = new Float32Array(this.shadowPosBuf.length);
+        sArr.set(this.shadowPosBuf.subarray(0, this.shadowPosIdx));
+        sGeo.setAttribute('position', new THREE.BufferAttribute(sArr, 3));
+        sGeo.setDrawRange(0, shadowVertCount);
+        this.groundShadowGeometry = sGeo;
+        if (!this.groundShadowMesh) {
+          this.groundShadowMesh = new THREE.Mesh(sGeo, this.groundShadowMaterial);
+          this.groundShadowMesh.frustumCulled = false;
+          this.groundShadowMesh.matrixAutoUpdate = false;
+          this.groundShadowMesh.updateMatrix();
+          this.groundShadowMesh.visible = this.isVisible;
+          this.scene.add(this.groundShadowMesh);
+        } else {
+          this.groundShadowMesh.geometry = sGeo;
+        }
+      }
     }
 
     // 2-B. 옥상 난간 및 옥탑 코어는 masterMesh 내 슬롯 16..21(geometry.addGroup)로 완전 통합되었으므로 중복 메쉬 안전 해제

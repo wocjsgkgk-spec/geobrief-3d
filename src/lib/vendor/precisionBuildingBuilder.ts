@@ -446,7 +446,12 @@ export class PrecisionBuildingBuilder {
           u1 = elen / 3.2;
         }
 
-        addSlotQuad(slot, pBL, pBR, pTR, pTL, [nx, 0, nz], [u0, 0], [u1, 0], [u1, 1], [u0, 1], style.wallColorRgb);
+        const podiumAoTint: [number, number, number] = [
+          style.wallColorRgb[0] * 0.88,
+          style.wallColorRgb[1] * 0.88,
+          style.wallColorRgb[2] * 0.90,
+        ];
+        addSlotQuad(slot, pBL, pBR, pTR, pTL, [nx, 0, nz], [u0, 0], [u1, 0], [u1, 1], [u0, 1], podiumAoTint);
 
         // 2단 본동 외벽
         if (mainH > 0.5) {
@@ -900,7 +905,8 @@ export class PrecisionBuildingBuilder {
           [u0, 0],
           [u1, 0],
           [u1, 1],
-          [u0, 1]
+          [u0, 1],
+          [style.wallColorRgb[0] * 0.88, style.wallColorRgb[1] * 0.88, style.wallColorRgb[2] * 0.90]
         );
       }
     }
