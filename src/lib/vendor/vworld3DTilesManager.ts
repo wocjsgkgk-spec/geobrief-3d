@@ -57,6 +57,8 @@ export class VWorld3DTilesManager {
 
   // 동시 로딩 제어
   private loadingUris = new Set<string>();
+  private loadingSubTilesets = new Set<string>();
+  private emptyRegions = new Set<string>();
   private loadQueue: { uri: string; region: TileBoundingRegion }[] = [];
   private isProcessingQueue = false;
   private lastUpdateCtx: {
@@ -112,6 +114,7 @@ export class VWorld3DTilesManager {
     this.loadQueue = [];
     this.activeTileBounds = [];
     this.loadingUris.clear();
+    this.loadingSubTilesets.clear();
     this.rootTileset = null;
     this.tilesetLoading = false;
 
@@ -129,6 +132,7 @@ export class VWorld3DTilesManager {
    */
   public async initTileset(region: string = 'wonju'): Promise<void> {
     const normalized = (region || 'wonju').toLowerCase();
+    if (this.emptyRegions.has(normalized)) return;
     if (this.rootTileset && this.currentRegion === normalized) return;
     if (this.tilesetLoading) return;
 
@@ -139,6 +143,8 @@ export class VWorld3DTilesManager {
       const tileset = await vworldReverseApiClient.fetchRegional3DTileset(normalized);
       if (tileset && tileset.root && this.currentRegion === normalized) {
         this.rootTileset = tileset;
+      } else if (!tileset) {
+        this.emptyRegions.add(normalized);
       }
     } catch (err) {
       console.warn('[VWorld3DTilesManager] Error initializing tileset:', err);
@@ -286,6 +292,11 @@ export class VWorld3DTilesManager {
     if (!overlaps) return;
 
     const uri = node.content?.uri;
+    if (uri && uri.endsWith('.json')) {
+      this.expandExternalSubTileset(node, uri, this.currentRegion);
+      return;
+    }
+
     const isB3dm = Boolean(uri && uri.endsWith('.b3dm'));
     const hasChildren = Boolean(node.children && node.children.length > 0);
 
@@ -300,6 +311,45 @@ export class VWorld3DTilesManager {
       for (let i = 0; i < node.children!.length; i++) {
         this.traverseTilesetNode(node.children![i], vWest, vSouth, vEast, vNorth, zoom, outTiles);
       }
+    }
+  }
+
+  /**
+   * 춘천·강릉·원주 등에서 사용하는 외부 .json 서브 타일셋($S_1_2_from_tileset.json 등)을 비동기로 확장
+   */
+  private async expandExternalSubTileset(
+    node: VWorld3DTilesetRoot,
+    uri: string,
+    regionAtStart: string
+  ): Promise<void> {
+    const key = `${regionAtStart}:${uri}`;
+    if (this.loadingSubTilesets.has(key)) return;
+    this.loadingSubTilesets.add(key);
+
+    try {
+      const sep = uri.includes('?') ? '&' : '?';
+      const url = `/api/vworld/3dtiles/${uri}${sep}region=${encodeURIComponent(regionAtStart)}`;
+      const res = await fetch(url);
+      if (!res.ok) return;
+      const text = (await res.text()).replace(/^\uFEFF/, '').trim();
+      if (!text) return;
+      const subJson = JSON.parse(text);
+      if (this.currentRegion !== regionAtStart || !subJson?.root) return;
+
+      const subRoot = subJson.root as VWorld3DTilesetRoot;
+      const expandedChildren =
+        Array.isArray(subRoot.children) && subRoot.children.length > 0
+          ? subRoot.children
+          : [subRoot];
+      node.children = [...(node.children || []), ...expandedChildren];
+      node.content = undefined;
+
+      if (this.lastUpdateCtx) {
+        const ctx = this.lastUpdateCtx;
+        this.update(ctx.map, ctx.originMercator, ctx.originMeterScale, ctx.renderer);
+      }
+    } catch {
+      // ignore invalid external sub-tileset
     }
   }
 
