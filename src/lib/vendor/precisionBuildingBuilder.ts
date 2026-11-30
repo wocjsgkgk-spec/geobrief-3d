@@ -21,6 +21,7 @@ import {
   classifyBuildingStyle,
   ROOF_COLORS,
 } from '@/utils/precisionBuildingMaterials';
+import { computeOrientedGableRidge } from '@/lib/vendor/vworldOpenSourceSuite';
 
 const Earcut = (earcut as any).default || earcut;
 
@@ -283,19 +284,45 @@ export class PrecisionBuildingBuilder {
       // 4단: 단일 솔리드 옥상 바닥 캡 (절대 지붕 뚫림 없음)
       if (style.roofType === 'gabled') {
         const ridgeElev = topElev + 2.0;
-        const rCenter: [number, number, number] = [cx, ridgeElev, cz];
+        const ridge = computeOrientedGableRidge(pts2D, cx, cz);
+        const r0: [number, number, number] = [ridge.p0[0], ridgeElev, ridge.p0[1]];
+        const r1: [number, number, number] = [ridge.p1[0], ridgeElev, ridge.p1[1]];
+        const edgeTargets: number[] = new Array(N);
         for (let i = 0; i < N; i++) {
           const j = (i + 1) % N;
+          const midX = (pts2D[i].x + pts2D[j].x) * 0.5;
+          const midZ = (pts2D[i].z + pts2D[j].z) * 0.5;
+          const d0 = (midX - r0[0]) * (midX - r0[0]) + (midZ - r0[2]) * (midZ - r0[2]);
+          const d1 = (midX - r1[0]) * (midX - r1[0]) + (midZ - r1[2]) * (midZ - r1[2]);
+          edgeTargets[i] = d0 <= d1 ? 0 : 1;
           addRooftopTriangle(
             [pts2D[i].x, topElev, pts2D[i].z],
             [pts2D[j].x, topElev, pts2D[j].z],
-            rCenter,
+            edgeTargets[i] === 0 ? r0 : r1,
             [0, 1, 0],
             [0, 0],
             [1, 0],
             [0.5, 1],
             style.roofColorRgb
           );
+        }
+        // Seal ridge transitions between r0 and r1 fans so the gable roof is watertight
+        for (let i = 0; i < N; i++) {
+          const prev = (i - 1 + N) % N;
+          if (edgeTargets[prev] !== edgeTargets[i]) {
+            const first = edgeTargets[prev] === 0 ? r0 : r1;
+            const second = edgeTargets[prev] === 0 ? r1 : r0;
+            addRooftopTriangle(
+              [pts2D[i].x, topElev, pts2D[i].z],
+              first,
+              second,
+              [0, 1, 0],
+              [0, 0],
+              [0.5, 1],
+              [1, 1],
+              style.roofColorRgb
+            );
+          }
         }
       } else {
         // [2단계: 원거리 LOD 1에서도 0.85m 외곽 돌출 난간(Parapet) 생성]

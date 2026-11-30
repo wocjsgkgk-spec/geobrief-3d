@@ -57,6 +57,7 @@ export interface UnifiedSearchResult {
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
   const q = searchParams.get('q')?.trim() || '';
+  const regionIdParam = (searchParams.get('regionId')?.trim().toLowerCase() || '').replace(/[^a-z0-9_-]/g, '');
 
   if (!q || q.length < 1) {
     return NextResponse.json({ success: true, query: '', results: [] });
@@ -184,6 +185,65 @@ export async function GET(req: NextRequest) {
                 source: 'cadastral_local',
               });
               matchedCount++;
+            }
+          }
+        }
+      }
+    }
+  } catch {
+    // ignore
+  }
+
+  // ---------------------------------------------------------------------------
+  // [3-B단계: 강원 18개 시·군 로컬 V-World 건축물(_core.geojson) 검색]
+  // ---------------------------------------------------------------------------
+  try {
+    const targetRegion = regionIdParam || 'wonju';
+    const coreGeoJsonPath = path.join(
+      process.cwd(),
+      'public',
+      'data',
+      'vworld',
+      'converted',
+      `${targetRegion}_core.geojson`
+    );
+    if (fs.existsSync(coreGeoJsonPath)) {
+      const rawCore = fs.readFileSync(coreGeoJsonPath, 'utf8');
+      const coreData = JSON.parse(rawCore);
+      const features = Array.isArray(coreData?.features) ? coreData.features : [];
+      let bldMatchCount = 0;
+
+      for (const f of features) {
+        if (bldMatchCount >= 5) break;
+        const p = f.properties || {};
+        const name = String(p.name || p.buildingName || p.bld_nm || p.BLD_NM || '');
+        const address = String(p.address || p.jibun || p.roadAddr || '');
+        if (!name && !address) continue;
+
+        if (name.toLowerCase().includes(qLower) || address.toLowerCase().includes(qLower)) {
+          const ring =
+            f.geometry?.type === 'Polygon'
+              ? f.geometry.coordinates?.[0]
+              : f.geometry?.type === 'MultiPolygon'
+                ? f.geometry.coordinates?.[0]?.[0]
+                : null;
+          const coords = Array.isArray(ring) && ring.length > 0 ? ring[0] : null;
+          if (coords && Number.isFinite(coords[0]) && Number.isFinite(coords[1])) {
+            const title = name || address;
+            if (!results.some((r) => r.title === title && r.regionId === targetRegion)) {
+              results.push({
+                id: `vworld-core-${targetRegion}-${bldMatchCount}`,
+                title,
+                category: 'place',
+                categoryLabel: 'V-World 건축물',
+                badge: `${targetRegion.toUpperCase()} 로컬 DB`,
+                address: address || `강원특별자치도 (${targetRegion})`,
+                coords: [Number(coords[0]), Number(coords[1])],
+                regionId: targetRegion,
+                regionName: targetRegion,
+                source: 'cadastral_local',
+              });
+              bldMatchCount++;
             }
           }
         }
