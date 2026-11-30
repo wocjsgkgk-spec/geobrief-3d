@@ -1067,6 +1067,15 @@ export const MapViewer: React.FC = () => {
           const east = bbox[2];
           const north = bbox[3];
 
+          const centerElevForFilter =
+            typeof targetMap.queryTerrainElevation === 'function'
+              ? targetMap.queryTerrainElevation(center)
+              : null;
+          const isDemReadyForFilter =
+            typeof centerElevForFilter === 'number' &&
+            Number.isFinite(centerElevForFilter) &&
+            centerElevForFilter > 0;
+
           // 1차 필터링: 바운딩 박스 내 존재 & 폴리곤 중심점(Centroid) 기반 산악/수계/비건물 유령 건물 검사
           const filteredFeatures = features.filter((f) => {
             const geom = f.geometry;
@@ -1088,12 +1097,19 @@ export const MapViewer: React.FC = () => {
               return false;
             }
 
-            // 산악/수계/비건물 유령 건물 검사 (1회 판정 메모이제이션)
+            // 산악/수계/비건물 유령 건물 검사 (DEM 로드 완료 후에만 결과 메모이제이션)
             const props = (f.properties || {}) as any;
-            if (props._isGhost === undefined) {
-              props._isGhost = isMountainGhostBuilding(cLng, cLat, props, targetMap);
+            if (props._isGhost === true) {
+              return false;
             }
-            if (props._isGhost) {
+            const isGhostNow =
+              props._isGhost !== undefined
+                ? props._isGhost
+                : isMountainGhostBuilding(cLng, cLat, props, targetMap);
+            if (isDemReadyForFilter && props._isGhost === undefined) {
+              props._isGhost = isGhostNow;
+            }
+            if (isGhostNow) {
               return false;
             }
 

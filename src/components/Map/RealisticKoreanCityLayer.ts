@@ -763,6 +763,7 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
   };
 
   private hasReanchoredForRegion = false;
+  private hasReceivedExternalFeatures = false;
 
   public reanchorTemporaryElevationBuildings(): void {
     if (!this.map || this.isMoving || this.isBuildingGeometry || this.hasReanchoredForRegion || this.temporaryElevationBuildingKeys.size === 0) return;
@@ -777,10 +778,10 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
         return; // DEM 아직 미로드 시 무의미한 재빌드 루프 차단
       }
       this.hasReanchoredForRegion = true;
-      for (const k of this.temporaryElevationBuildingKeys) {
-        this.builtBuildingKeys.delete(k);
-      }
       this.temporaryElevationBuildingKeys.clear();
+      this.persistentBuildingMap.clear();
+      this.resetAccumulatedBuffers();
+      this.hasInitialBuilt = false;
       this.extractAndBuildFromMap();
     }, 1200);
   }
@@ -1253,6 +1254,7 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
     this.isBuildingGeometry = false;
     this.hasInitialBuilt = false;
     this.hasReanchoredForRegion = false;
+    this.hasReceivedExternalFeatures = false;
     this.cachedFeatures = [];
     this.vectorTileFeatures = [];
     this.externalFeatures = [];
@@ -1276,9 +1278,19 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
     newOriginLngLat?: [number, number]
   ): void {
     if (!features || features.length === 0) return;
+    const isFirstRealInjection = !this.hasReceivedExternalFeatures;
+    this.hasReceivedExternalFeatures = true;
     this.externalFeatures = features;
     this.cachedFeatures = features;
     this.isBuildingGeometry = false; // 항상 잠금을 해제하여 신규 실측 피처가 즉시 빌드되도록 보장
+
+    if (isFirstRealInjection && this.builtBuildingKeys.size > 0) {
+      // 초기 OpenMapTiles 폴백 건물이 먼저 그려졌던 경우 실측 _core.geojson 데이터로 100% 깔끔히 교체
+      this.vectorTileFeatures = [];
+      this.persistentBuildingMap.clear();
+      this.resetAccumulatedBuffers();
+      this.hasInitialBuilt = false;
+    }
 
     // [강원 18개 시·군 전역 원점 재설정] 시군간 이동 시 기준 원점 동적 재앵커링
     if (newOriginLngLat && Array.isArray(newOriginLngLat) && newOriginLngLat.length === 2) {
