@@ -608,15 +608,13 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
       vworld3DTilesManager.initTileset(initialRegion);
       SHARED_PBR_UNIFORMS.uGroundReflectColor.value.copy(getRegionalGroundBounceRgb(initialRegion));
 
-      let b3dmPurgeTimer: any = null;
-      let hasPurgedForB3dm = false;
       vworld3DTilesManager.setOnTilesUpdated(() => {
-        if (hasPurgedForB3dm) return;
-        if (b3dmPurgeTimer) clearTimeout(b3dmPurgeTimer);
-        b3dmPurgeTimer = setTimeout(() => {
-          b3dmPurgeTimer = null;
-          if (hasPurgedForB3dm || !this.map || this.isMoving || this.isBuildingGeometry) return;
-          hasPurgedForB3dm = true;
+        if (this.hasPurgedForB3dm) return;
+        if (this.b3dmPurgeTimer) clearTimeout(this.b3dmPurgeTimer);
+        this.b3dmPurgeTimer = setTimeout(() => {
+          this.b3dmPurgeTimer = null;
+          if (this.hasPurgedForB3dm || !this.map || this.isMoving || this.isBuildingGeometry) return;
+          this.hasPurgedForB3dm = true;
           this.persistentBuildingMap.clear();
           this.resetAccumulatedBuffers();
           this.hasInitialBuilt = false;
@@ -783,6 +781,8 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
 
   private hasReanchoredForRegion = false;
   private hasReceivedExternalFeatures = false;
+  private hasPurgedForB3dm = false;
+  private b3dmPurgeTimer: any = null;
 
   public reanchorTemporaryElevationBuildings(): void {
     if (!this.map || this.isMoving || this.isBuildingGeometry || this.hasReanchoredForRegion || this.temporaryElevationBuildingKeys.size === 0) return;
@@ -1274,6 +1274,11 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
     this.hasInitialBuilt = false;
     this.hasReanchoredForRegion = false;
     this.hasReceivedExternalFeatures = false;
+    this.hasPurgedForB3dm = false;
+    if (this.b3dmPurgeTimer) {
+      clearTimeout(this.b3dmPurgeTimer);
+      this.b3dmPurgeTimer = null;
+    }
     this.cachedFeatures = [];
     this.vectorTileFeatures = [];
     this.externalFeatures = [];
@@ -2591,6 +2596,23 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
     if (this.moveEndTimer) {
       clearTimeout(this.moveEndTimer);
       this.moveEndTimer = null;
+    }
+    if (this.b3dmPurgeTimer) {
+      clearTimeout(this.b3dmPurgeTimer);
+      this.b3dmPurgeTimer = null;
+    }
+    vworld3DTilesManager.setOnTilesUpdated(null);
+    if (this.groundShadowMesh && this.scene) {
+      this.scene.remove(this.groundShadowMesh);
+      this.groundShadowMesh = null;
+    }
+    if (this.groundShadowGeometry) {
+      this.groundShadowGeometry.dispose();
+      this.groundShadowGeometry = null;
+    }
+    if (this.groundShadowMaterial) {
+      this.groundShadowMaterial.dispose();
+      this.groundShadowMaterial = null;
     }
     if (this.masterMesh) {
       this.scene.remove(this.masterMesh);

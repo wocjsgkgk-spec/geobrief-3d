@@ -615,21 +615,27 @@ export function isMountainGhostBuilding(
       if (!featProps.bd_mgt_sn && !featProps.buld_nm) return true;
     }
 
-    // 5. 설악산 국립공원 내륙 고산 능선 (속초 도심 128.57~128.60 제외, 내륙 설악 능선만 한정)
-    if (lng >= 128.25 && lng <= 128.52 && lat >= 38.05 && lat <= 38.28) {
-      if (!isProtectedUrban) return true;
-    }
-    // 6. 오대산 및 평창·대관령 서부 고산 능선 (강릉 도심 128.85~128.92 제외, 대관령 서부만 한정)
-    if (lng >= 128.40 && lng <= 128.78 && lat >= 37.55 && lat <= 37.95) {
-      if (!isProtectedUrban) return true;
-    }
-    // 7. 태백산맥 핵심 고산 능선 (동해/삼척 해안 시가지 제외, 내륙 산맥만 한정)
-    if (lng >= 128.75 && lng <= 129.08 && lat >= 37.00 && lat <= 37.45) {
-      if (!isProtectedUrban) return true;
-    }
-    // 8. 춘천 구봉산·용화산 배후 산림 능선 및 도심 봉의산 산림 정상부
-    if (lng >= 127.78 && lng <= 127.88 && lat >= 37.89 && lat <= 38.05) {
-      if (!isProtectedUrban) return true;
+    // 5~8. 설악·오대산/대관령·태백산맥·구봉산 고산 능선 마스킹:
+    // 실측 V-World 등록 건축물(source==='vworld_local' || bd_mgt_sn)은 이미 산번지(pnu[10]==='2') 및 18° 급경사 필터를 통과하므로
+    // 대관령면·진부면 등 실측 계곡 시가지(1,188동+) 보존을 위해 미검증 폴리곤만 광역 사각형으로 차단
+    const isVerifiedVworldBld = featProps.source === 'vworld_local' || Boolean(featProps.bd_mgt_sn);
+    if (!isVerifiedVworldBld) {
+      // 5. 설악산 국립공원 내륙 고산 능선 (속초 도심 128.57~128.60 제외, 내륙 설악 능선만 한정)
+      if (lng >= 128.25 && lng <= 128.52 && lat >= 38.05 && lat <= 38.28) {
+        if (!isProtectedUrban) return true;
+      }
+      // 6. 오대산 및 평창·대관령 서부 고산 능선 (강릉 도심 128.85~128.92 제외, 대관령 서부만 한정)
+      if (lng >= 128.40 && lng <= 128.78 && lat >= 37.55 && lat <= 37.95) {
+        if (!isProtectedUrban) return true;
+      }
+      // 7. 태백산맥 핵심 고산 능선 (동해/삼척 해안 시가지 제외, 내륙 산맥만 한정)
+      if (lng >= 128.75 && lng <= 129.08 && lat >= 37.00 && lat <= 37.45) {
+        if (!isProtectedUrban) return true;
+      }
+      // 8. 춘천 구봉산·용화산 배후 산림 능선 및 도심 봉의산 산림 정상부
+      if (lng >= 127.78 && lng <= 127.88 && lat >= 37.89 && lat <= 38.05) {
+        if (!isProtectedUrban) return true;
+      }
     }
     if (lng >= 127.724 && lng <= 127.734 && lat >= 37.882 && lat <= 37.889) {
       if (!featProps.bd_mgt_sn && !featProps.buld_nm) return true;
