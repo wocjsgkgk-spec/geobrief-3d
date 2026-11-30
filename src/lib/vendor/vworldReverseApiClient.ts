@@ -23,6 +23,8 @@
  *    - https://xdworld.vworld.kr/XDServer/3DData?Version=2.0.0.0&Request=GetLayer&Layer=dem&Level={z}&IDX={x}&IDY={y}
  */
 
+import { findGangwonRegionByCoords } from '@/constants/gangwon18Regions';
+
 export interface VWorld3DTilesetAsset {
   version: string;
   tileType: 'b3dm' | 'vctr' | 'pnts';
@@ -240,23 +242,8 @@ class VWorldReverseApiClient {
    * [4단계: 원주/춘천 등 중심 좌표 기반 적합 3D Tileset 키 판정]
    */
   public getBest3DTilesRegion(lng: number, lat: number): string {
-    // 원주권: 127.85 ~ 128.05, 37.28 ~ 37.42
-    if (lng >= 127.85 && lng <= 128.05 && lat >= 37.28 && lat <= 37.42) {
-      return 'wonju';
-    }
-    // 춘천권: 127.65 ~ 127.80, 37.82 ~ 37.93
-    if (lng >= 127.65 && lng <= 127.80 && lat >= 37.82 && lat <= 37.93) {
-      return 'chuncheon';
-    }
-    // 강릉권: 128.80 ~ 128.98, 37.70 ~ 37.82
-    if (lng >= 128.80 && lng <= 128.98 && lat >= 37.70 && lat <= 37.82) {
-      return 'gangneung';
-    }
-    // 속초권: 128.53 ~ 128.63, 38.16 ~ 38.23
-    if (lng >= 128.53 && lng <= 128.63 && lat >= 38.16 && lat <= 38.23) {
-      return 'sokcho';
-    }
-    return 'wonju';
+    const matched = findGangwonRegionByCoords(lng, lat);
+    return matched?.id || 'wonju';
   }
 }
 
