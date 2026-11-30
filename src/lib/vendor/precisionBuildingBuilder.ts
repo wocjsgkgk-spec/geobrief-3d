@@ -101,6 +101,62 @@ export interface PrecisionBuildingOptions {
 
 export class PrecisionBuildingBuilder {
   /**
+   * Builds a watertight oriented gable roof from the polygon's major axis ridge.
+   */
+  private static buildOrientedGableRoof(
+    pts2D: Point2D[],
+    cx: number,
+    cz: number,
+    topElev: number,
+    ridgeHeight: number,
+    roofColorRgb: [number, number, number],
+    addRooftopTriangle: AddRooftopTriangleFn
+  ): void {
+    const N = pts2D.length;
+    const ridgeElev = topElev + ridgeHeight;
+    const ridge = computeOrientedGableRidge(pts2D, cx, cz);
+    const r0: [number, number, number] = [ridge.p0[0], ridgeElev, ridge.p0[1]];
+    const r1: [number, number, number] = [ridge.p1[0], ridgeElev, ridge.p1[1]];
+    const edgeTargets: number[] = new Array(N);
+    for (let i = 0; i < N; i++) {
+      const j = (i + 1) % N;
+      const midX = (pts2D[i].x + pts2D[j].x) * 0.5;
+      const midZ = (pts2D[i].z + pts2D[j].z) * 0.5;
+      const d0 = (midX - r0[0]) * (midX - r0[0]) + (midZ - r0[2]) * (midZ - r0[2]);
+      const d1 = (midX - r1[0]) * (midX - r1[0]) + (midZ - r1[2]) * (midZ - r1[2]);
+      edgeTargets[i] = d0 <= d1 ? 0 : 1;
+      addRooftopTriangle(
+        [pts2D[i].x, topElev, pts2D[i].z],
+        [pts2D[j].x, topElev, pts2D[j].z],
+        edgeTargets[i] === 0 ? r0 : r1,
+        [0, 1, 0],
+        [0, 0],
+        [1, 0],
+        [0.5, 1],
+        roofColorRgb
+      );
+    }
+    // Seal ridge transitions between r0 and r1 fans so the gable roof is watertight
+    for (let i = 0; i < N; i++) {
+      const prev = (i - 1 + N) % N;
+      if (edgeTargets[prev] !== edgeTargets[i]) {
+        const first = edgeTargets[prev] === 0 ? r0 : r1;
+        const second = edgeTargets[prev] === 0 ? r1 : r0;
+        addRooftopTriangle(
+          [pts2D[i].x, topElev, pts2D[i].z],
+          first,
+          second,
+          [0, 1, 0],
+          [0, 0],
+          [0.5, 1],
+          [1, 1],
+          roofColorRgb
+        );
+      }
+    }
+  }
+
+  /**
    * 5단 분리형 초정밀 3D 건물 지오메트리 & 동적 3-LOD 빌더
    */
   public static buildBuilding(options: PrecisionBuildingOptions): void {
@@ -283,47 +339,15 @@ export class PrecisionBuildingBuilder {
 
       // 4단: 단일 솔리드 옥상 바닥 캡 (절대 지붕 뚫림 없음)
       if (style.roofType === 'gabled') {
-        const ridgeElev = topElev + 2.0;
-        const ridge = computeOrientedGableRidge(pts2D, cx, cz);
-        const r0: [number, number, number] = [ridge.p0[0], ridgeElev, ridge.p0[1]];
-        const r1: [number, number, number] = [ridge.p1[0], ridgeElev, ridge.p1[1]];
-        const edgeTargets: number[] = new Array(N);
-        for (let i = 0; i < N; i++) {
-          const j = (i + 1) % N;
-          const midX = (pts2D[i].x + pts2D[j].x) * 0.5;
-          const midZ = (pts2D[i].z + pts2D[j].z) * 0.5;
-          const d0 = (midX - r0[0]) * (midX - r0[0]) + (midZ - r0[2]) * (midZ - r0[2]);
-          const d1 = (midX - r1[0]) * (midX - r1[0]) + (midZ - r1[2]) * (midZ - r1[2]);
-          edgeTargets[i] = d0 <= d1 ? 0 : 1;
-          addRooftopTriangle(
-            [pts2D[i].x, topElev, pts2D[i].z],
-            [pts2D[j].x, topElev, pts2D[j].z],
-            edgeTargets[i] === 0 ? r0 : r1,
-            [0, 1, 0],
-            [0, 0],
-            [1, 0],
-            [0.5, 1],
-            style.roofColorRgb
-          );
-        }
-        // Seal ridge transitions between r0 and r1 fans so the gable roof is watertight
-        for (let i = 0; i < N; i++) {
-          const prev = (i - 1 + N) % N;
-          if (edgeTargets[prev] !== edgeTargets[i]) {
-            const first = edgeTargets[prev] === 0 ? r0 : r1;
-            const second = edgeTargets[prev] === 0 ? r1 : r0;
-            addRooftopTriangle(
-              [pts2D[i].x, topElev, pts2D[i].z],
-              first,
-              second,
-              [0, 1, 0],
-              [0, 0],
-              [0.5, 1],
-              [1, 1],
-              style.roofColorRgb
-            );
-          }
-        }
+        PrecisionBuildingBuilder.buildOrientedGableRoof(
+          pts2D,
+          cx,
+          cz,
+          topElev,
+          2.0,
+          style.roofColorRgb,
+          addRooftopTriangle
+        );
       } else {
         // [2단계: 원거리 LOD 1에서도 0.85m 외곽 돌출 난간(Parapet) 생성]
         const parapetH = 0.85;
@@ -467,43 +491,15 @@ export class PrecisionBuildingBuilder {
 
       // 4단 옥상 바닥 슬래브
       if (style.roofType === 'gabled') {
-        let maxEdgeIdx = 0;
-        let maxDist = 0;
-        for (let i = 0; i < N; i++) {
-          if (edgeLens[i] > maxDist) {
-            maxDist = edgeLens[i];
-            maxEdgeIdx = i;
-          }
-        }
-        const pA = pts2D[maxEdgeIdx];
-        const pB = pts2D[(maxEdgeIdx + 1) % N];
-        const ridgeElev = topElev + 2.2;
-        const rA: [number, number, number] = [pA.x * 0.5 + cx * 0.5, ridgeElev, pA.z * 0.5 + cz * 0.5];
-        const rB: [number, number, number] = [pB.x * 0.5 + cx * 0.5, ridgeElev, pB.z * 0.5 + cz * 0.5];
-
-        for (let i = 0; i < N; i++) {
-          const j = (i + 1) % N;
-          addRooftopTriangle(
-            [pts2D[i].x, topElev, pts2D[i].z],
-            [pts2D[j].x, topElev, pts2D[j].z],
-            rA,
-            [0, 1, 0],
-            [0, 0],
-            [1, 0],
-            [0.5, 1],
-            style.roofColorRgb
-          );
-          addRooftopTriangle(
-            [pts2D[j].x, topElev, pts2D[j].z],
-            rB,
-            rA,
-            [0, 1, 0],
-            [1, 0],
-            [0.5, 1],
-            [0, 1],
-            style.roofColorRgb
-          );
-        }
+        PrecisionBuildingBuilder.buildOrientedGableRoof(
+          pts2D,
+          cx,
+          cz,
+          topElev,
+          2.2,
+          style.roofColorRgb,
+          addRooftopTriangle
+        );
       } else {
         // [2단계: 원거리 LOD 1에서도 0.85m 외곽 돌출 난간(Parapet) 생성]
         const parapetH = 0.85;

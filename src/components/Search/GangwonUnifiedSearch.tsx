@@ -22,7 +22,7 @@ export const GangwonUnifiedSearch: React.FC<GangwonUnifiedSearchProps> = ({
   const wrapperRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const { flyToLocation, selectRegion, selectIdleSite, updateMetadata } = useMapStore();
+  const { flyToLocation, selectRegion, selectIdleSite, updateMetadata, selectedRegionId } = useMapStore();
 
   // 바깥 클릭 시 드롭다운 닫기
   useEffect(() => {
@@ -47,7 +47,8 @@ export const GangwonUnifiedSearch: React.FC<GangwonUnifiedSearchProps> = ({
     const timer = setTimeout(async () => {
       setIsLoading(true);
       try {
-        const res = await fetch(`/api/gangwon-search?q=${encodeURIComponent(query.trim())}`);
+        const regionQuery = encodeURIComponent(selectedRegionId || 'wonju');
+        const res = await fetch(`/api/gangwon-search?q=${encodeURIComponent(query.trim())}&regionId=${regionQuery}`);
         if (res.ok) {
           const data = await res.json();
           if (data.success && Array.isArray(data.results)) {
@@ -64,7 +65,7 @@ export const GangwonUnifiedSearch: React.FC<GangwonUnifiedSearchProps> = ({
     }, 250);
 
     return () => clearTimeout(timer);
-  }, [query]);
+  }, [query, selectedRegionId]);
 
   const handleSelect = (item: UnifiedSearchResult) => {
     const [lng, lat] = item.coords;

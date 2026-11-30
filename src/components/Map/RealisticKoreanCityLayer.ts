@@ -1135,19 +1135,29 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
     SHARED_PBR_UNIFORMS.uSkyZenithColor.value.copy(skyColors.zenith);
     SHARED_PBR_UNIFORMS.uSkyHorizonColor.value.copy(skyColors.horizon);
 
-    const nightAtten = 1.0 - SHARED_PBR_UNIFORMS.uNightFactor.value * 0.65;
+    const nightFactor = SHARED_PBR_UNIFORMS.uNightFactor.value;
+    const nightAtten = 1.0 - nightFactor * 0.65;
+    const horizonColor = new THREE.Color(skyColors.horizon.x, skyColors.horizon.y, skyColors.horizon.z);
+    const zenithColor = new THREE.Color(skyColors.zenith.x, skyColors.zenith.y, skyColors.zenith.z);
     if (this.fillLight) {
       this.fillLight.position.set(160, 220, 140);
       this.fillLight.intensity = Math.max(0.16, 0.46 * nightAtten);
+      this.fillLight.color.copy(horizonColor).lerp(new THREE.Color(0xffffff), 0.35);
     }
     if (this.ambientLight) {
       this.ambientLight.intensity = Math.max(0.22, Math.min(0.50, intensity * 0.33 * nightAtten));
-      this.ambientLight.color.set(0xf8fafc);
+      const dayAmb = new THREE.Color(0xf8fafc);
+      const nightAmb = new THREE.Color(0x1e293b);
+      this.ambientLight.color.copy(dayAmb).lerp(horizonColor, 0.35).lerp(nightAmb, nightFactor * 0.75);
     }
     if (this.hemisphereLight) {
       this.hemisphereLight.intensity = Math.max(0.26, Math.min(0.65, intensity * 0.44 * nightAtten));
-      this.hemisphereLight.color.set(0xbae6fd);
-      this.hemisphereLight.groundColor.set(0xcbd5e1);
+      const daySky = new THREE.Color(0xbae6fd);
+      const nightSky = new THREE.Color(0x334155);
+      const dayGround = new THREE.Color(0xcbd5e1);
+      const nightGround = new THREE.Color(0x0f172a);
+      this.hemisphereLight.color.copy(daySky).lerp(zenithColor, 0.45).lerp(nightSky, nightFactor * 0.7);
+      this.hemisphereLight.groundColor.copy(dayGround).lerp(horizonColor, 0.25).lerp(nightGround, nightFactor * 0.75);
     }
 
     // [3단계: mourner/suncalc & 브이월드 원경 대기 원근감(Aerial Perspective Fog)]

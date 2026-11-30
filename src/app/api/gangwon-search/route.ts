@@ -199,6 +199,8 @@ export async function GET(req: NextRequest) {
   // ---------------------------------------------------------------------------
   try {
     const targetRegion = regionIdParam || 'wonju';
+    const regionMeta = GANGWON_18_REGIONS.find((r) => r.id === targetRegion);
+    const regionKoreanName = regionMeta?.name || targetRegion;
     const coreGeoJsonPath = path.join(
       process.cwd(),
       'public',
@@ -236,11 +238,11 @@ export async function GET(req: NextRequest) {
                 title,
                 category: 'place',
                 categoryLabel: 'V-World 건축물',
-                badge: `${targetRegion.toUpperCase()} 로컬 DB`,
-                address: address || `강원특별자치도 (${targetRegion})`,
+                badge: `${regionKoreanName} 로컬 DB`,
+                address: address || `강원특별자치도 ${regionKoreanName}`,
                 coords: [Number(coords[0]), Number(coords[1])],
                 regionId: targetRegion,
-                regionName: targetRegion,
+                regionName: regionKoreanName,
                 source: 'cadastral_local',
               });
               bldMatchCount++;
