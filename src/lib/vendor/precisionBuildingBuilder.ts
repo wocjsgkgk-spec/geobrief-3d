@@ -1132,54 +1132,21 @@ export class PrecisionBuildingBuilder {
     const deckPolygon = style.roofType === 'gabled' ? pts2D : innerPts2D;
 
     if (style.roofType === 'gabled') {
-      // 실제 ㅅ자형 경사 박공지붕(Gabled Roof) 메쉬 + [2단계] 처마 돌출 & 게이블 박공벽 완전 차폐
-      let maxEdgeIdx = 0;
-      let maxDist = 0;
-      for (let i = 0; i < N; i++) {
-        if (edgeLens[i] > maxDist) {
-          maxDist = edgeLens[i];
-          maxEdgeIdx = i;
-        }
-      }
-
-      const pA = pts2D[maxEdgeIdx];
-      const pB = pts2D[(maxEdgeIdx + 1) % N];
-      const ridgeElev = topElev + 2.4; // 용마루 높이 +2.4m
-
-      // 중심 용마루 능선 (Ridge Line)
-      const rA: [number, number, number] = [pA.x * 0.5 + cx * 0.5, ridgeElev, pA.z * 0.5 + cz * 0.5];
-      const rB: [number, number, number] = [pB.x * 0.5 + cx * 0.5, ridgeElev, pB.z * 0.5 + cz * 0.5];
-
-      // 처마 0.25m 돌출(Eaves) 및 2면 경사 지붕 메쉬
-      for (let i = 0; i < N; i++) {
-        const j = (i + 1) % N;
-        const e0 = pts2D[i];
-        const e1 = pts2D[j];
-
-        // 법선 방향 처마 0.25m 외측 돌출
-        const dx = e1.x - e0.x;
-        const dz = e1.z - e0.z;
+      // 실제 ㅅ자형 경사 박공지붕(Gabled Roof) 메쉬 + 0.25m 처마 돌출(Eaves) 수밀 통합
+      const eavesPts2D: Point2D[] = pts2D.map((p) => {
+        const dx = p.x - cx;
+        const dz = p.z - cz;
         const len = Math.hypot(dx, dz) || 1;
-        const nx = -dz / len;
-        const nz = dx / len;
-
-        const ov0: [number, number, number] = [e0.x + nx * 0.25, topElev, e0.z + nz * 0.25];
-        const ov1: [number, number, number] = [e1.x + nx * 0.25, topElev, e1.z + nz * 0.25];
-
-        addRooftopTriangle(ov0, ov1, rA, [0, 1, 0], [0, 0], [1, 0], [0.5, 1], style.roofColorRgb);
-        addRooftopTriangle(ov1, rB, rA, [0, 1, 0], [1, 0], [0.5, 1], [0, 1], style.roofColorRgb);
-      }
-
-      // 게이블 박공벽 (양 끝단 삼각형 외벽) 완전 밀폐 차폐
-      addRooftopTriangle(
-        [pA.x, topElev, pA.z],
-        [pB.x, topElev, pB.z],
-        rA,
-        [0, 0, 1],
-        [0, 0],
-        [1, 0],
-        [0.5, 1],
-        ROOF_COLORS.gableWall
+        return { x: p.x + (dx / len) * 0.25, z: p.z + (dz / len) * 0.25 };
+      });
+      PrecisionBuildingBuilder.buildOrientedGableRoof(
+        eavesPts2D,
+        cx,
+        cz,
+        topElev,
+        2.4,
+        style.roofColorRgb,
+        addRooftopTriangle
       );
     } else {
       // 평면 옥상 바닥 슬래브 삼각화 (초록 우레탄 45%, 콘크리트 슬래브 35%, 징크 5%)

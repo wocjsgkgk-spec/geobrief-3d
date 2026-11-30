@@ -48,6 +48,9 @@ export interface UnifiedSearchResult {
   pnu?: string;
   jibun?: string;
   siteId?: string;
+  levels?: number;
+  height?: number;
+  rawProperties?: Record<string, any>;
   score?: number;
   rationale?: string;
   verdict?: 'GREEN' | 'YELLOW' | 'RED';
@@ -233,16 +236,23 @@ export async function GET(req: NextRequest) {
           if (coords && Number.isFinite(coords[0]) && Number.isFinite(coords[1])) {
             const title = name || address;
             if (!results.some((r) => r.title === title && r.regionId === targetRegion)) {
+              const parsedLevels = Number(p.levels || p.grnd_flr || 0) || undefined;
+              const parsedHeight = Number(p.height || 0) || undefined;
+              const usageLabel = String(p.main_purps_cd_nm || p.usageType || '').trim();
               results.push({
                 id: `vworld-core-${targetRegion}-${bldMatchCount}`,
                 title,
                 category: 'place',
-                categoryLabel: 'V-World 건축물',
+                categoryLabel: usageLabel ? `V-World 건축물 (${usageLabel})` : 'V-World 건축물',
                 badge: `${regionKoreanName} 로컬 DB`,
                 address: address || `강원특별자치도 ${regionKoreanName}`,
                 coords: [Number(coords[0]), Number(coords[1])],
                 regionId: targetRegion,
                 regionName: regionKoreanName,
+                pnu: p.pnu ? String(p.pnu) : undefined,
+                levels: parsedLevels,
+                height: parsedHeight,
+                rawProperties: p,
                 source: 'cadastral_local',
               });
               bldMatchCount++;
