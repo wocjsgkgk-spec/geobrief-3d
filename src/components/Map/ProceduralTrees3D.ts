@@ -621,6 +621,7 @@ export class ProceduralTrees3DLayer implements maplibregl.CustomLayerInterface {
     this.currentSiteId = site.id;
     this.centerLngLat = site.center;
     this.rotationDeg = site.rotationDeg;
+    this.hasBuiltWithTerrain = false;
 
     this.rebuildTrees();
 
@@ -645,6 +646,7 @@ export class ProceduralTrees3DLayer implements maplibregl.CustomLayerInterface {
     this.currentSiteId = regionId || `region_${lng.toFixed(3)}_${lat.toFixed(3)}`;
     this.centerLngLat = [lng, lat];
     this.rotationDeg = 0;
+    this.hasBuiltWithTerrain = false;
 
     this.rebuildTrees();
 
@@ -792,7 +794,7 @@ export class ProceduralTrees3DLayer implements maplibregl.CustomLayerInterface {
             this.centerLngLat[1] - item.z / 111320,
           ]);
           if (elev !== null && elev !== undefined && Number.isFinite(elev)) {
-            treeY = Math.max(-25, Math.min(80, elev - this.clampedAltitude));
+            treeY = Math.max(-60, Math.min(220, elev - this.clampedAltitude));
             hasGround = true;
           }
         }
@@ -843,7 +845,7 @@ export class ProceduralTrees3DLayer implements maplibregl.CustomLayerInterface {
             this.centerLngLat[1] - item.z / 111320,
           ]);
           if (elev !== null && elev !== undefined && Number.isFinite(elev)) {
-            treeY = Math.max(-25, Math.min(80, elev - this.clampedAltitude));
+            treeY = Math.max(-60, Math.min(220, elev - this.clampedAltitude));
             hasGround = true;
           }
         }
@@ -1013,7 +1015,7 @@ export class ProceduralTrees3DLayer implements maplibregl.CustomLayerInterface {
         ) {
           const oldAlt = this.clampedAltitude;
           this.clampedAltitude = queried;
-          if (!this.hasBuiltWithTerrain && queried > 10 && Math.abs(oldAlt - queried) > 1) {
+          if (!this.hasBuiltWithTerrain && queried >= 0 && (Math.abs(oldAlt - queried) > 0.5 || queried > 0)) {
             this.hasBuiltWithTerrain = true;
             this.rebuildTrees();
           }
