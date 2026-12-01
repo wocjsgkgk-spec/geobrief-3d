@@ -233,7 +233,7 @@ export function createStampPolygon(
   return poly;
 }
 
-export const WONJU_DEFAULT_CENTER: [number, number] = [127.9358, 37.3592];
+export const WONJU_DEFAULT_CENTER: [number, number] = [127.9340, 37.3440];
 export const WONJU_DEFAULT_POLYGON = GANGWON_MILITARY_SITES[0].polygon;
 export const WONJU_DEFAULT_AREA: PolygonArea = { sqm: 310000, pyeong: 93775 };
 
@@ -659,8 +659,8 @@ export const useMapStore = create<MapStoreState>()(
   persist(
     (set, get) => ({
       viewport: {
-        longitude: 127.9358,
-        latitude: 37.3592,
+        longitude: 127.9340,
+        latitude: 37.3440,
         zoom: 15.6,
         pitch: 55,
         bearing: 20,

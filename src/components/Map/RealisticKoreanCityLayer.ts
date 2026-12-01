@@ -1961,7 +1961,23 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
         allPrecise = false;
       }
 
-      const baseElev = isTerrainActive ? Math.max(0, rawElev - 0.6) : 0;
+      let minCornerElev = rawElev;
+      if (isTerrainActive && hasPreciseElev && rawCoords.length >= 3) {
+        try {
+          const pA = rawCoords[0];
+          const pB = rawCoords[Math.floor(rawCoords.length * 0.5)];
+          const eA = elevationCache.getFromMap(map, [pA[0], pA[1]]);
+          const eB = elevationCache.getFromMap(map, [pB[0], pB[1]]);
+          if (eA > 0 && eA < minCornerElev) minCornerElev = eA;
+          if (eB > 0 && eB < minCornerElev) minCornerElev = eB;
+        } catch {}
+      }
+      const slopeEmbedM = isTerrainActive && hasPreciseElev
+        ? Math.min(6.0, Math.max(0, rawElev - minCornerElev))
+        : 0;
+      height += slopeEmbedM;
+
+      const baseElev = isTerrainActive ? Math.max(0, minCornerElev - 0.8) : 0;
       this.currentBuildingBaseElev = baseElev;
       const topElev = baseElev + height;
 
