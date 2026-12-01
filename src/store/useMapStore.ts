@@ -796,21 +796,16 @@ export const useMapStore = create<MapStoreState>()(
             bearing = found.bearing >= 0 && found.bearing <= 10 ? found.bearing : 5;
           }
 
-          const targetVp: ViewportState = repSite
-            ? {
-                longitude: repSite.center[0],
-                latitude: repSite.center[1],
-                zoom: repSite.recommendedCamera?.zoom || found.zoom,
-                pitch,
-                bearing,
-              }
-            : {
-                longitude: found.center[0],
-                latitude: found.center[1],
-                zoom: found.zoom,
-                pitch,
-                bearing,
-              };
+          // [강원 18개 시·군 도심 3D 중심 정렬]
+          // 행정구역 선택 시 외곽 군 유휴지가 아닌 실제 시·군 도심(found.center)으로 이동해 V-World 실사 스카이라인 표출
+          // (군 유휴부지로 직접 이동 시에는 selectIdleSite 사용)
+          const targetVp: ViewportState = {
+            longitude: found.center[0],
+            latitude: found.center[1],
+            zoom: Math.max(15.0, found.zoom),
+            pitch,
+            bearing,
+          };
 
           const poly = repSite?.polygon || null;
           const center = repSite?.center || found.center;

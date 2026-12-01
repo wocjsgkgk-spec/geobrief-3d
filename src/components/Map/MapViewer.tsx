@@ -4543,8 +4543,7 @@ export const MapViewer: React.FC = () => {
         (c.lng - regPreset.center[0]) * 88900,
         (c.lat - regPreset.center[1]) * 111000
       );
-      // 이미 해당 리전 영역 내에 카메라가 있을 때만 즉시 동기화 (타 지역 flyTo 이동 중에는 도착 후 moveend에서 실행)
-      if (distToRegionM < 15000) {
+      if (regionChanged || distToRegionM < 60000) {
         syncVworldBuildingData(map);
       }
     }
