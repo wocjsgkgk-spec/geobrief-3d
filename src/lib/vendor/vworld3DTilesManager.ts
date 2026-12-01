@@ -306,13 +306,13 @@ export class VWorld3DTilesManager {
     const hasChildren = Boolean(node.children && node.children.length > 0);
 
     // [OGC 3D Tiles 1.0 사양 정밀 LOD 선별]:
-    // - 줌 15.5 이상 고배율 클로즈업 뷰에서는 상세 자식 노드(LOD 3/4)로 재귀(REPLACE)하여 최고 정밀도 메쉬 표출
+    // - 줌 14.4 이상 도심 뷰에서는 상세 자식 노드(LOD 3/4)로 재귀(REPLACE)하여 최고 정밀도 메쉬 표출
     // - 자식 노드가 없는 리프(Leaf) 노드이거나 원거리 뷰일 때는 현재 노드의 b3dm 채택하여 중복 중첩 원천 차단
-    if (isB3dm && (!hasChildren || zoom < 15.5 || node.refine === 'ADD')) {
+    if (isB3dm && (!hasChildren || zoom < 14.4 || node.refine === 'ADD')) {
       outTiles.push({ uri: uri!, region });
     }
 
-    if (hasChildren && (zoom >= 15.5 || !isB3dm || node.refine === 'ADD')) {
+    if (hasChildren && (zoom >= 14.4 || !isB3dm || node.refine === 'ADD')) {
       for (let i = 0; i < node.children!.length; i++) {
         this.traverseTilesetNode(node.children![i], vWest, vSouth, vEast, vNorth, zoom, outTiles);
       }

@@ -2517,11 +2517,22 @@ export const MapViewer: React.FC = () => {
       );
     }
 
+    const urlRegionParam = typeof window !== 'undefined'
+      ? new URLSearchParams(window.location.search).get('region')?.trim().toLowerCase()
+      : null;
+    const urlRegionPreset = urlRegionParam ? getGangwonRegionByIdOrName(urlRegionParam) : null;
+    const bootCenter: [number, number] = urlRegionPreset
+      ? [urlRegionPreset.center[0], urlRegionPreset.center[1]]
+      : [initialViewport.longitude, initialViewport.latitude];
+    const bootZoom = urlRegionPreset
+      ? Math.max(15.0, urlRegionPreset.zoom)
+      : initialViewport.zoom;
+
     const map = new maplibregl.Map({
       container: mapContainerRef.current,
       style: initialMapStyle,
-      center: [initialViewport.longitude, initialViewport.latitude],
-      zoom: initialViewport.zoom,
+      center: bootCenter,
+      zoom: bootZoom,
       pitch: SAFE_MODE ? 0 : initialViewport.pitch,
       bearing: SAFE_MODE ? 0 : initialViewport.bearing,
       minZoom: 3,
