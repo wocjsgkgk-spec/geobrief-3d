@@ -31,6 +31,7 @@ export interface CachedTileEntry {
   uri: string;
   region: TileBoundingRegion;
   rtcCenterWgs84?: { lng: number; lat: number; alt: number };
+  localMinY: number;
   group: THREE.Group;
   totalVertices: number;
   modelNames: string[];
@@ -45,9 +46,9 @@ export class VWorld3DTilesManager {
   private tilesetLoading: boolean = false;
   private currentRegion: string = 'wonju';
 
-  // 128MB LRU 타일 캐시 (최대 150개 타일 유지)
+  // 240개 LRU 타일 캐시
   private tileCache = new Map<string, CachedTileEntry>();
-  private readonly MAX_CACHE_SIZE = 150;
+  private readonly MAX_CACHE_SIZE = 240;
 
   // 현재 활성화되어 화면에 렌더링 중인 타일의 Bounding Box 목록 (가짜 박스 억제용)
   private activeTileBounds: TileBoundingRegion[] = [];
@@ -110,6 +111,30 @@ export class VWorld3DTilesManager {
   }
 
   /**
+   * V-World .b3dm 타원체고(Ellipsoidal) 및 RTC_CENTER 기반 MapLibre DEM 정표고(Orthometric) 정밀 정합
+   */
+  public static computeTileElevationY(
+    map: maplibregl.Map,
+    targetLng: number,
+    targetLat: number,
+    rtcAlt: number,
+    localMinY: number
+  ): number {
+    const GEOID_OFFSET_M = 26.8;
+    if (!map.getTerrain()) {
+      return -localMinY;
+    }
+    const terrainElev = Math.max(0, elevationCache.getFromMap(map, [targetLng, targetLat]) || 0);
+    if (rtcAlt > 10) {
+      const rawDelta = terrainElev - (rtcAlt - GEOID_OFFSET_M + localMinY);
+      return rtcAlt - GEOID_OFFSET_M + Math.max(-15, Math.min(15, rawDelta));
+    }
+    const orthoBase = localMinY - GEOID_OFFSET_M;
+    const demAdjust = terrainElev > 0 ? Math.max(-12, Math.min(12, terrainElev - orthoBase)) : 0;
+    return -GEOID_OFFSET_M + demAdjust;
+  }
+
+  /**
    * 지역 전환 시 기존 타일셋 메쉬 및 캐시를 깨끗이 초기화하고 신규 지역 타일셋 로드
    */
   public switchRegion(region: string = 'wonju'): void {
@@ -148,6 +173,28 @@ export class VWorld3DTilesManager {
       const tileset = await vworldReverseApiClient.fetchRegional3DTileset(normalized);
       if (tileset && tileset.root && this.currentRegion === normalized) {
         this.rootTileset = tileset;
+        // 원주권 진입 시 교량 전용 3D 타일셋(Wonju-si-bridge) 병합 스트리밍
+        if (normalized === 'wonju') {
+          vworldReverseApiClient.fetchRegional3DTileset('wonju-bridge').then((bridgeTs) => {
+            if (bridgeTs?.root && this.rootTileset === tileset && this.currentRegion === 'wonju') {
+              const bridgeChildren = Array.isArray(bridgeTs.root.children) && bridgeTs.root.children.length > 0
+                ? bridgeTs.root.children
+                : [bridgeTs.root];
+              const prefixed = bridgeChildren.map((c) => {
+                const clone = { ...c };
+                if (clone.content?.uri && !clone.content.uri.startsWith('Gangwon-do/')) {
+                  clone.content = { ...clone.content, uri: `Gangwon-do/Wonju-si-bridge/${clone.content.uri}` };
+                }
+                return clone;
+              });
+              tileset.root.children = [...(tileset.root.children || []), ...prefixed];
+              if (this.lastUpdateCtx) {
+                const ctx = this.lastUpdateCtx;
+                this.update(ctx.map, ctx.originMercator, ctx.originMeterScale, ctx.renderer);
+              }
+            }
+          }).catch(() => {});
+        }
       } else if (!tileset) {
         this.emptyRegions.add(normalized);
       }
@@ -218,7 +265,7 @@ export class VWorld3DTilesManager {
       const db = Math.max(10, Math.hypot((b.region.centerLng - centerLng) * 88900, (b.region.centerLat - centerLat) * 111000));
       return computeTileSSE(40.0, db) < computeTileSSE(40.0, da) ? -1 : 1;
     });
-    const prioritizedTiles = visibleTilesToRender.slice(0, 24);
+    const prioritizedTiles = visibleTilesToRender.slice(0, 48);
 
     const now = Date.now();
     const activeUris = new Set<string>();
@@ -238,14 +285,16 @@ export class VWorld3DTilesManager {
         }
         newActiveBounds.push(item.region);
 
-        // 기준 원점(originMercator) 및 RTC_CENTER 기반 지형 표고 차분 정합 (2프레임째 공중 부양 방지)
+        // 기준 원점(originMercator) 및 타원체고-정표고(DEM) 정밀 정합
         const targetLng = cached.rtcCenterWgs84?.lng ?? item.region.centerLng;
         const targetLat = cached.rtcCenterWgs84?.lat ?? item.region.centerLat;
-        const terrainElev = map.getTerrain() ? Math.max(0, elevationCache.getFromMap(map, [targetLng, targetLat]) || 0) : 0;
-        const rtcAltApprox = cached.rtcCenterWgs84 ? Math.max(0, cached.rtcCenterWgs84.alt - 28.0) : 0;
-        const elevY = cached.rtcCenterWgs84 && terrainElev > 0
-          ? Math.max(-40, Math.min(40, terrainElev - rtcAltApprox))
-          : terrainElev;
+        const elevY = VWorld3DTilesManager.computeTileElevationY(
+          map,
+          targetLng,
+          targetLat,
+          cached.rtcCenterWgs84?.alt ?? 0,
+          cached.localMinY
+        );
         const tileMerc = maplibregl.MercatorCoordinate.fromLngLat([targetLng, targetLat], 0);
         const dx = (tileMerc.x - originMercator.x) / originMeterScale;
         const dz = (tileMerc.y - originMercator.y) / originMeterScale;
@@ -372,7 +421,7 @@ export class VWorld3DTilesManager {
     const activeRegionAtStart = this.currentRegion;
 
     try {
-      const CONCURRENT_TILE_LOADS = 4;
+      const CONCURRENT_TILE_LOADS = 6;
       while (this.loadQueue.length > 0) {
         if (this.currentRegion !== activeRegionAtStart) break;
 
@@ -404,14 +453,16 @@ export class VWorld3DTilesManager {
               group.name = `Tile_${item.uri}`;
               group.frustumCulled = false;
 
-              // Mercator 상대 좌표 및 RTC_CENTER 기준 DEM 표고 차분 정합 (이중 고도 부양 100% 방지)
+              // Mercator 상대 좌표 및 타원체고-정표고(DEM) 정밀 정합
               const targetLng = parsed.rtcCenterWgs84?.lng ?? item.region.centerLng;
               const targetLat = parsed.rtcCenterWgs84?.lat ?? item.region.centerLat;
-              const terrainElev = map.getTerrain() ? Math.max(0, elevationCache.getFromMap(map, [targetLng, targetLat]) || 0) : 0;
-              const rtcAltApprox = parsed.rtcCenterWgs84 ? Math.max(0, parsed.rtcCenterWgs84.alt - 28.0) : 0;
-              const elevY = parsed.rtcCenterWgs84 && terrainElev > 0
-                ? Math.max(-40, Math.min(40, terrainElev - rtcAltApprox))
-                : terrainElev;
+              const elevY = VWorld3DTilesManager.computeTileElevationY(
+                map,
+                targetLng,
+                targetLat,
+                parsed.rtcCenterWgs84?.alt ?? 0,
+                parsed.localMinY
+              );
 
               const tileMerc = maplibregl.MercatorCoordinate.fromLngLat([targetLng, targetLat], 0);
               const dx = (tileMerc.x - originMercator.x) / originMeterScale;
@@ -428,6 +479,7 @@ export class VWorld3DTilesManager {
                 uri: item.uri,
                 region: item.region,
                 rtcCenterWgs84: parsed.rtcCenterWgs84 ?? undefined,
+                localMinY: parsed.localMinY,
                 group,
                 totalVertices: parsed.totalVertices,
                 modelNames,

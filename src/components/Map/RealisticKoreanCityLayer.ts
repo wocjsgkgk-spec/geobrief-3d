@@ -600,6 +600,7 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
 
     try {
       // 0. [V-World 3D 실사 타일셋 Three.js 씬 직접 연동 + 초기 진입 권역 동기화]
+      this.scene.fog = new THREE.FogExp2(0xd8e6f5, 0.00018);
       this.scene.add(this.vworld3DTilesGroup);
       const urlRegion = typeof window !== 'undefined'
         ? new URLSearchParams(window.location.search).get('region')?.trim().toLowerCase()

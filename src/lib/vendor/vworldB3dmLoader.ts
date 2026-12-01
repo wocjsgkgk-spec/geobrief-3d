@@ -59,6 +59,8 @@ export interface ParsedB3dmResult {
   scene: THREE.Group;
   meshes: THREE.Mesh[];
   totalVertices: number;
+  localMinY: number;
+  localMaxY: number;
 }
 
 let cachedDracoLoader: DRACOLoader | null = null;
@@ -289,13 +291,14 @@ export class VWorldB3dmLoader {
                 mat.side = THREE.DoubleSide;
                 const std = mat as THREE.MeshStandardMaterial;
                 if (std.isMeshStandardMaterial) {
+                  std.fog = true;
                   if (std.map) {
                     std.map.colorSpace = THREE.SRGBColorSpace;
                     std.map.needsUpdate = true;
                   }
                   std.roughness = typeof std.roughness === 'number' ? Math.max(0.55, std.roughness) : 0.72;
                   std.metalness = typeof std.metalness === 'number' ? Math.min(0.15, std.metalness) : 0.05;
-                  std.envMapIntensity = 0.85;
+                  std.envMapIntensity = 1.05;
                   std.needsUpdate = true;
                 }
               };
@@ -312,6 +315,10 @@ export class VWorldB3dmLoader {
             }
           });
 
+          const localBox = new THREE.Box3().setFromObject(scene);
+          const localMinY = Number.isFinite(localBox.min.y) ? localBox.min.y : 0;
+          const localMaxY = Number.isFinite(localBox.max.y) ? localBox.max.y : 0;
+
           resolve({
             header,
             featureTable,
@@ -320,6 +327,8 @@ export class VWorldB3dmLoader {
             scene,
             meshes,
             totalVertices,
+            localMinY,
+            localMaxY,
           });
         },
         (error) => {
