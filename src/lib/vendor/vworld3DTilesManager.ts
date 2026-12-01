@@ -391,10 +391,23 @@ export class VWorld3DTilesManager {
       if (this.currentRegion !== regionAtStart || !subJson?.root) return;
 
       const subRoot = subJson.root as VWorld3DTilesetRoot;
-      const expandedChildren =
+      const lastSlash = uri.lastIndexOf('/');
+      const baseSubDir = lastSlash >= 0 ? uri.slice(0, lastSlash + 1) : '';
+      const rawExpanded =
         Array.isArray(subRoot.children) && subRoot.children.length > 0
           ? subRoot.children
           : [subRoot];
+      const expandedChildren = baseSubDir
+        ? rawExpanded.map((child) => {
+            if (!child.content?.uri || child.content.uri.startsWith(baseSubDir) || child.content.uri.startsWith('Gangwon-do/')) {
+              return child;
+            }
+            return {
+              ...child,
+              content: { ...child.content, uri: `${baseSubDir}${child.content.uri}` },
+            };
+          })
+        : rawExpanded;
       node.children = [...(node.children || []), ...expandedChildren];
       node.content = undefined;
 

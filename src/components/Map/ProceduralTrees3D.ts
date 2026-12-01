@@ -657,6 +657,7 @@ export class ProceduralTrees3DLayer implements maplibregl.CustomLayerInterface {
     try {
       this.map = map;
       this.camera.matrixAutoUpdate = false;
+      this.scene.fog = new THREE.FogExp2(0xd8e6f5, 0.00018);
 
       // 1. 공통 조명 환경
       this.directionalLight = new THREE.DirectionalLight(0xfffbeb, 1.15);
@@ -674,6 +675,7 @@ export class ProceduralTrees3DLayer implements maplibregl.CustomLayerInterface {
         vertexColors: true,
         roughness: 0.82,
         metalness: 0.08,
+        fog: true,
       });
 
       // 3. 수목 인스턴스 메쉬 구축
@@ -735,6 +737,7 @@ export class ProceduralTrees3DLayer implements maplibregl.CustomLayerInterface {
         vertexColors: true,
         roughness: 0.82,
         metalness: 0.08,
+        fog: true,
       });
     }
 

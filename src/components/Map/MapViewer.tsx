@@ -1926,7 +1926,7 @@ export const MapViewer: React.FC = () => {
             type: 'hillshade',
             source: 'terrarium-dem-hillshade',
             paint: {
-              'hillshade-exaggeration': 0.3,
+              'hillshade-exaggeration': 0.42,
               'hillshade-shadow-color': 'rgba(15, 23, 42, 0.35)',
               'hillshade-highlight-color': '#cbd5e1',
               'hillshade-accent-color': 'rgba(0, 0, 0, 0)',
