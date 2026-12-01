@@ -117,6 +117,7 @@ export async function GET(request: NextRequest) {
     'wonju-bridge': 'Gangwon-do/Wonju-si-bridge',
     chuncheon: 'Gangwon-do/Chuncheon-si',
     gangneung: 'Gangwon-do/Gangneung-si',
+    'gangneung-bridge': 'Gangwon-do/Gangneung-si-bridge',
     donghae: 'Gangwon-do/Donghae-si',
     taebaek: 'Gangwon-do/Taebaek-si',
     sokcho: 'Gangwon-do/Sokcho-si',
@@ -139,6 +140,8 @@ export async function GET(request: NextRequest) {
       ? 'https://cdn.vworld.kr/TDServer/services/map4/LoDALL.json'
       : regionParam === 'root'
       ? 'https://cdn.vworld.kr/TDServer/services/map4/TG9ENA.json'
+      : /^lod-\d+$/.test(regionParam)
+      ? `https://cdn.vworld.kr/TDServer/services/map4/TG9EMURJRkY/${regionParam.replace('lod-', '')}/tileset.json`
       : `https://cdn.vworld.kr/TDServer/services/map4/TG9ENA/${REGION_DIR_MAP[regionParam] || 'Gangwon-do/Wonju-si'}/tileset.json`;
 
   try {

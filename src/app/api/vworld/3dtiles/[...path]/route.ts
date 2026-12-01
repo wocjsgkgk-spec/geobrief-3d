@@ -49,7 +49,11 @@ export async function GET(
   };
 
   let remoteTileUrl = '';
-  if (joinedPath.startsWith('TG9ENA/')) {
+  if (
+    joinedPath.startsWith('TG9ENA/') ||
+    joinedPath.startsWith('TG9EMURJRkY/') ||
+    joinedPath.startsWith('TG9EMw/')
+  ) {
     remoteTileUrl = `https://cdn.vworld.kr/TDServer/services/map4/${joinedPath}`;
   } else if (joinedPath.startsWith('Gangwon-do/')) {
     remoteTileUrl = `https://cdn.vworld.kr/TDServer/services/map4/TG9ENA/${joinedPath}`;

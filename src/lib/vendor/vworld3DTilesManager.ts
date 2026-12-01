@@ -11,7 +11,7 @@
 import * as THREE from 'three';
 import maplibregl from 'maplibre-gl';
 import { VWorldB3dmLoader, ParsedB3dmResult } from '@/lib/vendor/vworldB3dmLoader';
-import { vworldReverseApiClient, VWorld3DTileset, VWorld3DTilesetRoot } from '@/lib/vendor/vworldReverseApiClient';
+import { vworldReverseApiClient, VWorldReverseApiClient, VWorld3DTileset, VWorld3DTilesetRoot } from '@/lib/vendor/vworldReverseApiClient';
 import { jiangshanCameraCoalescer } from '@/lib/vendor/jiangshanCameraCoalescer';
 import { elevationCache } from '@/utils/elevationCache';
 import { computeTileSSE, disposeObject3DResources } from '@/lib/vendor/vworldOpenSourceSuite';
@@ -158,7 +158,27 @@ export class VWorld3DTilesManager {
   }
 
   /**
-   * 브이월드 지역 타일셋(tileset.json) 메타데이터 비동기 로드
+   * 외부/보조 타일셋 트리의 모든 상대 content.uri에 디렉토리 접두사 재귀 부여
+   */
+  public static prefixTilesetUris(node: VWorld3DTilesetRoot, prefix: string): void {
+    if (!node || !prefix) return;
+    if (
+      node.content?.uri &&
+      !node.content.uri.startsWith(prefix) &&
+      !node.content.uri.startsWith('TG9E') &&
+      !node.content.uri.startsWith('Gangwon-do/')
+    ) {
+      node.content = { ...node.content, uri: `${prefix}${node.content.uri}` };
+    }
+    if (Array.isArray(node.children)) {
+      for (let i = 0; i < node.children.length; i++) {
+        VWorld3DTilesManager.prefixTilesetUris(node.children[i], prefix);
+      }
+    }
+  }
+
+  /**
+   * 브이월드 지역 타일셋(tileset.json) + 강원 18개 시·군 전역 TG9EMURJRkY 격자 타일셋 병합 로드
    */
   public async initTileset(region: string = 'wonju'): Promise<void> {
     const normalized = (region || 'wonju').toLowerCase();
@@ -170,33 +190,73 @@ export class VWorld3DTilesManager {
     this.currentRegion = normalized;
 
     try {
-      const tileset = await vworldReverseApiClient.fetchRegional3DTileset(normalized);
-      if (tileset && tileset.root && this.currentRegion === normalized) {
-        this.rootTileset = tileset;
-        // 원주권 진입 시 교량 전용 3D 타일셋(Wonju-si-bridge) 병합 스트리밍
-        if (normalized === 'wonju') {
-          vworldReverseApiClient.fetchRegional3DTileset('wonju-bridge').then((bridgeTs) => {
-            if (bridgeTs?.root && this.rootTileset === tileset && this.currentRegion === 'wonju') {
-              const bridgeChildren = Array.isArray(bridgeTs.root.children) && bridgeTs.root.children.length > 0
-                ? bridgeTs.root.children
-                : [bridgeTs.root];
-              const prefixed = bridgeChildren.map((c) => {
-                const clone = { ...c };
-                if (clone.content?.uri && !clone.content.uri.startsWith('Gangwon-do/')) {
-                  clone.content = { ...clone.content, uri: `Gangwon-do/Wonju-si-bridge/${clone.content.uri}` };
-                }
-                return clone;
-              });
-              tileset.root.children = [...(tileset.root.children || []), ...prefixed];
-              if (this.lastUpdateCtx) {
-                const ctx = this.lastUpdateCtx;
-                this.update(ctx.map, ctx.originMercator, ctx.originMeterScale, ctx.renderer);
-              }
+      const primaryTileset = await vworldReverseApiClient.fetchRegional3DTileset(normalized);
+      if (this.currentRegion !== normalized) return;
+
+      const rootTileset: VWorld3DTileset = primaryTileset && primaryTileset.root
+        ? primaryTileset
+        : {
+            asset: { version: '1.0', tileType: 'b3dm' },
+            geometricError: 2048.0,
+            root: {
+              boundingVolume: {
+                // 강원특별자치도 전역 포괄 [127.0..129.5, 37.0..38.6] 라디안
+                region: [2.216568, 0.645771, 2.259852, 0.673697, -50, 1800],
+              },
+              geometricError: 2048.0,
+              refine: 'ADD',
+              children: [],
+            },
+          };
+
+      this.rootTileset = rootTileset;
+
+      // 1. 원주·강릉 교량 전용 3D 타일셋 병합
+      if (normalized === 'wonju' || normalized === 'gangneung') {
+        const bridgeKey = normalized === 'wonju' ? 'wonju-bridge' : 'gangneung-bridge';
+        const bridgePrefix = normalized === 'wonju' ? 'Gangwon-do/Wonju-si-bridge/' : 'Gangwon-do/Gangneung-si-bridge/';
+        vworldReverseApiClient.fetchRegional3DTileset(bridgeKey).then((bridgeTs) => {
+          if (bridgeTs?.root && this.rootTileset === rootTileset && this.currentRegion === normalized) {
+            VWorld3DTilesManager.prefixTilesetUris(bridgeTs.root, bridgePrefix);
+            const bridgeChildren = Array.isArray(bridgeTs.root.children) && bridgeTs.root.children.length > 0
+              ? bridgeTs.root.children
+              : [bridgeTs.root];
+            rootTileset.root.children = [...(rootTileset.root.children || []), ...bridgeChildren];
+            if (this.lastUpdateCtx) {
+              const ctx = this.lastUpdateCtx;
+              this.update(ctx.map, ctx.originMercator, ctx.originMeterScale, ctx.renderer);
             }
-          }).catch(() => {});
+          }
+        }).catch(() => {});
+      }
+
+      // 2. 강원 18개 시·군 전역 V-World LOD3 격자(TG9EMURJRkY) 타일셋 병합
+      const gridIds = VWorldReverseApiClient.GANGWON_REGION_LOD_GRIDS[normalized] || ['517'];
+      const gridPromises = gridIds.map(async (gridId) => {
+        try {
+          const gridTs = await vworldReverseApiClient.fetchRegional3DTileset(`lod-${gridId}`);
+          if (gridTs?.root && this.rootTileset === rootTileset && this.currentRegion === normalized) {
+            VWorld3DTilesManager.prefixTilesetUris(gridTs.root, `TG9EMURJRkY/${gridId}/`);
+            const gridChildren = Array.isArray(gridTs.root.children) && gridTs.root.children.length > 0
+              ? gridTs.root.children
+              : [gridTs.root];
+            rootTileset.root.children = [...(rootTileset.root.children || []), ...gridChildren];
+          }
+        } catch {
+          // ignore individual grid fetch warning
         }
-      } else if (!tileset) {
-        this.emptyRegions.add(normalized);
+      });
+
+      if (!primaryTileset?.root) {
+        // 비-TG9ENA 14개 시·군은 첫 격자 로드 완료까지 대기 후 즉시 렌더링 트리거
+        await Promise.allSettled(gridPromises);
+      } else {
+        Promise.allSettled(gridPromises).then(() => {
+          if (this.rootTileset === rootTileset && this.currentRegion === normalized && this.lastUpdateCtx) {
+            const ctx = this.lastUpdateCtx;
+            this.update(ctx.map, ctx.originMercator, ctx.originMeterScale, ctx.renderer);
+          }
+        });
       }
     } catch (err) {
       console.warn('[VWorld3DTilesManager] Error initializing tileset:', err);
@@ -393,21 +453,13 @@ export class VWorld3DTilesManager {
       const subRoot = subJson.root as VWorld3DTilesetRoot;
       const lastSlash = uri.lastIndexOf('/');
       const baseSubDir = lastSlash >= 0 ? uri.slice(0, lastSlash + 1) : '';
-      const rawExpanded =
+      if (baseSubDir) {
+        VWorld3DTilesManager.prefixTilesetUris(subRoot, baseSubDir);
+      }
+      const expandedChildren =
         Array.isArray(subRoot.children) && subRoot.children.length > 0
           ? subRoot.children
           : [subRoot];
-      const expandedChildren = baseSubDir
-        ? rawExpanded.map((child) => {
-            if (!child.content?.uri || child.content.uri.startsWith(baseSubDir) || child.content.uri.startsWith('Gangwon-do/')) {
-              return child;
-            }
-            return {
-              ...child,
-              content: { ...child.content, uri: `${baseSubDir}${child.content.uri}` },
-            };
-          })
-        : rawExpanded;
       node.children = [...(node.children || []), ...expandedChildren];
       node.content = undefined;
 

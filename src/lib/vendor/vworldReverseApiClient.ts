@@ -71,7 +71,7 @@ interface CacheEntry<T> {
   timestamp: number;
 }
 
-class VWorldReverseApiClient {
+export class VWorldReverseApiClient {
   private static instance: VWorldReverseApiClient;
   private currentApiKey: string | null = null;
   private apiKeyFetchedTime: number = 0;
@@ -86,6 +86,7 @@ class VWorldReverseApiClient {
     'wonju-bridge': 'https://cdn.vworld.kr/TDServer/services/map4/TG9ENA/Gangwon-do/Wonju-si-bridge/tileset.json',
     chuncheon: 'https://cdn.vworld.kr/TDServer/services/map4/TG9ENA/Gangwon-do/Chuncheon-si/tileset.json',
     gangneung: 'https://cdn.vworld.kr/TDServer/services/map4/TG9ENA/Gangwon-do/Gangneung-si/tileset.json',
+    'gangneung-bridge': 'https://cdn.vworld.kr/TDServer/services/map4/TG9ENA/Gangwon-do/Gangneung-si-bridge/tileset.json',
     donghae: 'https://cdn.vworld.kr/TDServer/services/map4/TG9ENA/Gangwon-do/Donghae-si/tileset.json',
     taebaek: 'https://cdn.vworld.kr/TDServer/services/map4/TG9ENA/Gangwon-do/Taebaek-si/tileset.json',
     sokcho: 'https://cdn.vworld.kr/TDServer/services/map4/TG9ENA/Gangwon-do/Sokcho-si/tileset.json',
@@ -103,6 +104,35 @@ class VWorldReverseApiClient {
     yangyang: 'https://cdn.vworld.kr/TDServer/services/map4/TG9ENA/Gangwon-do/Yangyang-gun/tileset.json',
     all: 'https://cdn.vworld.kr/TDServer/services/map4/LoDALL.json',
     root: 'https://cdn.vworld.kr/TDServer/services/map4/TG9ENA.json',
+    'lod-416': 'https://cdn.vworld.kr/TDServer/services/map4/TG9EMURJRkY/416/tileset.json',
+    'lod-418': 'https://cdn.vworld.kr/TDServer/services/map4/TG9EMURJRkY/418/tileset.json',
+    'lod-479': 'https://cdn.vworld.kr/TDServer/services/map4/TG9EMURJRkY/479/tileset.json',
+    'lod-511': 'https://cdn.vworld.kr/TDServer/services/map4/TG9EMURJRkY/511/tileset.json',
+    'lod-512': 'https://cdn.vworld.kr/TDServer/services/map4/TG9EMURJRkY/512/tileset.json',
+    'lod-517': 'https://cdn.vworld.kr/TDServer/services/map4/TG9EMURJRkY/517/tileset.json',
+    'lod-518': 'https://cdn.vworld.kr/TDServer/services/map4/TG9EMURJRkY/518/tileset.json',
+  };
+
+  // 강원 18개 시·군 전역 V-World LOD3 격자 타일셋(TG9EMURJRkY) 매핑
+  public static readonly GANGWON_REGION_LOD_GRIDS: Record<string, string[]> = {
+    wonju: ['517', '511'],
+    chuncheon: ['517', '511', '416', '418'],
+    gangneung: ['517', '512', '511'],
+    sokcho: ['518', '512'],
+    donghae: ['512', '511', '479'],
+    taebaek: ['512', '511', '479'],
+    samcheok: ['512', '479'],
+    hongcheon: ['517', '511'],
+    hoengseong: ['517', '511'],
+    yeongwol: ['517', '511', '479'],
+    pyeongchang: ['517', '511', '479'],
+    jeongseon: ['517', '512', '511', '479'],
+    cheorwon: ['517', '416'],
+    hwacheon: ['517', '416', '418'],
+    yanggu: ['517', '518'],
+    inje: ['517', '518', '511'],
+    goseong: ['518'],
+    yangyang: ['517', '518', '512'],
   };
 
   private constructor() {}

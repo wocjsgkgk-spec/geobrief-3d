@@ -1926,14 +1926,14 @@ export const MapViewer: React.FC = () => {
             type: 'hillshade',
             source: 'terrarium-dem-hillshade',
             paint: {
-              'hillshade-exaggeration': 0.42,
-              'hillshade-shadow-color': 'rgba(15, 23, 42, 0.35)',
+              'hillshade-exaggeration': 0.28,
+              'hillshade-shadow-color': 'rgba(15, 23, 42, 0.28)',
               'hillshade-highlight-color': '#cbd5e1',
               'hillshade-accent-color': 'rgba(0, 0, 0, 0)',
               'hillshade-illumination-direction': 315,
               'hillshade-illumination-anchor': 'viewport',
             },
-            layout: { visibility: 'none' },
+            layout: { visibility: 'visible' },
           },
 
           // [Phase 3] 반경 분석 버퍼 링 레이어 (지형에 밀착된 채우기 & 테두리)
