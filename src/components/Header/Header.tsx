@@ -214,7 +214,7 @@ export const Header: React.FC = () => {
   };
 
   return (
-    <header className="h-14 bg-[#121714] border-b border-[#242f27] px-3 sm:px-4 flex items-center justify-between z-50 select-none relative overflow-visible">
+    <header className="h-14 stitch-glass-panel border-b px-3 sm:px-4 flex items-center justify-between z-50 select-none relative overflow-visible shadow-lg">
       {/* 1. 좌측 브랜드 타이틀 & 프로젝트 정보 */}
       <div className="flex items-center space-x-2.5 sm:space-x-3 flex-shrink-0">
         <button
@@ -824,15 +824,18 @@ export const Header: React.FC = () => {
               <button
                 onClick={() => {
                   const map = (window as any).__geobrief_map || (window as any).map;
-                  const center = map ? map.getCenter() : { lng: 127.9358, lat: 37.3592 };
+                  const activeReg = getGangwonRegionByIdOrName(selectedRegionId || 'wonju');
+                  const center = map
+                    ? map.getCenter()
+                    : { lng: activeReg?.center[0] ?? 127.934, lat: activeReg?.center[1] ?? 37.344 };
                   window.dispatchEvent(
                     new CustomEvent('gangwon-search-select', {
                       detail: {
                         coords: [center.lng, center.lat],
-                        title: '원주 1군지사 군 유휴부지 및 배후 필지',
-                        category: '군사시설 유휴부지 및 공공복합개발 대상지',
-                        levels: 15,
-                        height: 48,
+                        title: `${activeReg?.name || '강원특별자치도'} 도심 필지 및 건축물`,
+                        category: '도시계획 및 공간정보 정밀 분석 대상지',
+                        levels: 12,
+                        height: 38,
                         regionId: selectedRegionId || 'wonju',
                       },
                     })

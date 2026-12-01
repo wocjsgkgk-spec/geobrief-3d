@@ -346,9 +346,9 @@ export const ControlPanel: React.FC = () => {
   };
 
   return (
-    <aside className="w-full min-w-0 h-full md:h-[calc(100vh-3.5rem)] bg-slate-950/80 backdrop-blur-md border-r border-slate-800/80 flex flex-col text-slate-200 overflow-y-auto">
+    <aside className="w-full min-w-0 h-full md:h-[calc(100vh-3.5rem)] stitch-glass-panel border-r flex flex-col text-slate-200 overflow-y-auto shadow-2xl">
       {/* [신규] 좌측 분석 패널 3단 탭 아코디언 헤더 - 0.00초 즉시 반응형 UI */}
-      <div className="sticky top-0 z-20 grid grid-cols-3 bg-[#111713] border-b border-[#242f27] p-1.5 gap-1 shadow-lg backdrop-blur-md">
+      <div className="sticky top-0 z-20 grid grid-cols-3 stitch-glass-panel border-b p-1.5 gap-1 shadow-lg">
         <button
           onClick={() => handleTabChange('terrain_infra')}
           className={`py-2 px-1 text-center rounded-lg transition-all flex flex-col items-center justify-center gap-0.5 whitespace-nowrap shrink-0 cursor-pointer active:scale-95 ${

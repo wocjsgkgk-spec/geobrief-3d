@@ -2247,8 +2247,8 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
         }
 
         if (featureIdx < features.length) {
-          // [무정지 60fps 커밋]: 초기 80동 프리뷰 후 240동 단위로 부드럽게 일괄 GPU 커밋
-          if ((!this.hasInitialBuilt && newlyAddedCount >= 80) || newlyAddedCount >= 240) {
+          // [무정지 60fps 커밋]: 초기 180동 즉시 표출 후 450동 단위로 고속 GPU 커밋
+          if ((!this.hasInitialBuilt && newlyAddedCount >= 180) || newlyAddedCount >= 450) {
             if (this.hasAnySlotVertices()) {
               this.commitAccumulatedGeometry();
               this.options.onBuildingCountChange?.(this.builtBuildingKeys.size);

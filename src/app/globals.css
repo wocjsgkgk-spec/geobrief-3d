@@ -6,8 +6,36 @@
 @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap');
 
 :root {
-  --background: #0f1412;
-  --foreground: #ededed;
+  --background: #0b110e;
+  --foreground: #f1f5f9;
+  --stitch-surface: rgba(14, 21, 17, 0.88);
+  --stitch-surface-elevated: rgba(22, 34, 26, 0.92);
+  --stitch-border: rgba(45, 66, 51, 0.72);
+  --stitch-accent-emerald: #10b981;
+  --stitch-accent-cyan: #06b6d4;
+  --stitch-accent-amber: #f59e0b;
+}
+
+.stitch-glass-panel {
+  background: var(--stitch-surface);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-color: var(--stitch-border);
+}
+
+.stitch-pill-btn {
+  border: 1px solid var(--stitch-border);
+  background: var(--stitch-surface-elevated);
+  transition: all 0.16s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.stitch-pill-btn:hover {
+  border-color: rgba(16, 185, 129, 0.65);
+  box-shadow: 0 0 12px rgba(16, 185, 129, 0.16);
+}
+
+.stitch-mono-metric {
+  font-variant-numeric: tabular-nums;
 }
 
 body {
