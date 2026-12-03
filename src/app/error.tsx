@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect } from 'react';
+import { recoverFromChunkError } from '@/utils/chunkErrorRecovery';
 import { AlertOctagon, RotateCcw, Home, RefreshCw, Terminal } from 'lucide-react';
 
 interface ErrorProps {
@@ -10,6 +11,8 @@ interface ErrorProps {
 
 export default function ErrorBoundary({ error, reset }: ErrorProps) {
   useEffect(() => {
+    // 청크 로드 실패는 한 번 자동 새로고침으로 복구
+    if (recoverFromChunkError(error)) return;
     // 콘솔에 상세 에러 추적 로그 기록
     console.error('[GeoBrief 3D Client Exception Caught by error.tsx]:', error);
   }, [error]);

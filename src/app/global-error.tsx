@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect } from 'react';
+import { recoverFromChunkError } from '@/utils/chunkErrorRecovery';
 
 interface GlobalErrorProps {
   error: Error & { digest?: string };
@@ -9,6 +10,8 @@ interface GlobalErrorProps {
 
 export default function GlobalError({ error, reset }: GlobalErrorProps) {
   useEffect(() => {
+    // 청크 로드 실패는 한 번 자동 새로고침으로 복구
+    if (recoverFromChunkError(error)) return;
     console.error('[GeoBrief 3D Critical Root Layout Exception Caught by global-error.tsx]:', error);
   }, [error]);
 

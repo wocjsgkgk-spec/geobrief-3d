@@ -1037,11 +1037,14 @@ export const MapViewer: React.FC = () => {
       try {
         const bounds = targetMap.getBounds();
         const pad = 0.035;
+        // 기울인 시점에서는 화면 경계가 지평선까지 늘어나므로, 3D에 실제로 쓰는 반경(약 2.1km, 가까운 3,000동이 들어가는 범위)으로 자른다
+        const R_LNG = 0.024;
+        const R_LAT = 0.019;
         const bbox: [number, number, number, number] = [
-          bounds.getWest() - pad,
-          bounds.getSouth() - pad,
-          bounds.getEast() + pad,
-          bounds.getNorth() + pad,
+          Math.max(bounds.getWest() - pad, center.lng - R_LNG),
+          Math.max(bounds.getSouth() - pad, center.lat - R_LAT),
+          Math.min(bounds.getEast() + pad, center.lng + R_LNG),
+          Math.min(bounds.getNorth() + pad, center.lat + R_LAT),
         ];
 
         let features: GeoJSON.Feature<GeoJSON.Polygon | GeoJSON.MultiPolygon>[] = [];
@@ -1058,12 +1061,27 @@ export const MapViewer: React.FC = () => {
         }
 
         // 2. 타 시·군 및 로컬 미보유 지역: 실시간 국토교통부 브이월드 WFS(LT_C_SPBD) 호출
-        if (features.length === 0) {
+        //    로컬 파일이 이 화면을 거의 못 덮으면(시·군 경계·핵심본 범위 밖) 실시간 데이터로 보충한다.
+        // 로컬 핵심본은 시·군당 3.5만 동에서 잘려 도심·공단 일부가 비어 있다(예: 삼척 북부, 원주 북부 공단).
+        // 그래서 로컬이 있어도 실시간 데이터를 함께 받아, 로컬 건물이 없는 칸만 채운다.
+        {
           try {
             const wfsRes = await fetchVworldBuildings(bbox);
             if (!isMountedRef.current) return;
             if (wfsRes && wfsRes.success && wfsRes.features?.features) {
-              features = wfsRes.features.features as any;
+              const live = wfsRes.features.features as any[];
+              if (features.length === 0) {
+                features = live as any;
+              } else {
+                // 로컬 건물이 이미 있는 약 200m 격자 칸에는 실시간 건물을 넣지 않아 이중 건물을 막는다
+                const cellOf = (f: any) => {
+                  const g = f?.geometry;
+                  const p = g?.type === 'Polygon' ? g.coordinates?.[0]?.[0] : g?.coordinates?.[0]?.[0]?.[0];
+                  return p ? `${Math.floor(p[0] / 0.0022)}:${Math.floor(p[1] / 0.0018)}` : '';
+                };
+                const localCells = new Set(features.map(cellOf).filter(Boolean));
+                features = features.concat(live.filter((f) => !localCells.has(cellOf(f)))) as any;
+              }
             }
           } catch (wfsErr) {
             console.warn('[V-World 3D Sync] Live WFS notice:', wfsErr);
@@ -1160,11 +1178,21 @@ export const MapViewer: React.FC = () => {
           }
 
           // V-World REA 표준: 뷰포트 내 실제 시가지 고밀도 3,000동 합성 (근경 전수 + 중경 1,500동 + 원경 800동으로 60fps 무지연 보장)
+          // 중경·원경은 데이터 순서가 아니라 가까운 순으로 채운다(임의 순서로 자르면 가까운 공단·동네가 통째로 빠짐)
           const MAX_TOTAL_BUILDINGS = 3000;
+          const distSq = (f: (typeof filteredFeatures)[number]) => {
+            const g: any = f.geometry;
+            const pt = g.type === 'Polygon' ? g.coordinates[0]?.[0] : g.coordinates[0]?.[0]?.[0];
+            const dx = (pt[0] - center.lng) * cosLat;
+            const dy = pt[1] - center.lat;
+            return dx * dx + dy * dy;
+          };
+          const byDistance = (arr: typeof filteredFeatures) =>
+            arr.map((f) => ({ f, d: distSq(f) })).sort((a, b) => a.d - b.d).map((x) => x.f);
           const viewportFeatures = [
             ...bucketNear,
-            ...bucketMid.slice(0, 1500),
-            ...bucketFar.slice(0, 800),
+            ...byDistance(bucketMid).slice(0, 1500),
+            ...byDistance(bucketFar).slice(0, 800),
           ].slice(0, MAX_TOTAL_BUILDINGS);
 
           // [60fps 단일 렌더러 분리]: 모드 1(facade)과 모드 2(native) 데이터 파이프라인 단일화

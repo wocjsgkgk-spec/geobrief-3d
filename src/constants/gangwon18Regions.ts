@@ -859,13 +859,20 @@ export function getGangwonRegionByIdOrName(query: string): GangwonRegionPreset |
  * 좌표(경위도)가 포함된 강원도 시·군 탐색 (BBOX 히트 테스트)
  */
 export function findGangwonRegionByCoords(lng: number, lat: number): GangwonRegionPreset | undefined {
+  // 시·군 경계 사각형은 서로 겹치므로, 포함하는 후보 중 시·군 중심(시가지)이 가장 가까운 곳을 고른다.
+  const cosLat = Math.cos((lat * Math.PI) / 180);
+  let best: GangwonRegionPreset | undefined;
+  let bestD = Infinity;
   for (const r of GANGWON_18_REGIONS) {
     const [minLng, minLat, maxLng, maxLat] = r.bbox;
-    if (lng >= minLng && lng <= maxLng && lat >= minLat && lat <= maxLat) {
-      return r;
+    if (lng < minLng || lng > maxLng || lat < minLat || lat > maxLat) continue;
+    const d = ((r.center[0] - lng) * cosLat) ** 2 + (r.center[1] - lat) ** 2;
+    if (d < bestD) {
+      bestD = d;
+      best = r;
     }
   }
-  return undefined;
+  return best;
 }
 
 /**

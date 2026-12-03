@@ -120,6 +120,7 @@ import {
 } from '@/utils/koreanRoadSignBuilder';
 import { VworldMasterEngine } from '@/lib/vendor/vworldMasterEngine';
 import { DiverseBuildingGenerator } from '@/lib/vendor/diverseBuildingGenerator';
+import { AerialRoofAtlas } from './aerialRoofAtlas';
 
 const Earcut = (earcut as any).default || earcut;
 
@@ -241,15 +242,18 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
   private activeBuildTaskId: number = 0;
 
   // [3단계: Multi-Material 22종 독립 슬롯 버퍼 (외벽 16종 + 옥상 4종 + 난간 1종 + 옥탑 1종, Draw Call <= 22 무결점 60fps)]
-  private static readonly NUM_SLOTS = 22;
+  /** 0..21: 외벽·지붕·난간·옥탑, 22: 항공사진 지붕 */
+  private static readonly NUM_SLOTS = 23;
+  private static readonly AERIAL_ROOF_SLOT = 22;
+  private aerialRoof: AerialRoofAtlas | null = null;
   private slotPosBuf: Float32Array[] = [];
   private slotNormBuf: Float32Array[] = [];
   private slotColorBuf: Float32Array[] = [];
   private slotUvBuf: Float32Array[] = [];
   private slotHeightBuf: Float32Array[] = [];
-  private slotPosIdx: number[] = new Array(22).fill(0);
-  private slotUvIdx: number[] = new Array(22).fill(0);
-  private slotHeightIdx: number[] = new Array(22).fill(0);
+  private slotPosIdx: number[] = new Array(RealisticKoreanCityLayer.NUM_SLOTS).fill(0);
+  private slotUvIdx: number[] = new Array(RealisticKoreanCityLayer.NUM_SLOTS).fill(0);
+  private slotHeightIdx: number[] = new Array(RealisticKoreanCityLayer.NUM_SLOTS).fill(0);
   private groundShadowMesh: THREE.Mesh | null = null;
   private groundShadowGeometry: THREE.BufferGeometry | null = null;
   private groundShadowMaterial: THREE.MeshBasicMaterial | null = null;
@@ -325,6 +329,7 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
     this.originMercator.x = oCoord.x;
     this.originMercator.y = oCoord.y;
     this.originMeterScale = oCoord.meterInMercatorCoordinateUnits();
+    this.aerialRoof?.setFrame(this.originMercator.x, this.originMercator.y, this.originMeterScale);
 
     if (clearState) {
       if (this.activeBuildIdleId) {
@@ -1330,6 +1335,12 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
       }
     }
 
+    // 지붕 항공사진 아틀라스를 화면 중심 기준으로 맞춤
+    if (this.map) {
+      const c = this.map.getCenter();
+      this.ensureAerialRoof(c.lng, c.lat);
+    }
+
     // 국토부 브이월드 실측 지오메트리 최우선 반영 및 3D 빌드 즉각 실행
     if (this.map) {
       this.extractAndBuildFromMap();
@@ -1542,6 +1553,16 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
     }
   }
 
+  /** 화면 중심이 아틀라스에서 멀어지면 항공사진만 다시 받는다(지오메트리 재생성 없음). */
+  private ensureAerialRoof(lng: number, lat: number): void {
+    if (typeof document === 'undefined' || !this.map) return;
+    if (!this.aerialRoof) {
+      this.aerialRoof = new AerialRoofAtlas(() => this.map?.triggerRepaint());
+      this.aerialRoof.setFrame(this.originMercator.x, this.originMercator.y, this.originMeterScale);
+    }
+    if (this.aerialRoof.needsRecenter(lng, lat)) this.aerialRoof.setCenter(lng, lat);
+  }
+
   private addRooftopTriangle = (
     p0: [number, number, number],
     p1: [number, number, number],
@@ -1552,6 +1573,13 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
     uv2: [number, number],
     color?: [number, number, number]
   ): void => {
+    // 0. 위를 향한 지붕면은 실제 항공사진으로(아틀라스 범위 안일 때만)
+    // (UV는 셰이더가 정점 위치로 계산하므로 여기서는 슬롯만 지정)
+    if (norm[1] > 0.5 && this.aerialRoof) {
+      this.addSlotTriangle(RealisticKoreanCityLayer.AERIAL_ROOF_SLOT, p0, p1, p2, norm, [0, 0], [0, 0], [0, 0]);
+      return;
+    }
+
     // 1. 단일 다중 재질 메쉬(geometry.addGroup) 22슬롯 버퍼에 직접 주입
     const isHorizontal = Math.abs(norm[1]) > 0.5;
     const maxP = Math.max(p0[1], p1[1], p2[1]);
@@ -1765,14 +1793,9 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
       const spanZ = Math.max(1, maxZ - minZ);
       const minWidth = Math.min(spanX, spanZ);
 
-      // [4중 안전 필터링 - 면적 필터]: 3,800㎡ 초과 폴리곤(단지 경계선, 운동장, 공원, 거대 지적 필지) 및 30㎡ 미만 배제
-      if (areaSqm > 3800.0 || areaSqm < 30.0) {
-        continue;
-      }
-      if (minWidth < 3.0) {
-        continue;
-      }
-      if (Math.max(spanX, spanZ) / minWidth > 8.0) {
+      // [면적·형상 필터]: 30㎡ 미만·폭 3m 미만만 여기서 거르고, 대형 건물 한도와 세장비는
+      // isPermittedBuildingPolygon이 등록 건축물 여부에 따라 판단한다(공장·학교·병원 누락 방지)
+      if (areaSqm < 30.0 || minWidth < 3.0) {
         continue;
       }
 
@@ -2307,6 +2330,14 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
       this.buildingMaterials = VWorldReaRenderer.getAllMaterials();
     }
 
+    if (this.aerialRoof && (this.buildingMaterials[RealisticKoreanCityLayer.AERIAL_ROOF_SLOT] as THREE.Material | undefined) !== this.aerialRoof.material) {
+      const mats = this.buildingMaterials.slice(0, RealisticKoreanCityLayer.AERIAL_ROOF_SLOT);
+      while (mats.length < RealisticKoreanCityLayer.AERIAL_ROOF_SLOT) mats.push(mats[mats.length - 1]);
+      mats.push(this.aerialRoof.material as any);
+      this.buildingMaterials = mats;
+      if (this.masterMesh) this.masterMesh.material = this.buildingMaterials;
+    }
+
     let totalVertices = 0;
     for (let s = 0; s < RealisticKoreanCityLayer.NUM_SLOTS; s++) {
       totalVertices += this.slotPosIdx[s] / 3;
@@ -2620,6 +2651,8 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
       this.b3dmPurgeTimer = null;
     }
     photorealCoverage.onChange(null);
+    this.aerialRoof?.dispose();
+    this.aerialRoof = null;
     if (this.groundShadowMesh && this.scene) {
       this.scene.remove(this.groundShadowMesh);
       this.groundShadowMesh = null;

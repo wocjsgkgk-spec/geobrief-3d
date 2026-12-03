@@ -20,6 +20,7 @@ import { resolveFullUrl } from '@/utils/urlHelper';
 import { realDataSpatialStore } from '@/utils/realDataGeometryInjector';
 import { ghostDownloaderEngine } from '@/lib/vendor/ghostDownloaderEngine';
 import { isPointInMilitaryIdleSite } from '@/utils/master3DRendererManager';
+import { findGangwonRegionByCoords } from '@/constants/gangwon18Regions';
 
 export interface VworldRegionManifest {
   admCode: string;
@@ -184,6 +185,24 @@ export async function hasLocalVworldData(
   }
 
   const normalizedReqId = regionId?.toLowerCase();
+
+  // 0) BBOX 중심을 실제로 포함하는 시·군 파일을 최우선(여럿이면 범위가 가장 좁은 곳).
+  //    선택 지역/거리 기준만 쓰면 삼척 도심이 동해 파일로 잡혀 건물이 거의 비는 문제가 있었다.
+  if (bbox) {
+    const cLng = (bbox[0] + bbox[2]) * 0.5;
+    const cLat = (bbox[1] + bbox[3]) * 0.5;
+    let best: { id: string; info: VworldRegionManifest; area: number } | null = null;
+    for (const [rId, info] of Object.entries(manifest.regions)) {
+      const [a, b, c, d] = info.bbox;
+      if (cLng < a || cLng > c || cLat < b || cLat > d) continue;
+      const area = (c - a) * (d - b);
+      // 실제 행정구역에 가까운 지역 판정이 있으면 그 지역을 우선
+      const exact = findGangwonRegionByCoords(cLng, cLat)?.id === rId ? -1 : 0;
+      const score = exact * 1e9 + area;
+      if (!best || score < best.area) best = { id: rId, info, area: score };
+    }
+    if (best) return { hasData: true, matchedRegionId: best.id, manifestInfo: best.info };
+  }
 
   // 1) 요청된 regionId가 있고 BBOX도 해당 region과 겹치면 해당 regionId를 1순위로 선택 (인접 시군 간섭 방지)
   if (normalizedReqId && manifest.regions[normalizedReqId]) {

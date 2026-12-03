@@ -508,6 +508,14 @@ export function isMountainGhostBuilding(
     return true;
   }
 
+  // 건축물대장에 등록된 실측 건물(V-World LT_C_SPBD·로컬 변환본)은 실제로 존재하므로
+  // 좌표 사각형·표고·경사 같은 추정 필터를 적용하지 않는다(시가지·호숫가·해안 건물이 사라지던 문제).
+  const isRegisteredBuilding =
+    Boolean(featProps.bd_mgt_sn) ||
+    featProps.source === 'vworld_local' ||
+    featProps.source === 'LT_C_SPBD' ||
+    featProps.is_real_measured === true;
+
   // [-0.5] 강원 전역 호수·수계 및 동해 바다 위 비정상 건물 100% 원천 차단 (demElevationCache O(1) 캐싱 활용)
   let terrainElev: number | undefined;
   if (map) {
@@ -516,7 +524,7 @@ export function isMountainGhostBuilding(
       terrainElev = q;
     }
   }
-  if (isPointInGangwonWaterBody(lng, lat, terrainElev)) {
+  if (!isRegisteredBuilding && isPointInGangwonWaterBody(lng, lat, terrainElev)) {
     return true;
   }
 
@@ -569,6 +577,10 @@ export function isMountainGhostBuilding(
     featProps.waterway
   ) {
     return true;
+  }
+
+  if (isRegisteredBuilding) {
+    return false;
   }
 
   // [0-1] 대한민국 토지대장 표준 산번지 (PNU 11번째 자리 '2') 및 주소 '산' 가건물 100% 영구 배제
@@ -710,7 +722,11 @@ export function isPermittedBuildingPolygon(
     featProps.jimok === '임' ||
     featProps.jimok === '임야' ||
     featProps.jimok_nm === '임야' ||
-    (typeof featProps.pnu === 'string' && featProps.pnu.length >= 11 && featProps.pnu[10] === '2') ||
+    (!featProps.bd_mgt_sn &&
+      featProps.source !== 'vworld_local' &&
+      typeof featProps.pnu === 'string' &&
+      featProps.pnu.length >= 11 &&
+      featProps.pnu[10] === '2') ||
     (typeof featProps.slope === 'number' && featProps.slope >= 12) ||
     featProps.amenity === 'parking' ||
     featProps.amenity === 'bicycle_parking' ||
@@ -783,13 +799,16 @@ export function isPermittedBuildingPolygon(
   }
 
   // [3단계: 거대 비건물 필지 area > 3,800㎡ 단독 폴리곤 100% 영구 차단 (학교 운동장 전체, 단지 외곽 필지선, 공원)]
-  const maxAreaLimit = 3800.0;
+  // 건축물대장 등록 건물은 공장·학교·병원·대형마트 같은 큰 건물도 실제 건물이므로 한도를 크게 둔다
+  const isRegistered =
+    Boolean(featProps.bd_mgt_sn) || featProps.source === 'vworld_local' || featProps.source === 'LT_C_SPBD';
+  const maxAreaLimit = isRegistered ? 80000.0 : 3800.0;
   if (areaSqm > maxAreaLimit || areaSqm < 30.0) {
     return false;
   }
 
   // [4단계: 삼각형 찢어짐 및 비정상 스팬 차단]
-  if (spanX > 450 || spanZ > 450 || maxEdgeLen > 350) {
+  if (spanX > 600 || spanZ > 600 || maxEdgeLen > 500) {
     return false;
   }
 
@@ -802,7 +821,7 @@ export function isPermittedBuildingPolygon(
   }
 
   const aspectRatio = maxSpan / Math.max(0.1, calculatedMinWidth);
-  if (aspectRatio > 8.0) {
+  if (aspectRatio > (isRegistered ? 14.0 : 8.0)) {
     return false;
   }
 

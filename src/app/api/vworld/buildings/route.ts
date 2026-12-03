@@ -254,21 +254,24 @@ export async function GET(request: NextRequest) {
   let authErrorMessage = '';
 
   try {
-    const cellFetches = subCells.map(async (cell) => {
+    // 칸마다 1페이지(최대 1,000동)만 받으면 건물이 많은 칸이 잘려 도심·공단이 통째로 빠진다.
+    // 첫 페이지의 page.total을 보고 나머지 페이지도 병렬로 받는다(칸당 최대 MAX_PAGES).
+    const MAX_PAGES = 8;
+    const fetchPage = async (
+      cell: [number, number, number, number],
+      page: number
+    ): Promise<{ items: any[]; totalPages: number }> => {
       const [cMinLng, cMinLat, cMaxLng, cMaxLat] = cell;
-
-      // 1순위: V-World Data API 2.0 (LT_C_SPBD 정밀 공간 쿼리)
       const dataApiUrl = assertSafeUpstreamUrl(
         `https://api.vworld.kr/req/data?service=data&request=GetFeature&data=LT_C_SPBD&key=${encodeURIComponent(
           cleanKey
         )}&domain=${encodeURIComponent(preferredDomain)}&geomFilter=${encodeURIComponent(
           `BOX(${cMinLng},${cMinLat},${cMaxLng},${cMaxLat})`
-        )}&crs=EPSG:4326&size=1000&geometry=true&attribute=true`
+        )}&crs=EPSG:4326&size=1000&page=${page}&geometry=true&attribute=true`
       );
 
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 8000);
-
       try {
         const res = await fetch(dataApiUrl, {
           signal: controller.signal,
@@ -276,36 +279,43 @@ export async function GET(request: NextRequest) {
           cache: 'no-store',
         });
         clearTimeout(timeoutId);
-
         const text = await res.text();
         if (text.startsWith('<') || text.includes('ServiceException')) {
           console.error('[V-World Data API Auth/Quota Error]', text.slice(0, 300));
           hasAuthOrQuotaError = true;
           authErrorMessage = text.slice(0, 300);
-          return [];
+          return { items: [], totalPages: 0 };
         }
-
         try {
           const data = JSON.parse(text);
+          if (data?.response?.status === 'NOT_FOUND') return { items: [], totalPages: 0 };
           if (data?.response?.status === 'ERROR') {
             console.warn('[V-World Data API Error Response]', data.response?.error);
             hasAuthOrQuotaError = true;
             authErrorMessage = JSON.stringify(data.response?.error || 'V-World Error');
-            return [];
+            return { items: [], totalPages: 0 };
           }
-          const items =
-            data?.response?.result?.featureCollection?.features ||
-            data?.features ||
-            [];
-          return items;
+          const items = data?.response?.result?.featureCollection?.features || data?.features || [];
+          const totalPages = Number(data?.response?.page?.total) || 1;
+          return { items, totalPages };
         } catch {
-          return [];
+          return { items: [], totalPages: 0 };
         }
       } catch (err: any) {
         clearTimeout(timeoutId);
         console.warn('[V-World Data API] Cell fetch notice:', err?.message || err);
-        return [];
+        return { items: [], totalPages: 0 };
       }
+    };
+
+    const cellFetches = subCells.map(async (cell) => {
+      const first = await fetchPage(cell, 1);
+      const pages = Math.min(first.totalPages, MAX_PAGES);
+      if (pages <= 1) return first.items;
+      const rest = await Promise.all(
+        Array.from({ length: pages - 1 }, (_, i) => fetchPage(cell, i + 2))
+      );
+      return first.items.concat(...rest.map((r) => r.items));
     });
 
     const settled = await Promise.allSettled(cellFetches);
@@ -335,7 +345,14 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    const clampedFeatures = rawFeatures.slice(0, maxFeatures);
+    // 좌표를 소수 6자리(약 10cm)로 줄여 응답 크기와 브라우저 파싱 시간을 줄인다
+    const round6 = (c: any): any =>
+      typeof c === 'number' ? Math.round(c * 1e6) / 1e6 : Array.isArray(c) ? c.map(round6) : c;
+    const clampedFeatures = rawFeatures.slice(0, maxFeatures).map((item: any) =>
+      item?.geometry?.coordinates
+        ? { ...item, geometry: { ...item.geometry, coordinates: round6(item.geometry.coordinates) } }
+        : item
+    );
 
     // 피처 정규화 및 [1단계: V-World WFS 실측 100% 우선 바인딩]
     // buld_nm(건물명), gro_flo_co(실측 지상층수), und_flo_co(지하층수), pnu, bd_mgt_sn

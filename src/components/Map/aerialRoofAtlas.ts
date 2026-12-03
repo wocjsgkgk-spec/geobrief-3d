@@ -1,0 +1,192 @@
+/**
+ * AerialRoofAtlas
+ *
+ * 절차적 건물 지붕에 실제 항공사진(V-World 위성 영상)을 입히는 텍스처 아틀라스.
+ * 화면 중심 주변 z18 위성 타일 GRID×GRID장을 캔버스 하나에 모으고,
+ * 지붕 UV는 정점 위치로부터 셰이더에서 계산한다(V-World 3D 지도의 LoD1 지붕과 같은 방식).
+ * 그래서 아틀라스를 옮겨도 건물 지오메트리를 다시 만들 필요가 없다(끊김 없음).
+ */
+import * as THREE from 'three';
+
+const ZOOM = 18;
+const GRID = 12; // 12×12장 = 3072px(약 0.5m/px), 강원 위도에서 약 ±0.7km
+const TILE_PX = 256;
+const SIZE = GRID * TILE_PX;
+const CONCURRENCY = 6;
+const UPLOAD_BATCH_MS = 500;
+/** 아틀라스 중심에서 이만큼(m) 벗어나면 다시 잡는다. */
+export const AERIAL_RECENTER_M = 350;
+
+const tileUrl = (x: number, y: number) =>
+  `https://xdworld.vworld.kr/2d/Satellite/service/${ZOOM}/${x}/${y}.jpeg`;
+
+export class AerialRoofAtlas {
+  readonly material: THREE.MeshBasicMaterial;
+  private canvas: HTMLCanvasElement;
+  private ctx: CanvasRenderingContext2D;
+  private texture: THREE.CanvasTexture;
+  private x0 = 0;
+  private y0 = 0;
+  private center: [number, number] | null = null;
+  private origin = { x: 0, y: 0, scale: 0 };
+  private generation = 0;
+  private uploadTimer: ReturnType<typeof setTimeout> | null = null;
+  private disposed = false;
+  private uniforms = {
+    uAtlas: { value: null as THREE.Texture | null },
+    uAtlasOffset: { value: new THREE.Vector2() },
+    uScaleTiles: { value: 0 },
+    uReady: { value: 0 },
+  };
+
+  constructor(private onUpdate: () => void) {
+    this.canvas = document.createElement('canvas');
+    this.canvas.width = SIZE;
+    this.canvas.height = SIZE;
+    this.ctx = this.canvas.getContext('2d')!;
+    this.texture = new THREE.CanvasTexture(this.canvas);
+    this.texture.colorSpace = THREE.SRGBColorSpace;
+    this.texture.anisotropy = 4;
+    this.uniforms.uAtlas.value = this.texture;
+
+    this.material = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, toneMapped: false });
+    this.material.color.setScalar(0.96);
+    this.material.onBeforeCompile = (shader) => {
+      Object.assign(shader.uniforms, this.uniforms);
+      shader.vertexShader = shader.vertexShader
+        .replace(
+          '#include <common>',
+          `#include <common>
+uniform vec2 uAtlasOffset;
+uniform float uScaleTiles;
+varying vec2 vAtlasUv;`
+        )
+        .replace(
+          '#include <begin_vertex>',
+          `#include <begin_vertex>
+vec2 atlasTile = uAtlasOffset + vec2(position.x, position.z) * uScaleTiles;
+vAtlasUv = vec2(atlasTile.x / ${GRID.toFixed(1)}, 1.0 - atlasTile.y / ${GRID.toFixed(1)});`
+        );
+      shader.fragmentShader = shader.fragmentShader
+        .replace(
+          '#include <common>',
+          `#include <common>
+uniform sampler2D uAtlas;
+uniform float uReady;
+varying vec2 vAtlasUv;`
+        )
+        .replace(
+          '#include <map_fragment>',
+          `#include <map_fragment>
+bool atlasInside = all(greaterThan(vAtlasUv, vec2(0.0005))) && all(lessThan(vAtlasUv, vec2(0.9995)));
+// 아틀라스 밖이거나 아직 못 받았으면 콘크리트 톤 지붕
+diffuseColor.rgb *= (atlasInside && uReady > 0.5) ? texture2D(uAtlas, vAtlasUv).rgb : vec3(0.26, 0.26, 0.25);`
+        );
+    };
+    this.material.customProgramCacheKey = () => 'aerial-roof-v1';
+  }
+
+  needsRecenter(lng: number, lat: number): boolean {
+    if (!this.center) return true;
+    const dx = (lng - this.center[0]) * 111320 * Math.cos((lat * Math.PI) / 180);
+    const dy = (lat - this.center[1]) * 110574;
+    return Math.hypot(dx, dy) > AERIAL_RECENTER_M;
+  }
+
+  /** 지붕 정점 좌표계(레이어 원점 기준 미터)를 알려 준다. 원점이 바뀔 때마다 호출. */
+  setFrame(originMercX: number, originMercY: number, meterScale: number) {
+    this.origin = { x: originMercX, y: originMercY, scale: meterScale };
+    this.updateUniforms();
+  }
+
+  private updateUniforms() {
+    const n = 2 ** ZOOM;
+    // 큰 값끼리의 뺄셈은 JS(배정밀도)에서 끝내 GPU 정밀도 손실을 막는다
+    this.uniforms.uAtlasOffset.value.set(this.origin.x * n - this.x0, this.origin.y * n - this.y0);
+    this.uniforms.uScaleTiles.value = this.origin.scale * n;
+  }
+
+  setCenter(lng: number, lat: number) {
+    if (this.disposed) return;
+    this.center = [lng, lat];
+    const gen = ++this.generation;
+    const n = 2 ** ZOOM;
+    const fx = ((lng + 180) / 360) * n;
+    const latRad = (lat * Math.PI) / 180;
+    const fy = ((1 - Math.log(Math.tan(latRad) + 1 / Math.cos(latRad)) / Math.PI) / 2) * n;
+    const nx0 = Math.floor(fx) - Math.floor(GRID / 2);
+    const ny0 = Math.floor(fy) - Math.floor(GRID / 2);
+
+    // 이전 아틀라스와 겹치는 부분은 캔버스에서 옮겨 재사용(다시 받지 않음)
+    const dxT = nx0 - this.x0;
+    const dyT = ny0 - this.y0;
+    const reuse = this.uniforms.uReady.value > 0.5 && Math.abs(dxT) < GRID && Math.abs(dyT) < GRID;
+    const have = new Set<string>();
+    if (reuse) {
+      const copy = document.createElement('canvas');
+      copy.width = SIZE;
+      copy.height = SIZE;
+      copy.getContext('2d')!.drawImage(this.canvas, 0, 0);
+      this.ctx.fillStyle = '#8a8a86';
+      this.ctx.fillRect(0, 0, SIZE, SIZE);
+      this.ctx.drawImage(copy, -dxT * TILE_PX, -dyT * TILE_PX);
+      for (let i = 0; i < GRID; i++)
+        for (let j = 0; j < GRID; j++) {
+          const oi = i + dxT;
+          const oj = j + dyT;
+          if (oi >= 0 && oi < GRID && oj >= 0 && oj < GRID) have.add(`${i}:${j}`);
+        }
+    } else {
+      this.ctx.fillStyle = '#8a8a86';
+      this.ctx.fillRect(0, 0, SIZE, SIZE);
+    }
+    this.x0 = nx0;
+    this.y0 = ny0;
+    this.updateUniforms();
+    this.uniforms.uReady.value = 1;
+    this.scheduleUpload();
+
+    const queue: [number, number][] = [];
+    for (let i = 0; i < GRID; i++) for (let j = 0; j < GRID; j++) if (!have.has(`${i}:${j}`)) queue.push([i, j]);
+    const c = (GRID - 1) / 2;
+    queue.sort((a, b) => (a[0] - c) ** 2 + (a[1] - c) ** 2 - ((b[0] - c) ** 2 + (b[1] - c) ** 2));
+
+    const next = () => {
+      if (gen !== this.generation || this.disposed) return;
+      const item = queue.shift();
+      if (!item) return;
+      const [i, j] = item;
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.decoding = 'async';
+      img.onload = () => {
+        if (gen === this.generation && !this.disposed) {
+          this.ctx.drawImage(img, i * TILE_PX, j * TILE_PX, TILE_PX, TILE_PX);
+          this.scheduleUpload();
+        }
+        next();
+      };
+      img.onerror = () => next();
+      img.src = tileUrl(this.x0 + i, this.y0 + j);
+    };
+    for (let k = 0; k < CONCURRENCY; k++) next();
+  }
+
+  private scheduleUpload() {
+    if (this.uploadTimer) return;
+    this.uploadTimer = setTimeout(() => {
+      this.uploadTimer = null;
+      if (this.disposed) return;
+      this.texture.needsUpdate = true;
+      this.onUpdate();
+    }, UPLOAD_BATCH_MS);
+  }
+
+  dispose() {
+    this.disposed = true;
+    this.generation++;
+    if (this.uploadTimer) clearTimeout(this.uploadTimer);
+    this.texture.dispose();
+    this.material.dispose();
+  }
+}
