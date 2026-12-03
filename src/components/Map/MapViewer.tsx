@@ -40,7 +40,7 @@ import { setupVworldPoiLayer, updateVworldPoisWithBuildings, VWORLD_POI_LAYER_ID
 import { setupBridgeLabelsLayer } from '@/utils/authenticBridgeBuilder';
 import { SmartCityComplex3DLayer } from './SmartCityComplex3D';
 import { ProceduralTrees3DLayer } from './ProceduralTrees3D';
-import { PhotorealTilesLayer } from './PhotorealTilesLayer';
+import { photorealCoverageDebug, PhotorealTilesLayer } from './PhotorealTilesLayer';
 import { MilitarySiteVisualizer } from './MilitarySiteVisualizer';
 import { jiangshanCameraCoalescer } from '@/lib/vendor/jiangshanCameraCoalescer';
 import { UrbanChronicleTimeline, ChronicleEpoch } from './UrbanChronicleTimeline';
@@ -3339,6 +3339,7 @@ export const MapViewer: React.FC = () => {
           map.addLayer(photorealLayer, VWORLD_POI_LAYER_ID);
           photorealTilesLayerRef.current = photorealLayer;
           (window as any).__photorealTilesLayer = photorealLayer;
+          (window as any).__photorealCoverage = photorealCoverageDebug;
         }
 
         // [모드 2: V-World 공식 클린 화이트/아이보리 입체 모형 (강원 18개 시·군 전역 실측 GeoJSON + GPU 60fps)]

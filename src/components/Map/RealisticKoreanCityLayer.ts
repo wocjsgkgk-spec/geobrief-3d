@@ -206,6 +206,24 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
   private vectorTileFeatures: GeoJSON.Feature<GeoJSON.Polygon | GeoJSON.MultiPolygon>[] = [];
   private externalFeatures: GeoJSON.Feature<GeoJSON.Polygon | GeoJSON.MultiPolygon>[] = [];
   private persistentBuildingMap: Map<string, GeoJSON.Feature<GeoJSON.Polygon | GeoJSON.MultiPolygon>> = new Map();
+  private lastPhotorealCovered = 0;
+
+  private countPhotorealCovered(): number {
+    let n = 0;
+    for (const f of this.persistentBuildingMap.values()) {
+      const g: any = f.geometry;
+      const ring: number[][] | undefined = g?.type === 'Polygon' ? g.coordinates?.[0] : g?.coordinates?.[0]?.[0];
+      if (!ring?.length) continue;
+      let x = 0;
+      let y = 0;
+      for (const p of ring) {
+        x += p[0];
+        y += p[1];
+      }
+      if (photorealCoverage.isCovered(x / ring.length, y / ring.length)) n++;
+    }
+    return n;
+  }
   private hasInitialBuilt: boolean = false;
   private lastBuiltZoom: number = 15.5;
   private options: RealisticKoreanCityLayerOptions;
@@ -316,6 +334,7 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
       this.isBuildingGeometry = false;
       this.hasInitialBuilt = false;
       this.persistentBuildingMap.clear();
+      this.lastPhotorealCovered = 0;
       this.builtBuildingKeys.clear();
       this.temporaryElevationBuildingKeys.clear();
       this.centroidSpatialGrid.clear();
@@ -598,17 +617,27 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
       const initialRegion = urlRegion || useMapStore.getState?.()?.selectedRegionId || 'wonju';
       SHARED_PBR_UNIFORMS.uGroundReflectColor.value.copy(getRegionalGroundBounceRgb(initialRegion));
 
-      photorealCoverage.onChange(() => {
+      const schedulePhotorealPurge = (delay: number) => {
         if (this.b3dmPurgeTimer) clearTimeout(this.b3dmPurgeTimer);
         this.b3dmPurgeTimer = setTimeout(() => {
           this.b3dmPurgeTimer = null;
-          if (!this.map || this.isMoving || this.isBuildingGeometry) return;
+          if (!this.map) return;
+          // 이동·빌드 중이면 버리지 않고 잠시 뒤 다시 시도
+          if (this.isMoving || this.isBuildingGeometry) {
+            schedulePhotorealPurge(800);
+            return;
+          }
+          // 이미 만든 절차적 건물 중 새로 실사로 대체될 건물이 있을 때만 재빌드(불필요한 재생성 방지)
+          const covered = this.countPhotorealCovered();
+          if (covered === this.lastPhotorealCovered) return;
+          this.lastPhotorealCovered = covered;
           this.persistentBuildingMap.clear();
           this.resetAccumulatedBuffers();
           this.hasInitialBuilt = false;
           this.extractAndBuildFromMap();
-        }, 1200);
-      });
+        }, delay);
+      };
+      photorealCoverage.onChange(() => schedulePhotorealPurge(1200));
 
       this.groundShadowMaterial = new THREE.MeshBasicMaterial({
         color: 0x0b1220,
@@ -785,6 +814,7 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
       this.hasReanchoredForRegion = true;
       this.temporaryElevationBuildingKeys.clear();
       this.persistentBuildingMap.clear();
+      this.lastPhotorealCovered = 0;
       this.resetAccumulatedBuffers();
       this.hasInitialBuilt = false;
       this.extractAndBuildFromMap();
@@ -1285,6 +1315,7 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
       // 초기 OpenMapTiles 폴백 건물이 먼저 그려졌던 경우 실측 _core.geojson 데이터로 100% 깔끔히 교체
       this.vectorTileFeatures = [];
       this.persistentBuildingMap.clear();
+      this.lastPhotorealCovered = 0;
       this.resetAccumulatedBuffers();
       this.hasInitialBuilt = false;
     }
@@ -2651,6 +2682,7 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
     this.tunnelInteriorMaterial?.dispose();
     this.cachedFeatures = [];
     this.persistentBuildingMap.clear();
+      this.lastPhotorealCovered = 0;
     this.spatialFeatureGrid.clear();
     this.resetAccumulatedBuffers();
   }

@@ -37,6 +37,103 @@ function tilesetUrls(region: string): string[] {
   return (LOD4_CITY_DIRS[region] || []).map((d) => `/api/vworld/3dtiles/Gangwon-do/${d}/tileset.json`);
 }
 
+const _m = new THREE.Matrix4();
+const _v = new THREE.Vector3();
+const _carto: { lat: number; lon: number; height: number } = { lat: 0, lon: 0, height: 0 };
+const EARTH_R = 6378137;
+
+/** 실사 건물 바닥(타원체고) 표본: 지형(DEM)과의 높이 차를 실측해 수직 정합에 쓴다. */
+const MAX_GROUND_SAMPLES = 4000;
+const groundSamples: { lng: number; lat: number; h: number }[] = [];
+let groundSampleCursor = 0;
+function pushGroundSample(lng: number, lat: number, h: number) {
+  const sample = { lng, lat, h };
+  if (groundSamples.length < MAX_GROUND_SAMPLES) groundSamples.push(sample);
+  else {
+    groundSamples[groundSampleCursor] = sample;
+    groundSampleCursor = (groundSampleCursor + 1) % MAX_GROUND_SAMPLES;
+  }
+}
+
+/**
+ * 실사 모델의 건물(batch)별 수평 경계를 계산해 photorealCoverage에 등록한다.
+ * 정점을 타일 중심의 국지 ENU 평면으로 옮겨 동·북 최솟값/최댓값만 모으므로 가볍다.
+ */
+function registerBuildings(scene: THREE.Object3D) {
+  const batchTable: any = (scene as any).batchTable;
+  // 타일 중심(ECEF) → 경위도, ENU 프레임
+  scene.updateMatrix();
+  _v.setFromMatrixPosition(scene.matrix);
+  if (_v.lengthSq() < 1) return;
+  WGS84_ELLIPSOID.getPositionToCartographic(_v, _carto as any);
+  const enuInv = WGS84_ELLIPSOID.getEastNorthUpFrame(_carto.lat, _carto.lon, 0, new THREE.Matrix4()).invert();
+  const lat0 = _carto.lat;
+  const lon0 = _carto.lon;
+  const cosLat = Math.cos(lat0);
+  const deg = 180 / Math.PI;
+
+  scene.traverse((child: any) => {
+    if (!child.isMesh) return;
+    const pos = child.geometry?.attributes?.position;
+    if (!pos) return;
+    const batch = child.geometry.attributes._batchid || child.geometry.attributes._BATCHID;
+
+    // mesh → scene(ECEF) 행렬 합성 (load-model 시점엔 부모가 없을 수 있어 직접 누적)
+    _m.identity();
+    for (let o: any = child; o; o = o.parent) {
+      o.updateMatrix?.();
+      _m.premultiply(o.matrix);
+      if (o === scene) break;
+    }
+    _m.premultiply(enuInv);
+
+    const boxes = new Map<number, [number, number, number, number, number]>();
+    for (let i = 0; i < pos.count; i++) {
+      _v.fromBufferAttribute(pos, i).applyMatrix4(_m);
+      const id = batch ? batch.getX(i) : 0;
+      const b = boxes.get(id);
+      if (b) {
+        if (_v.x < b[0]) b[0] = _v.x;
+        if (_v.y < b[1]) b[1] = _v.y;
+        if (_v.x > b[2]) b[2] = _v.x;
+        if (_v.y > b[3]) b[3] = _v.y;
+        if (_v.z < b[4]) b[4] = _v.z;
+      } else boxes.set(id, [_v.x, _v.y, _v.x, _v.y, _v.z]);
+    }
+    for (const [id, [e0, n0, e1, n1, zMin]] of boxes) {
+      // 지나치게 작거나(부속물) 큰(교량·지형) 경계는 건물로 보지 않음
+      const w = e1 - e0;
+      const h = n1 - n0;
+      if (w < 2 || h < 2 || w > 400 || h > 400) continue;
+      let name = '';
+      try {
+        name = batchTable?.getDataFromId?.(id)?.MODEL_NAME || '';
+      } catch {
+        /* 배치 테이블 없음 */
+      }
+      const west = (lon0 + e0 / (EARTH_R * cosLat)) * deg;
+      const east = (lon0 + e1 / (EARTH_R * cosLat)) * deg;
+      const south = (lat0 + n0 / EARTH_R) * deg;
+      const north = (lat0 + n1 / EARTH_R) * deg;
+      const key = name || `${((west + east) / 2).toFixed(5)},${((south + north) / 2).toFixed(5)}`;
+      photorealCoverage.addBuilding(key, [west, south, east, north]);
+      // 바닥 높이 표본(타원체고, 곡률 보정 포함)
+      const cx = (e0 + e1) / 2;
+      const cy = (n0 + n1) / 2;
+      pushGroundSample((west + east) / 2, (south + north) / 2, zMin + (cx * cx + cy * cy) / (2 * EARTH_R));
+    }
+  });
+}
+
+/** 디버그/검증용: 등록된 실사 영역 수와 특정 좌표 포함 여부 */
+export const photorealCoverageDebug = {
+  size: () => photorealCoverage.size,
+  groundSamples: () => groundSamples.length,
+  lift: () => (globalThis as any).__photorealTilesLayer?.terrainLift ?? null,
+  sample: (n?: number) => photorealCoverage.sample(n),
+  isCovered: (lng: number, lat: number) => photorealCoverage.isCovered(lng, lat),
+};
+
 export function hasPhotorealTiles(region: string): boolean {
   return Boolean(LOD4_CITY_DIRS[region]);
 }
@@ -58,6 +155,10 @@ export class PhotorealTilesLayer implements maplibregl.CustomLayerInterface {
   private origin = { lng: 127.9351, lat: 37.3422 };
   private visible = true;
   private groundHeight: number | null = null;
+  /** 실측 수직 보정값(m): 화면 중심 주변 실사 건물 바닥을 지형 표면에 맞춘다. */
+  private terrainLift: number | null = null;
+  private terrainLiftTarget: number | null = null;
+  private liftTimer: ReturnType<typeof setTimeout> | null = null;
 
   onAdd(map: maplibregl.Map, gl: WebGLRenderingContext | WebGL2RenderingContext) {
     this.map = map;
@@ -76,11 +177,14 @@ export class PhotorealTilesLayer implements maplibregl.CustomLayerInterface {
     this.manager.addHandler(/\.(gltf|glb)$/i, gltf);
 
     map.on('moveend', this.syncRegion);
+    map.on('moveend', this.scheduleLift);
     this.syncRegion();
   }
 
   onRemove() {
     this.map?.off('moveend', this.syncRegion);
+    this.map?.off('moveend', this.scheduleLift);
+    if (this.liftTimer) clearTimeout(this.liftTimer);
     this.disposeTilesets();
     this.dracoLoader?.dispose();
     this.ktx2Loader?.dispose();
@@ -95,6 +199,42 @@ export class PhotorealTilesLayer implements maplibregl.CustomLayerInterface {
     this.map?.triggerRepaint();
   }
 
+  private scheduleLift = () => {
+    if (this.liftTimer) return;
+    this.liftTimer = setTimeout(() => {
+      this.liftTimer = null;
+      this.measureTerrainLift();
+    }, 300);
+  };
+
+  /**
+   * 화면 중심 근처 실사 건물 바닥 표본과 지형 표면 높이의 차이(중앙값)로 수직 보정값을 구한다.
+   * 지오이드고·DEM 원천 차이·지형 과장 배율이 한 번에 흡수된다.
+   */
+  private measureTerrainLift() {
+    const map = this.map;
+    if (!map || !map.getTerrain() || groundSamples.length < 5) return;
+    const c = map.getCenter();
+    const cosLat = Math.cos((c.lat * Math.PI) / 180);
+    const near = groundSamples
+      .map((s) => ({ s, d: ((s.lng - c.lng) * cosLat) ** 2 + (s.lat - c.lat) ** 2 }))
+      .sort((a, b) => a.d - b.d)
+      .slice(0, 150);
+    const diffs: number[] = [];
+    for (const { s } of near) {
+      const t = map.queryTerrainElevation([s.lng, s.lat]);
+      if (typeof t === 'number' && Number.isFinite(t) && t > 1) diffs.push(t - s.h);
+    }
+    if (diffs.length < 5) return;
+    diffs.sort((a, b) => a - b);
+    // 원점 ENU 평면은 원점에서 멀수록 지구 곡률만큼 낮아지므로 화면 중심 거리만큼 보정
+    const dx = (c.lng - this.origin.lng) * cosLat * 111320;
+    const dy = (c.lat - this.origin.lat) * 110574;
+    this.terrainLiftTarget = diffs[Math.floor(diffs.length / 2)] + (dx * dx + dy * dy) / (2 * EARTH_R);
+    if (this.terrainLift === null) this.terrainLift = this.terrainLiftTarget;
+    map.triggerRepaint();
+  }
+
   private syncRegion = () => {
     if (!this.map) return;
     const center = this.map.getCenter();
@@ -105,6 +245,8 @@ export class PhotorealTilesLayer implements maplibregl.CustomLayerInterface {
     this.region = region;
     this.origin = { lng: center.lng, lat: center.lat };
     this.groundHeight = null;
+    this.terrainLift = null;
+    this.terrainLiftTarget = null;
     this.tilesets = tilesetUrls(region).map((url) => this.createTileset(url));
     this.map.triggerRepaint();
   };
@@ -145,18 +287,13 @@ export class PhotorealTilesLayer implements maplibregl.CustomLayerInterface {
           }
         }
       });
+      // 실사 건물이 있는 자리만 절차적 건물을 대체(건물 단위)
+      registerBuildings(scene);
+      if (this.terrainLift === null) this.scheduleLift();
       const region = tile.boundingVolume?.region;
       if (region && (this.groundHeight === null || region[4] < this.groundHeight)) this.groundHeight = region[4];
       repaint();
     });
-    // 절차적 건물은 실사 타일이 실제로 화면에 표시된 영역에서만 숨긴다.
-    tiles.addEventListener('tile-visibility-change', ({ tile, visible }: any) => {
-      const region = tile.boundingVolume?.region;
-      if (!region) return;
-      if (visible) photorealCoverage.add(tile, region);
-      else photorealCoverage.remove(tile);
-    });
-    tiles.addEventListener('dispose-model', ({ tile }: any) => photorealCoverage.remove(tile));
     return tiles;
   }
 
@@ -167,6 +304,8 @@ export class PhotorealTilesLayer implements maplibregl.CustomLayerInterface {
     }
     this.tilesets = [];
     photorealCoverage.clear();
+    groundSamples.length = 0;
+    groundSampleCursor = 0;
   }
 
   render(_gl: WebGLRenderingContext | WebGL2RenderingContext, args: any) {
@@ -179,9 +318,18 @@ export class PhotorealTilesLayer implements maplibregl.CustomLayerInterface {
 
     const exaggeration = map.getTerrain()?.exaggeration;
     // 지형이 꺼져 있으면 평면(0m)에 내려앉힌다.
-    const lift = exaggeration !== undefined
-      ? -GEOID_OFFSET_M * exaggeration
-      : -(this.groundHeight ?? GEOID_OFFSET_M);
+    let lift: number;
+    if (exaggeration === undefined) {
+      lift = -(this.groundHeight ?? GEOID_OFFSET_M);
+    } else if (this.terrainLift !== null && this.terrainLiftTarget !== null) {
+      // 보정값이 바뀌면 프레임마다 부드럽게 따라간다(튀는 현상 방지)
+      const delta = this.terrainLiftTarget - this.terrainLift;
+      this.terrainLift = Math.abs(delta) < 0.05 ? this.terrainLiftTarget : this.terrainLift + delta * 0.2;
+      if (this.terrainLift !== this.terrainLiftTarget) map.triggerRepaint();
+      lift = this.terrainLift;
+    } else {
+      lift = -GEOID_OFFSET_M * exaggeration;
+    }
 
     const canvas = map.getCanvas();
     for (const tiles of this.tilesets) {
