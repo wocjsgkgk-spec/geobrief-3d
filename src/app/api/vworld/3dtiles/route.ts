@@ -7,14 +7,13 @@ const ALLOWED_3DTILES_DOMAINS = [
   'api.vworld.kr',
   'map.vworld.kr',
   '2d.vworld.kr',
-  'raw.githubusercontent.com',
   'assets.cesium.com',
 ];
 
 function isSafe3DTilesUrl(rawUrl: string): boolean {
   try {
     const parsed = new URL(rawUrl);
-    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return false;
+    if (parsed.protocol !== 'https:' || parsed.username || parsed.password) return false;
     const hostname = parsed.hostname.toLowerCase();
 
     // 1. 사설 IP 및 로컬호스트 접근 원천 차단 (SSRF 공격 차단)
@@ -55,7 +54,7 @@ export async function GET(request: NextRequest) {
   const rawTargetUrl =
     serviceUrl ||
     process.env.VWORLD_3DTILES_URL ||
-    (searchParams.get('url') ? decodeURIComponent(searchParams.get('url')!) : null);
+    searchParams.get('url');
 
   if (rawTargetUrl) {
     if (!isSafe3DTilesUrl(rawTargetUrl)) {
@@ -90,6 +89,8 @@ export async function GET(request: NextRequest) {
           'User-Agent': 'GeoBrief-3D/1.0',
         },
         cache: 'no-store',
+        redirect: 'error',
+        signal: AbortSignal.timeout(15000),
       });
 
       if (upstreamRes.ok) {
@@ -151,6 +152,7 @@ export async function GET(request: NextRequest) {
         'User-Agent': 'GeoBrief-3D/1.0',
       },
       next: { revalidate: 86400 },
+      signal: AbortSignal.timeout(15000),
     });
 
     if (upstreamRes.ok) {

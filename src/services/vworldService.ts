@@ -79,7 +79,7 @@ export function getEffectiveVworldKey(): string | null {
 
 /**
  * 보안을 위해 API 키의 앞뒤 4자리만 노출하고 중간을 마스킹합니다.
- * 예: 98979EFF-96BA-3F53-865D-50AC0BC0CBF2 -> 9897****CBF2
+ * 예: XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX -> 9897****CBF2
  */
 export function getMaskedVworldKey(): string | null {
   const key = getEffectiveVworldKey();

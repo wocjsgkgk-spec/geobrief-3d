@@ -9,6 +9,8 @@ export interface CloudProject {
   report_meta?: any;
   created_at?: string;
   updated_at?: string;
+  /** 로컬 캐시 전용: 클라우드에 반영된 항목 표시 (DB 컬럼 아님) */
+  synced?: boolean;
 }
 
 // 1인 전용 단독 사용 환경을 위한 Supabase DDL SQL 가이드
@@ -24,11 +26,13 @@ create table if not exists public.projects (
   updated_at timestamp with time zone default timezone('utc'::text, now())
 );
 
--- RLS 활성화 및 익명(anon) 접근 허용 정책 (1인 단독 실무 사용용)
+-- RLS 활성화: 로그인 사용자만 허용 (anon 전체 허용은 공개 키만으로 열람·삭제가 가능해 금지)
+-- 주의: 앱에 로그인 기능이 없으면 클라우드 저장은 거부되고 로컬 저장으로 폴백됩니다.
 alter table public.projects enable row level security;
-create policy "Allow all operations for anon" on public.projects
+drop policy if exists "Allow all operations for anon" on public.projects;
+create policy "Allow authenticated" on public.projects
   for all
-  to anon
+  to authenticated
   using (true)
   with check (true);
 `.trim();
@@ -118,8 +122,9 @@ export const saveProjectToCloud = async (
   // 1. Supabase 클라우드 저장 시도
   if (supabase) {
     try {
+      const { synced: _synced, ...row } = project as CloudProject;
       const payload = {
-        ...project,
+        ...row,
         updated_at: now,
       };
 
@@ -132,7 +137,7 @@ export const saveProjectToCloud = async (
       if (!error && data) {
         // 로컬 캐시도 동기화
         const localList = getLocalProjects().filter((p) => p.id !== project.id);
-        saveLocalProjects([data as CloudProject, ...localList]);
+        saveLocalProjects([{ ...(data as CloudProject), synced: true }, ...localList]);
 
         return {
           success: true,
@@ -152,6 +157,7 @@ export const saveProjectToCloud = async (
   const existing = existingList.find((p) => p.id === project.id);
   const fallbackProject: CloudProject = {
     ...project,
+    synced: false,
     created_at: existing?.created_at || now,
     updated_at: now,
   };
@@ -191,11 +197,21 @@ export const loadProjectsFromCloud = async (): Promise<{
 
       if (!error && data) {
         // 로컬 캐시 갱신
-        saveLocalProjects(data as CloudProject[]);
+        // 클라우드에 올라가지 못한 로컬 저장분은 덮어쓰지 않고 병합
+        const cloud = (data as CloudProject[]).map((p) => ({ ...p, synced: true }));
+        const cloudById = new Map(cloud.map((p) => [p.id, p]));
+        const unsynced = getLocalProjects().filter((p) => {
+          if (p.synced) return false;
+          const remote = cloudById.get(p.id);
+          return !remote || (p.updated_at || '') > (remote.updated_at || '');
+        });
+        const unsyncedIds = new Set(unsynced.map((p) => p.id));
+        const merged = [...unsynced, ...cloud.filter((p) => !unsyncedIds.has(p.id))];
+        saveLocalProjects(merged);
         return {
           success: true,
           isCloud: true,
-          projects: data as CloudProject[],
+          projects: merged,
         };
       }
       console.warn('[Supabase] Failed to fetch cloud projects, using local cache:', error);
@@ -228,6 +244,12 @@ export const deleteProjectFromCloud = async (
     } catch (err) {
       console.warn('[Supabase] Delete failed on cloud:', err);
     }
+  }
+
+  // 클라우드 삭제 실패 시 로컬만 지우면 다음 로드에서 되살아나므로 실패로 보고
+  const target = getLocalProjects().find((p) => p.id === id);
+  if (supabase && !cloudDeleted && target?.synced !== false) {
+    return { success: false, isCloud: false };
   }
 
   // 로컬에서도 삭제

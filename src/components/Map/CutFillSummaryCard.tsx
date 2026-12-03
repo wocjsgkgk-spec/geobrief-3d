@@ -3,6 +3,7 @@
 import React from 'react';
 import { useMapStore } from '@/store/useMapStore';
 import { Boxes, Truck, ArrowDown, ArrowUp, Scale, X, Sparkles } from 'lucide-react';
+import { useShallow } from 'zustand/react/shallow';
 
 export const CutFillSummaryCard: React.FC = () => {
   const {
@@ -11,7 +12,9 @@ export const CutFillSummaryCard: React.FC = () => {
     setCutFillGridSize,
     toggleCutFill,
     showTitleBlock,
-  } = useMapStore();
+  } = useMapStore(
+    useShallow((s) => ({ cutFill: s.cutFill, setCutFillTargetElevation: s.setCutFillTargetElevation, setCutFillGridSize: s.setCutFillGridSize, toggleCutFill: s.toggleCutFill, showTitleBlock: s.showTitleBlock }))
+  );
 
   const result = cutFill.result;
   if (!cutFill.enabled || !result) return null;

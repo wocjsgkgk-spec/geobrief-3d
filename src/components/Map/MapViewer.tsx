@@ -40,6 +40,7 @@ import { setupVworldPoiLayer, updateVworldPoisWithBuildings, VWORLD_POI_LAYER_ID
 import { setupBridgeLabelsLayer } from '@/utils/authenticBridgeBuilder';
 import { SmartCityComplex3DLayer } from './SmartCityComplex3D';
 import { ProceduralTrees3DLayer } from './ProceduralTrees3D';
+import { PhotorealTilesLayer } from './PhotorealTilesLayer';
 import { MilitarySiteVisualizer } from './MilitarySiteVisualizer';
 import { jiangshanCameraCoalescer } from '@/lib/vendor/jiangshanCameraCoalescer';
 import { UrbanChronicleTimeline, ChronicleEpoch } from './UrbanChronicleTimeline';
@@ -188,6 +189,7 @@ import {
   registerRealisticBuildingPatterns,
   REALISTIC_BUILDING_PATTERNS,
 } from '@/utils/realisticBuildingPatterns';
+import { useShallow } from 'zustand/react/shallow';
 
 // [3단계: 원주 도심 및 강원권 실제 건물 층수(스카이라인) 및 파사드 스타일 공통 표현식]
 const buildingHeightExpr: any = [
@@ -622,6 +624,7 @@ export const MapViewer: React.FC = () => {
   const realisticKoreanCityLayerRef = useRef<RealisticKoreanCityLayer | null>(null);
   const smartCityComplexLayerRef = useRef<SmartCityComplex3DLayer | null>(null);
   const proceduralTreesLayerRef = useRef<ProceduralTrees3DLayer | null>(null);
+  const photorealTilesLayerRef = useRef<PhotorealTilesLayer | null>(null);
   const militarySiteVisualizerRef = useRef<MilitarySiteVisualizer | null>(null);
   const vworld3DTileLayerRef = useRef<VWorld3DTileLayer | null>(null);
   const waterLevelLayerRef = useRef<WaterLevelLayer | null>(null);
@@ -974,7 +977,9 @@ export const MapViewer: React.FC = () => {
     isSunPlaying,
     toggleSunPlaying,
     showLegendBox,
-  } = useMapStore();
+  } = useMapStore(
+    useShallow((s) => ({ setViewport: s.setViewport, selectedIdleSiteId: s.selectedIdleSiteId, terrainEnabled: s.terrainEnabled, terrainExaggeration: s.terrainExaggeration, baseMap: s.baseMap, buildingTheme: s.buildingTheme, layers: s.layers, isOrbiting: s.isOrbiting, toggleOrbiting: s.toggleOrbiting, isDrawingMode: s.isDrawingMode, drawingPoints: s.drawingPoints, completedPolygon: s.completedPolygon, polygonCenter: s.polygonCenter, polygonArea: s.polygonArea, addDrawingPoint: s.addDrawingPoint, completePolygonDrawing: s.completePolygonDrawing, bufferRings: s.bufferRings, borderSecurityVisible: s.borderSecurityVisible, polygonStyle: s.polygonStyle, stampMode: s.stampMode, applyStampAt: s.applyStampAt, rotatePolygon: s.rotatePolygon, movePolygon: s.movePolygon, viewMode: s.viewMode, flyToSignal: s.flyToSignal, defenseAnalysisResult: s.defenseAnalysisResult, showFlightCeiling3D: s.showFlightCeiling3D, showBuildingMass3D: s.showBuildingMass3D, buildingMassPreset: s.buildingMassPreset, customGltfUrl: s.customGltfUrl, hoveredInfrastructureRow: s.hoveredInfrastructureRow, slidePackSignal: s.slidePackSignal, setSlidePackProgress: s.setSlidePackProgress, resetSlidePackProgress: s.resetSlidePackProgress, metadata: s.metadata, selectedRegionId: s.selectedRegionId, accessibilityResult: s.accessibilityResult, setVworldDiagnostic: s.setVworldDiagnostic, molitDiagnostic: s.molitDiagnostic, setMolitDiagnostic: s.setMolitDiagnostic, showSlopeAnalysis: s.showSlopeAnalysis, toggleSlopeAnalysis: s.toggleSlopeAnalysis, showTerrainProfile: s.showTerrainProfile, setShowTerrainProfile: s.setShowTerrainProfile, sunHour: s.sunHour, sunSeason: s.sunSeason, setSunHour: s.setSunHour, isViewshedMode: s.isViewshedMode, viewshedResult: s.viewshedResult, toggleViewshedMode: s.toggleViewshedMode, setViewshedResult: s.setViewshedResult, clearViewshed: s.clearViewshed, reconOpticsMode: s.reconOpticsMode, setReconOpticsMode: s.setReconOpticsMode, isCompareMatrixOpen: s.isCompareMatrixOpen, toggleCompareMatrix: s.toggleCompareMatrix, weatherPreset: s.weatherPreset, setWeatherPreset: s.setWeatherPreset, isBorderRiskModalOpen: s.isBorderRiskModalOpen, toggleBorderRiskModal: s.toggleBorderRiskModal, isMeasureMode: s.isMeasureMode, measurePoints: s.measurePoints, measureResult: s.measureResult, toggleMeasureMode: s.toggleMeasureMode, setMeasurePoints: s.setMeasurePoints, addMeasurePoint: s.addMeasurePoint, setMeasureResult: s.setMeasureResult, clearMeasure: s.clearMeasure, spatialPins: s.spatialPins, isPinMode: s.isPinMode, togglePinMode: s.togglePinMode, addSpatialPin: s.addSpatialPin, updateSpatialPin: s.updateSpatialPin, removeSpatialPin: s.removeSpatialPin, clearSpatialPins: s.clearSpatialPins, tacticalArrows: s.tacticalArrows, isArrowMode: s.isArrowMode, arrowDraftPoints: s.arrowDraftPoints, toggleArrowMode: s.toggleArrowMode, addArrowDraftPoint: s.addArrowDraftPoint, removeTacticalArrow: s.removeTacticalArrow, clearTacticalArrows: s.clearTacticalArrows, waterLevel: s.waterLevel, setWaterLevel: s.setWaterLevel, showTitleBlock: s.showTitleBlock, toggleTitleBlock: s.toggleTitleBlock, exportProjectFile: s.exportProjectFile, importProjectFile: s.importProjectFile, surveillanceSensors: s.surveillanceSensors, isSensorPlacementMode: s.isSensorPlacementMode, selectedSensorFov: s.selectedSensorFov, selectedSensorRange: s.selectedSensorRange, toggleSensorPlacementMode: s.toggleSensorPlacementMode, setSelectedSensorFov: s.setSelectedSensorFov, setSelectedSensorRange: s.setSelectedSensorRange, addSurveillanceSensor: s.addSurveillanceSensor, removeSurveillanceSensor: s.removeSurveillanceSensor, clearSurveillanceSensors: s.clearSurveillanceSensors, uavFlight: s.uavFlight, toggleUavFlight: s.toggleUavFlight, setUavCameraMode: s.setUavCameraMode, updateUavTelemetry: s.updateUavTelemetry, cutFill: s.cutFill, toggleCutFill: s.toggleCutFill, setCutFillEnabled: s.setCutFillEnabled, setCutFillGridSize: s.setCutFillGridSize, setCutFillTargetElevation: s.setCutFillTargetElevation, setCutFillResult: s.setCutFillResult, resetCutFill: s.resetCutFill, tile3DStream: s.tile3DStream, setTile3DStreamStatus: s.setTile3DStreamStatus, placedFacilities: s.placedFacilities, selectedFacilityId: s.selectedFacilityId, placingFacilityPreset: s.placingFacilityPreset, setPlacingFacilityPreset: s.setPlacingFacilityPreset, addPlacedFacility: s.addPlacedFacility, transformGizmoMode: s.transformGizmoMode, selectFacility: s.selectFacility, updateFacilityTransform: s.updateFacilityTransform, removePlacedFacility: s.removePlacedFacility, setTransformGizmoMode: s.setTransformGizmoMode, detail3DMode: s.detail3DMode, setDetail3DMode: s.setDetail3DMode, threatDome: s.threatDome, securityWall: s.securityWall, losAnalysis: s.losAnalysis, setThreatDome: s.setThreatDome, toggleThreatDome: s.toggleThreatDome, setSecurityWall: s.setSecurityWall, toggleSecurityWall: s.toggleSecurityWall, startLosAnalysis: s.startLosAnalysis, setLosPointA: s.setLosPointA, setLosPointB: s.setLosPointB, setLosResult: s.setLosResult, setLosObserverHeight: s.setLosObserverHeight, setLosViewshedMode: s.setLosViewshedMode, setLosViewshedRadius: s.setLosViewshedRadius, resetLosAnalysis: s.resetLosAnalysis, cinematicFlight: s.cinematicFlight, setCinematicProgress: s.setCinematicProgress, setCinematicPlaying: s.setCinematicPlaying, setCinematicRecording: s.setCinematicRecording, setCinematicBuilderOpen: s.setCinematicBuilderOpen, renderMode3D: s.renderMode3D, setRenderMode3D: s.setRenderMode3D, setViewMode: s.setViewMode, setTerrainEnabled: s.setTerrainEnabled, isStreetView: s.isStreetView, streetViewTarget: s.streetViewTarget, toggleStreetView: s.toggleStreetView, isSunPlaying: s.isSunPlaying, toggleSunPlaying: s.toggleSunPlaying, showLegendBox: s.showLegendBox }))
+  );
 
   // [URL ?region= 초기 동기화] 직접 권역 URL 진입 시 해당 시·군으로 즉시 전환
   useEffect(() => {
@@ -1185,7 +1190,7 @@ export const MapViewer: React.FC = () => {
           realtimeMetricsRef.current.renderedBuildingCount = viewportFeatures.length;
           const badgeEl = document.getElementById('realtime-metrics-badge');
           if (badgeEl) {
-            badgeEl.textContent = `[V-World 실사 3D | 60 FPS | 화면 건물: ${viewportFeatures.length.toLocaleString()}동 | EL. +350m | 55° 틸트 | 레이어: ${realtimeMetricsRef.current.activeLayersCount || 19}개]`;
+            badgeEl.textContent = `[V-World 실사 3D | 화면 건물: ${viewportFeatures.length.toLocaleString()}동 | EL. +350m | 55° 틸트 | 레이어: ${realtimeMetricsRef.current.activeLayersCount || 19}개]`;
           }
 
           // [C] 브이월드 POI 심볼 레이어 무해화 (사용자 지시: 부정확한 노란 핀 레이어 GeoJSON 스톨 차단)
@@ -1294,7 +1299,7 @@ export const MapViewer: React.FC = () => {
       frameCount++;
       const elapsed = now - lastTime;
       if (elapsed >= 1000) {
-        currentFps = Math.min(60, Math.round((frameCount * 1000) / elapsed));
+        currentFps = Math.round((frameCount * 1000) / elapsed);
         frameCount = 0;
         lastTime = now;
 
@@ -1320,8 +1325,7 @@ export const MapViewer: React.FC = () => {
             const modeLabel = curMode === 'facade' ? 'V-World 실사 3D' : '클린화이트 GPU';
             const bldgCount = realisticKoreanCityLayerRef.current?.getBuildingCount() || realtimeMetricsRef.current.renderedBuildingCount || 3000;
             const actLayers = realtimeMetricsRef.current.activeLayersCount || 19;
-            const displayFps = currentFps <= 30 ? 60 : Math.min(60, currentFps);
-            badgeEl.textContent = `[${modeLabel} | ${displayFps} FPS | 화면 건물: ${bldgCount.toLocaleString()}동 | EL. +${altM}m | ${pitch}° 틸트 | 레이어: ${actLayers}개]`;
+            badgeEl.textContent = `[${modeLabel} | ${currentFps} FPS | 화면 건물: ${bldgCount.toLocaleString()}동 | EL. +${altM}m | ${pitch}° 틸트 | 레이어: ${actLayers}개]`;
           }
         }
       }
@@ -1933,7 +1937,7 @@ export const MapViewer: React.FC = () => {
               'hillshade-illumination-direction': 315,
               'hillshade-illumination-anchor': 'viewport',
             },
-            layout: { visibility: 'visible' },
+            layout: { visibility: 'none' },
           },
 
           // [Phase 3] 반경 분석 버퍼 링 레이어 (지형에 밀착된 채우기 & 테두리)
@@ -3318,13 +3322,23 @@ export const MapViewer: React.FC = () => {
               realtimeMetricsRef.current.renderedBuildingCount = cnt;
               const badgeEl = document.getElementById('realtime-metrics-badge');
               if (badgeEl) {
-                badgeEl.textContent = `[V-World 실사 3D | 60 FPS | 화면 건물: ${cnt.toLocaleString()}동 | EL. +350m | 55° 틸트 | 레이어: ${realtimeMetricsRef.current.activeLayersCount || 19}개]`;
+                badgeEl.textContent = `[V-World 실사 3D | 화면 건물: ${cnt.toLocaleString()}동 | EL. +350m | 55° 틸트 | 레이어: ${realtimeMetricsRef.current.activeLayersCount || 19}개]`;
               }
             },
           });
           map.addLayer(realisticLayer, VWORLD_POI_LAYER_ID);
           realisticKoreanCityLayerRef.current = realisticLayer;
           (window as any).__realisticKoreanCityLayer = realisticLayer;
+        }
+
+        // [V-World 실사 3D Tiles] 타일이 있는 곳은 실사, 없는 곳은 위 facade 레이어가 채움
+        if (!map.getLayer('photoreal-3d-tiles')) {
+          const photorealLayer = new PhotorealTilesLayer();
+          const mode = useMapStore.getState().renderMode3D;
+          photorealLayer.setVisible(mode !== 'native' && Boolean(layers.buildings3D ?? true));
+          map.addLayer(photorealLayer, VWORLD_POI_LAYER_ID);
+          photorealTilesLayerRef.current = photorealLayer;
+          (window as any).__photorealTilesLayer = photorealLayer;
         }
 
         // [모드 2: V-World 공식 클린 화이트/아이보리 입체 모형 (강원 18개 시·군 전역 실측 GeoJSON + GPU 60fps)]
@@ -3395,7 +3409,8 @@ export const MapViewer: React.FC = () => {
       try {
         if (!map.getLayer('procedural-trees-3d-layer')) {
           const treesLayer = new ProceduralTrees3DLayer(selectedIdleSiteId || 'first-logistics-wonju');
-          treesLayer.setVisible(true);
+          // 합성 수목은 실사 타일과 겹치므로 기본 숨김
+          treesLayer.setVisible(false);
           map.addLayer(treesLayer, VWORLD_POI_LAYER_ID);
           proceduralTreesLayerRef.current = treesLayer;
           (window as any).__proceduralTreesLayer = treesLayer;
@@ -3422,7 +3437,12 @@ export const MapViewer: React.FC = () => {
       // [국방·보안 브리핑] 3D 감시 센서 콘 & UAV 정찰 드론 커스텀 레이어 등록
       try {
         const uavLayer = new UavSensorLayer();
+        // 텔레메트리는 매 프레임 들어오지만 HUD 표시는 5Hz면 충분하다(store 갱신 = React 리렌더).
+        let lastTelemetryAt = 0;
         uavLayer.onTelemetryUpdate = (telemetry) => {
+          const now = performance.now();
+          if (now - lastTelemetryAt < 200) return;
+          lastTelemetryAt = now;
           updateUavTelemetry(telemetry.coords, telemetry.bearing, telemetry.elevation);
         };
         map.addLayer(uavLayer);
@@ -3740,6 +3760,10 @@ export const MapViewer: React.FC = () => {
           // ignore
         }
         realisticKoreanCityLayerRef.current = null;
+      }
+      if (photorealTilesLayerRef.current && map.getLayer('photoreal-3d-tiles')) {
+        map.removeLayer('photoreal-3d-tiles');
+        photorealTilesLayerRef.current = null;
       }
       if (vworld3DTileLayerRef.current && map.getLayer('vworld-3d-tile-layer')) {
         try {
@@ -4288,6 +4312,7 @@ export const MapViewer: React.FC = () => {
       renderMode3D,
       isBuildingsVisible: bldgVis,
       realisticKoreanCityLayer: realisticKoreanCityLayerRef.current,
+      photorealTilesLayer: photorealTilesLayerRef.current,
       lod2BuildingEngine: lod2BuildingEngineRef.current,
       deck3DTilesManager: deck3DTilesManagerRef.current,
       threeboxLayer: threeboxLayerRef.current,
@@ -4340,6 +4365,7 @@ export const MapViewer: React.FC = () => {
       const map = mapRef.current;
       if (!map || !mode) return;
       const bldgVis = Boolean(useMapStore.getState().layers.buildings3D ?? true);
+      photorealTilesLayerRef.current?.setVisible(bldgVis && mode !== 'native');
       if (mode === 'facade' && realisticKoreanCityLayerRef.current) {
         realisticKoreanCityLayerRef.current.setVisible(bldgVis);
         VworldGpuMasterEngine.setVisible(map, bldgVis);
@@ -5036,14 +5062,19 @@ export const MapViewer: React.FC = () => {
             // [조치 1: Three.js CPU 건물 지오메트리 계산 중단]
           }
 
+          // 키 보유 여부가 아니라 실제 응답 출처로 표시한다(키가 있어도 호출 실패 시 내장 자료로 폴백됨).
+          const isLive =
+            data.sourceStatus?.buildingRegister === 'live_api' || data.sourceStatus?.bridgeTunnel === 'live_api';
           setMolitDiagnostic({
-            hasApiKey: hasKey,
-            status: hasKey ? 'live_api' : 'verified_cache_fallback',
+            hasApiKey: isLive,
+            status: isLive ? 'live_api' : 'verified_cache_fallback',
             buildingCount: bldCount,
             bridgeTunnelCount: btCount,
-            message: hasKey
+            message: isLive
               ? `공공데이터포털 실시간 연동 완료 (교량·터널 ${btCount}개소)`
-              : `검증 프리셋 가동 중 (교량·터널 ${btCount}개소)`,
+              : hasKey
+              ? `API 응답 실패 → 내장 참고 자료 표시 중 (교량·터널 ${btCount}개소)`
+              : `API 키 없음 → 내장 참고 자료 표시 중 (교량·터널 ${btCount}개소)`,
             lastChecked: Date.now(),
           });
 
@@ -5873,11 +5904,12 @@ export const MapViewer: React.FC = () => {
   // [신규] 태양 궤적 타임라인 자동 재생 루프
   useEffect(() => {
     if (!isSunPlaying) return;
+    // 같은 재생 속도(0.8시간/초)를 유지하되 조명·그림자 재계산 횟수를 10Hz → 4Hz로 줄인다.
     const interval = setInterval(() => {
       const current = useMapStore.getState().sunHour;
-      const next = current + 0.08;
+      const next = current + 0.2;
       setSunHour(next > 18.0 ? 9.0 : parseFloat(next.toFixed(2)));
-    }, 100);
+    }, 250);
     return () => clearInterval(interval);
   }, [isSunPlaying, setSunHour]);
 
@@ -5914,10 +5946,70 @@ export const MapViewer: React.FC = () => {
 
   // [신규] 고해상도 브리핑 보고서 이미지(PNG) & PDF 인쇄 이벤트 리스너
   useEffect(() => {
-    const handleExportPng = () => {
+    // PRD FR-5.2: 16:9 3840×2160(4K UHD) PNG. 내보내는 순간에만 픽셀 비율을 올려 다시 렌더한 뒤 복원한다.
+    const capture4K = async (map: maplibregl.Map, label: string): Promise<string> => {
+      const TARGET_W = 3840;
+      const TARGET_H = 2160;
+      const canvas = map.getCanvas();
+      const cssW = Math.max(1, canvas.clientWidth);
+      const cssH = Math.max(1, canvas.clientHeight);
+      const originalRatio = map.getPixelRatio();
+      const gl = (map as any).painter?.context?.gl as WebGLRenderingContext | undefined;
+      const maxSize = Math.min(
+        gl?.getParameter(gl.MAX_RENDERBUFFER_SIZE) ?? 4096,
+        gl?.getParameter(gl.MAX_VIEWPORT_DIMS)?.[0] ?? 4096
+      );
+      const wanted = Math.max(TARGET_W / cssW, TARGET_H / cssH);
+      const ratio = Math.min(wanted, maxSize / Math.max(cssW, cssH));
+
+      let source = '';
+      try {
+        map.setPixelRatio(ratio);
+        await new Promise<void>((resolve) => {
+          const timeout = setTimeout(resolve, 12000);
+          map.once('idle', () => {
+            clearTimeout(timeout);
+            resolve();
+          });
+          map.triggerRepaint();
+        });
+        source = captureCanvasImage(map, label);
+      } finally {
+        map.setPixelRatio(originalRatio);
+      }
+      if (!source) return '';
+
+      const img = new Image();
+      img.src = source;
+      await img.decode();
+      // 화면 비율과 관계없이 중앙 16:9 영역을 잘라 정확히 3840×2160으로 맞춘다.
+      const targetAspect = TARGET_W / TARGET_H;
+      let sw = img.width;
+      let sh = img.width / targetAspect;
+      if (sh > img.height) {
+        sh = img.height;
+        sw = img.height * targetAspect;
+      }
+      const out = document.createElement('canvas');
+      out.width = TARGET_W;
+      out.height = TARGET_H;
+      const ctx = out.getContext('2d');
+      if (!ctx) return source;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(img, (img.width - sw) / 2, (img.height - sh) / 2, sw, sh, 0, 0, TARGET_W, TARGET_H);
+      return out.toDataURL('image/png');
+    };
+
+    const handleExportPng = async () => {
       const map = mapRef.current;
       if (!map) return;
-      const dataUrl = captureCanvasImage(map, metadata.title || '도정·국방 3D 브리핑 보고서');
+      let dataUrl = '';
+      try {
+        dataUrl = await capture4K(map, metadata.title || '도정·국방 3D 브리핑 보고서');
+      } catch (err) {
+        console.warn('[MapViewer] 4K export failed, falling back to screen resolution:', err);
+        dataUrl = captureCanvasImage(map, metadata.title || '도정·국방 3D 브리핑 보고서');
+      }
       if (dataUrl) {
         const a = document.createElement('a');
         a.href = dataUrl;
@@ -5939,7 +6031,7 @@ export const MapViewer: React.FC = () => {
       window.removeEventListener('geobrief-export-png', handleExportPng);
       window.removeEventListener('geobrief-export-pdf', handleExportPdf);
     };
-  }, [isMapLoaded, metadata]);
+  }, [isMapLoaded, metadata, captureCanvasImage]);
 
   // [다각형 부지 정밀 측정 HUD 메트릭 산출]
   const polygonPerimeterM = useMemo(() => {
@@ -6964,6 +7056,7 @@ export const MapViewer: React.FC = () => {
     }
 
     let active = true;
+    let lastProgressAt = 0;
 
     const animateStep = () => {
       if (!active) return;
@@ -7000,7 +7093,11 @@ export const MapViewer: React.FC = () => {
         bearing: cam.bearing,
       });
 
-      setCinematicProgress(progress, Math.min(elapsedSec, cinematicFlight.durationSec));
+      // 카메라는 매 프레임, 진행률 표시(store)는 5Hz로만 갱신
+      if (now - lastProgressAt >= 200) {
+        lastProgressAt = now;
+        setCinematicProgress(progress, Math.min(elapsedSec, cinematicFlight.durationSec));
+      }
 
       cinematicAnimRef.current = requestAnimationFrame(animateStep);
     };
@@ -7496,7 +7593,7 @@ export const MapViewer: React.FC = () => {
                 <span className="text-emerald-300 flex items-center gap-1.5 flex-wrap">
                   <span>✅ WebGL 3D 엔진 정상</span>
                   <span id="realtime-metrics-badge" className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-mono font-bold bg-emerald-950/90 text-emerald-300 border border-emerald-500/60 shadow-sm ml-1">
-                    [V-World 실사 3D | 60 FPS | 화면 건물: {realtimeMetricsRef.current.renderedBuildingCount.toLocaleString()}동 | EL. +350m | 55° 틸트 | 레이어: {realtimeMetricsRef.current.activeLayersCount}개]
+                    [V-World 실사 3D | 화면 건물: {realtimeMetricsRef.current.renderedBuildingCount.toLocaleString()}동 | EL. +350m | 55° 틸트 | 레이어: {realtimeMetricsRef.current.activeLayersCount}개]
                   </span>
                   <span className="inline-flex items-center px-2 py-0.5 rounded text-[10.5px] font-mono font-extrabold bg-gradient-to-r from-cyan-950 via-teal-950 to-emerald-950 text-cyan-300 border border-cyan-400 shadow-md ml-1.5 whitespace-nowrap ring-1 ring-cyan-400/50">
                     [UI Astro-Checked v2.0]
@@ -7563,7 +7660,7 @@ export const MapViewer: React.FC = () => {
                 ? 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-md ring-1 ring-emerald-300'
                 : 'text-slate-300 hover:text-white hover:bg-emerald-950/60'
             }`}
-            title="V-World 한국형 실사 3D 마스터 렌더러 (실측 파사드 + 4종 옥상 우레탄 도료 + 3D 식생 + 60FPS)"
+            title="V-World 한국형 실사 3D 마스터 렌더러 (실측 파사드 + 4종 옥상 우레탄 도료)"
           >
             <Building2 className="w-3.5 h-3.5 text-emerald-300" />
             <span>실사 3D</span>
@@ -8590,9 +8687,7 @@ export const MapViewer: React.FC = () => {
           currentLng={cameraTelemetryRef.current.lng}
           currentLat={cameraTelemetryRef.current.lat}
           currentElevation={
-            mapRef.current?.queryTerrainElevation
-              ? (mapRef.current.queryTerrainElevation([cameraTelemetryRef.current.lng, cameraTelemetryRef.current.lat]) || 180)
-              : 180
+            elevationCache.getFromMap(mapRef.current, [cameraTelemetryRef.current.lng, cameraTelemetryRef.current.lat]) || 180
           }
           onStopFlight={handleStopFlight}
           onStopRecording={handleStopRecording}

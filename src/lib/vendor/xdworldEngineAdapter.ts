@@ -34,7 +34,7 @@ export function getXDWorldSunDirection(azimuthDeg: number = 210, elevationDeg: n
   // Three.js 좌표계: Y축 위쪽(Up), Z축 남쪽(South), X축 동쪽(East)
   const x = Math.sin(azRad) * Math.cos(elRad);
   const y = Math.sin(elRad);
-  const z = Math.cos(azRad) * Math.cos(elRad);
+  const z = -Math.cos(azRad) * Math.cos(elRad); // +Z가 남쪽이므로 북 방위 성분은 -Z
 
   return [x, y, z];
 }

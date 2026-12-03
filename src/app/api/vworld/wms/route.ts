@@ -52,6 +52,7 @@ export async function GET(req: NextRequest) {
         Accept: 'image/png,image/*;q=0.9,*/*;q=0.8',
       },
       next: { revalidate: 86400 }, // 24-hour cache
+      signal: AbortSignal.timeout(10000),
     });
 
     if (!upstreamRes.ok) {
@@ -69,9 +70,10 @@ export async function GET(req: NextRequest) {
         'X-Content-Type-Options': 'nosniff',
       },
     });
-  } catch (error: any) {
+  } catch (error) {
+    console.warn('[V-World WMS Proxy]', error);
     return NextResponse.json(
-      { error: error?.message || 'Internal proxy error' },
+      { error: 'Internal proxy error' },
       { status: 500 }
     );
   }

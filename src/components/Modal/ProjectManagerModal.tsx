@@ -25,6 +25,7 @@ import {
   CloudProject,
 } from '@/lib/supabase';
 import { useMapStore } from '@/store/useMapStore';
+import { useShallow } from 'zustand/react/shallow';
 
 interface ProjectManagerModalProps {
   isOpen: boolean;
@@ -48,7 +49,9 @@ export const ProjectManagerModal: React.FC<ProjectManagerModalProps> = ({
     showFlightCeiling3D,
     viewport,
     loadSavedProject,
-  } = useMapStore();
+  } = useMapStore(
+    useShallow((s) => ({ metadata: s.metadata, completedPolygon: s.completedPolygon, polygonCenter: s.polygonCenter, polygonArea: s.polygonArea, selectedRegionId: s.selectedRegionId, selectedIdleSiteId: s.selectedIdleSiteId, bookmarks: s.bookmarks, buildingMassPreset: s.buildingMassPreset, showBuildingMass3D: s.showBuildingMass3D, showFlightCeiling3D: s.showFlightCeiling3D, viewport: s.viewport, loadSavedProject: s.loadSavedProject }))
+  );
 
   const [activeTab, setActiveTab] = useState<'list' | 'save' | 'supabase'>('list');
   const [projectTitleInput, setProjectTitleInput] = useState('');
@@ -156,7 +159,11 @@ export const ProjectManagerModal: React.FC<ProjectManagerModalProps> = ({
     if (!window.confirm(`'${title}' 프로젝트를 삭제하시겠습니까?`)) return;
 
     try {
-      await deleteProjectFromCloud(id);
+      const res = await deleteProjectFromCloud(id);
+      if (!res.success) {
+        setStatusMessage({ type: 'error', text: '클라우드 삭제에 실패했습니다. 잠시 후 다시 시도해주세요.' });
+        return;
+      }
       setProjectsList((prev) => prev.filter((p) => p.id !== id));
       setStatusMessage({
         type: 'success',

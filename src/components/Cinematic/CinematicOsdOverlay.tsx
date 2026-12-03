@@ -17,6 +17,7 @@ import {
   MapPin,
 } from 'lucide-react';
 import { useMapStore } from '@/store/useMapStore';
+import { useShallow } from 'zustand/react/shallow';
 
 interface CinematicOsdOverlayProps {
   currentBearing: number;
@@ -64,7 +65,9 @@ export const CinematicOsdOverlay: React.FC<CinematicOsdOverlayProps> = ({
   onStopFlight,
   onStopRecording,
 }) => {
-  const { cinematicFlight, toggleCinematicOsd, metadata } = useMapStore();
+  const { cinematicFlight, toggleCinematicOsd, metadata } = useMapStore(
+    useShallow((s) => ({ cinematicFlight: s.cinematicFlight, toggleCinematicOsd: s.toggleCinematicOsd, metadata: s.metadata }))
+  );
 
   const {
     isPlaying,

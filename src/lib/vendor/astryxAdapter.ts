@@ -112,6 +112,7 @@ export class AstryxAdapter {
       renderMode3D?: any;
       isBuildingsVisible: boolean;
       realisticKoreanCityLayer?: any;
+      photorealTilesLayer?: any;
       lod2BuildingEngine?: any;
       deck3DTilesManager?: any;
       threeboxLayer?: any;

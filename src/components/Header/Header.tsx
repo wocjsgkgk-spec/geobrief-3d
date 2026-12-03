@@ -57,6 +57,7 @@ import {
   getGangwonRegionByIdOrName,
 } from '@/constants/gangwon18Regions';
 import { GangwonUnifiedSearch } from '@/components/Search/GangwonUnifiedSearch';
+import { useShallow } from 'zustand/react/shallow';
 
 type DropdownCategory = 'site' | 'view' | 'analysis' | 'tactical' | 'export' | null;
 
@@ -129,7 +130,9 @@ export const Header: React.FC = () => {
     detail3DMode,
     toggleDetail3DMode,
     renderMode3D,
-  } = useMapStore();
+  } = useMapStore(
+    useShallow((s) => ({ metadata: s.metadata, selectedIdleSiteId: s.selectedIdleSiteId, selectIdleSite: s.selectIdleSite, selectedRegionId: s.selectedRegionId, selectRegion: s.selectRegion, flyToLocation: s.flyToLocation, isOrbiting: s.isOrbiting, toggleOrbiting: s.toggleOrbiting, resetProject: s.resetProject, viewMode: s.viewMode, toggleViewMode: s.toggleViewMode, triggerSlidePackExport: s.triggerSlidePackExport, slidePackProgress: s.slidePackProgress, isPresentationMode: s.isPresentationMode, togglePresentationMode: s.togglePresentationMode, toggleMobilePanel: s.toggleMobilePanel, isViewshedMode: s.isViewshedMode, toggleViewshedMode: s.toggleViewshedMode, isMeasureMode: s.isMeasureMode, toggleMeasureMode: s.toggleMeasureMode, isPinMode: s.isPinMode, togglePinMode: s.togglePinMode, spatialPins: s.spatialPins, isArrowMode: s.isArrowMode, toggleArrowMode: s.toggleArrowMode, tacticalArrows: s.tacticalArrows, showTitleBlock: s.showTitleBlock, toggleTitleBlock: s.toggleTitleBlock, exportProjectFile: s.exportProjectFile, importProjectFile: s.importProjectFile, surveillanceSensors: s.surveillanceSensors, isSensorPlacementMode: s.isSensorPlacementMode, toggleSensorPlacementMode: s.toggleSensorPlacementMode, uavFlight: s.uavFlight, toggleUavFlight: s.toggleUavFlight, cutFill: s.cutFill, toggleCutFill: s.toggleCutFill, cinematicFlight: s.cinematicFlight, setCinematicBuilderOpen: s.setCinematicBuilderOpen, setShowTerrainProfile: s.setShowTerrainProfile, losAnalysis: s.losAnalysis, startLosAnalysis: s.startLosAnalysis, resetLosAnalysis: s.resetLosAnalysis, buildingTheme: s.buildingTheme, setBuildingTheme: s.setBuildingTheme, isStreetView: s.isStreetView, toggleStreetView: s.toggleStreetView, isSunPlaying: s.isSunPlaying, toggleSunPlaying: s.toggleSunPlaying, sunHour: s.sunHour, showSlopeAnalysis: s.showSlopeAnalysis, toggleSlopeAnalysis: s.toggleSlopeAnalysis, waterLevel: s.waterLevel, toggleWaterLevel: s.toggleWaterLevel, bufferRings: s.bufferRings, toggleBufferRing: s.toggleBufferRing, borderSecurityVisible: s.borderSecurityVisible, setBorderSecurityVisible: s.setBorderSecurityVisible, layers: s.layers, toggleLayer: s.toggleLayer, addPlacedFacility: s.addPlacedFacility, placedFacilities: s.placedFacilities, baseMap: s.baseMap, setBaseMap: s.setBaseMap, detail3DMode: s.detail3DMode, toggleDetail3DMode: s.toggleDetail3DMode, renderMode3D: s.renderMode3D }))
+  );
 
   const [activeDropdown, setActiveDropdown] = useState<DropdownCategory>(null);
   const [siteTab, setSiteTab] = useState<'regions' | 'hubs'>('regions');

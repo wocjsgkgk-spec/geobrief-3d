@@ -73,7 +73,8 @@ export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
   const bboxParam = searchParams.get('bbox');
   const pnu = searchParams.get('pnu');
-  const regionId = searchParams.get('regionId') || 'wonju';
+  const regionId =
+    (searchParams.get('regionId') || '').toLowerCase().replace(/[^a-z0-9_-]/g, '') || 'wonju';
 
   const allParcels = loadLocalCadastralFeatures(regionId, true);
 

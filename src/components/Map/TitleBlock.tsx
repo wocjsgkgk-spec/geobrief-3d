@@ -4,13 +4,16 @@ import React, { useState } from 'react';
 import { useMapStore } from '@/store/useMapStore';
 import { FileCheck, ArrowUpDown, Layers, ChevronDown, ChevronUp, X } from 'lucide-react';
 import { LegendBoxContent } from './LegendBox';
+import { useShallow } from 'zustand/react/shallow';
 
 interface TitleBlockProps {
   siteName?: string;
 }
 
 export const TitleBlock: React.FC<TitleBlockProps> = ({ siteName }) => {
-  const { metadata, showTitleBlock, toggleTitleBlock, showLegendBox, toggleLegendBox } = useMapStore();
+  const { metadata, showTitleBlock, toggleTitleBlock, showLegendBox, toggleLegendBox } = useMapStore(
+    useShallow((s) => ({ metadata: s.metadata, showTitleBlock: s.showTitleBlock, toggleTitleBlock: s.toggleTitleBlock, showLegendBox: s.showLegendBox, toggleLegendBox: s.toggleLegendBox }))
+  );
   const [position, setPosition] = useState<'bottom-right' | 'top-right'>('bottom-right');
   const [activeTab, setActiveTab] = useState<'title' | 'legend'>('title');
   const [collapsed, setCollapsed] = useState<boolean>(false);

@@ -362,7 +362,7 @@ export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
   const bboxStr = searchParams.get('bbox') || '';
   const layersParam = searchParams.get('layers') || 'buildings,parcels,zoning,infrastructure';
-  const regionId = searchParams.get('regionId') || '';
+  const regionId = (searchParams.get('regionId') || '').toLowerCase().replace(/[^a-z0-9_-]/g, '');
 
   // BBOX 파싱 [minLng, minLat, maxLng, maxLat]
   let bbox: [number, number, number, number] = [127.93, 37.34, 127.94, 37.35]; // 기본 원주
@@ -403,7 +403,7 @@ export async function GET(req: NextRequest) {
   const vworldApiKey =
     process.env.NEXT_PUBLIC_VWORLD_API_KEY ||
     process.env.VWORLD_API_KEY ||
-    '98979EFF-96BA-3F53-865D-50AC0BC0CBF2';
+    '';
 
   const requestedLayers = layersParam.split(',').map((s) => s.trim().toLowerCase());
 

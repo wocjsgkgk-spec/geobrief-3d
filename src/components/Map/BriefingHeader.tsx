@@ -3,6 +3,7 @@
 import React from 'react';
 import { useMapStore } from '@/store/useMapStore';
 import { Calendar, Building2, Edit3, ShieldAlert, Box } from 'lucide-react';
+import { useShallow } from 'zustand/react/shallow';
 
 export const BriefingHeader: React.FC = () => {
   const {
@@ -12,7 +13,9 @@ export const BriefingHeader: React.FC = () => {
     isBorderDistrict,
     viewMode,
     toggleViewMode,
-  } = useMapStore();
+  } = useMapStore(
+    useShallow((s) => ({ metadata: s.metadata, updateMetadata: s.updateMetadata, borderSecurityVisible: s.borderSecurityVisible, isBorderDistrict: s.isBorderDistrict, viewMode: s.viewMode, toggleViewMode: s.toggleViewMode }))
+  );
 
   return (
     <div className="absolute top-3 left-4 right-4 z-10 pointer-events-none flex justify-between items-start gap-4">

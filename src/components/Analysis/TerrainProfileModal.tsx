@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { useMapStore } from '@/store/useMapStore';
 import { SlopeAnalysisResult, ElevationProfileResult } from '@/utils/terrainAnalysis';
+import { useShallow } from 'zustand/react/shallow';
 
 interface TerrainProfileModalProps {
   slopeResult: SlopeAnalysisResult | null;
@@ -29,7 +30,9 @@ export const TerrainProfileModal: React.FC<TerrainProfileModalProps> = ({
   isOpen,
   onClose,
 }) => {
-  const { showSlopeAnalysis, toggleSlopeAnalysis } = useMapStore();
+  const { showSlopeAnalysis, toggleSlopeAnalysis } = useMapStore(
+    useShallow((s) => ({ showSlopeAnalysis: s.showSlopeAnalysis, toggleSlopeAnalysis: s.toggleSlopeAnalysis }))
+  );
   const [isMinimized, setIsMinimized] = useState(false);
   const [hoveredPoint, setHoveredPoint] = useState<{
     distanceM: number;

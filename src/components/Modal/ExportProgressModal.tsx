@@ -3,9 +3,12 @@
 import React from 'react';
 import { useMapStore } from '@/store/useMapStore';
 import { CheckCircle2, Loader2, Sparkles, Presentation, Camera, FileText } from 'lucide-react';
+import { useShallow } from 'zustand/react/shallow';
 
 export const ExportProgressModal: React.FC = () => {
-  const { slidePackProgress } = useMapStore();
+  const { slidePackProgress } = useMapStore(
+    useShallow((s) => ({ slidePackProgress: s.slidePackProgress }))
+  );
   const { isExporting, step, totalSteps, percent, statusText } = slidePackProgress;
 
   if (!isExporting) return null;

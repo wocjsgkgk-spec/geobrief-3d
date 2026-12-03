@@ -24,6 +24,7 @@ import {
 } from 'lucide-react';
 import { useMapStore } from '@/store/useMapStore';
 import { CinematicWaypoint } from '@/types/map';
+import { useShallow } from 'zustand/react/shallow';
 
 interface CinematicBuilderModalProps {
   isOpen: boolean;
@@ -63,7 +64,9 @@ export const CinematicBuilderModal: React.FC<CinematicBuilderModalProps> = ({
     loadCinematicPreset,
     setCinematicWaypoints,
     polygonCenter,
-  } = useMapStore();
+  } = useMapStore(
+    useShallow((s) => ({ cinematicFlight: s.cinematicFlight, addCinematicWaypoint: s.addCinematicWaypoint, removeCinematicWaypoint: s.removeCinematicWaypoint, updateCinematicWaypoint: s.updateCinematicWaypoint, setCinematicDuration: s.setCinematicDuration, toggleCinematicLoop: s.toggleCinematicLoop, toggleCinematicOsd: s.toggleCinematicOsd, loadCinematicPreset: s.loadCinematicPreset, setCinematicWaypoints: s.setCinematicWaypoints, polygonCenter: s.polygonCenter }))
+  );
 
   const {
     waypoints,

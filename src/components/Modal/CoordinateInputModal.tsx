@@ -4,6 +4,7 @@ import React, { useState, useMemo } from 'react';
 import { X, Check, FileText, AlertCircle, Sparkles, MapPin } from 'lucide-react';
 import * as turf from '@turf/turf';
 import { useMapStore } from '@/store/useMapStore';
+import { useShallow } from 'zustand/react/shallow';
 
 interface CoordinateInputModalProps {
   isOpen: boolean;
@@ -21,7 +22,9 @@ export const CoordinateInputModal: React.FC<CoordinateInputModalProps> = ({
   isOpen,
   onClose,
 }) => {
-  const { setPolygonFromCoords } = useMapStore();
+  const { setPolygonFromCoords } = useMapStore(
+    useShallow((s) => ({ setPolygonFromCoords: s.setPolygonFromCoords }))
+  );
   const [inputText, setInputText] = useState<string>('');
 
   // 샘플 데이터

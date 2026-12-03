@@ -27,6 +27,7 @@ import {
   resolve3DTilesUrlAndOptions,
   resolveFullUrl,
 } from '@/utils/external3DTilesConnector';
+import { useShallow } from 'zustand/react/shallow';
 
 interface Custom3DTilesModalProps {
   isOpen: boolean;
@@ -46,7 +47,9 @@ export const Custom3DTilesModal: React.FC<Custom3DTilesModalProps> = ({
     setTile3DStreamPointSize,
     setRenderMode3D,
     flyToLocation,
-  } = useMapStore();
+  } = useMapStore(
+    useShallow((s) => ({ tile3DStream: s.tile3DStream, setTile3DStreamUrl: s.setTile3DStreamUrl, setTile3DStreamPreset: s.setTile3DStreamPreset, setTile3DStreamSse: s.setTile3DStreamSse, setTile3DStreamOpacity: s.setTile3DStreamOpacity, setTile3DStreamPointSize: s.setTile3DStreamPointSize, setRenderMode3D: s.setRenderMode3D, flyToLocation: s.flyToLocation }))
+  );
 
   const [inputUrl, setInputUrl] = useState<string>(tile3DStream.url || '');
   const [selectedPreset, setSelectedPreset] = useState<Tile3DPresetId>(tile3DStream.presetId);

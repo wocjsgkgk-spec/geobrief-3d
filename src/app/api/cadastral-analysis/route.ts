@@ -303,16 +303,19 @@ export async function GET(req: NextRequest) {
   let buildingInfo: any = null;
   try {
     const origin = req.nextUrl.origin || 'http://localhost:3110';
-    const bldUrl = `${origin}/api/molit-hub?action=status&sigunguCd=${region?.admCode || '51130'}`;
-    const bldRes = await fetch(bldUrl, { cache: 'no-store' });
+    const bldUrl = `${origin}/api/molit-hub?service=building-register&sigunguCd=${region?.admCode || '51130'}`;
+    const bldRes = await fetch(bldUrl, { cache: 'no-store', signal: AbortSignal.timeout(8000) });
     if (bldRes.ok) {
       const bldData = await bldRes.json();
       const bldList = bldData?.buildingRegisters || [];
-      // PNU 또는 지번 매칭
+      // PNU 일치 또는 본번 정확 일치만 인정. 매칭이 없으면 무관한 건물(bldList[0])을 붙이지 않는다.
+      const mainLot = (jibun.match(/(\d+)/)?.[1] || '').replace(/^0+/, '');
       buildingInfo =
-        bldList.find((b: any) => (pnu && b.pnu === pnu) || (b.bun && jibun.includes(b.bun))) ||
-        bldList[0] ||
-        null;
+        bldList.find((b: any) => {
+          if (pnu && b.pnu) return b.pnu === pnu;
+          const bun = String(b.bun ?? '').replace(/^0+/, '');
+          return Boolean(mainLot && bun && bun === mainLot);
+        }) || null;
     }
   } catch {
     // ignore

@@ -4,6 +4,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Search, MapPin, Loader2, X, Navigation } from 'lucide-react';
 import { useMapStore } from '@/store/useMapStore';
 import { SearchResultItem } from '@/types/map';
+import { useShallow } from 'zustand/react/shallow';
 
 export const AddressSearch: React.FC = () => {
   const [query, setQuery] = useState('');
@@ -12,7 +13,9 @@ export const AddressSearch: React.FC = () => {
   const [isOpen, setIsOpen] = useState(false);
   const wrapperRef = useRef<HTMLDivElement>(null);
 
-  const { flyToLocation, updateMetadata } = useMapStore();
+  const { flyToLocation, updateMetadata } = useMapStore(
+    useShallow((s) => ({ flyToLocation: s.flyToLocation, updateMetadata: s.updateMetadata }))
+  );
 
   // 바깥 클릭 시 드롭다운 닫기
   useEffect(() => {

@@ -4,9 +4,12 @@ import React, { useMemo } from 'react';
 import { useMapStore } from '@/store/useMapStore';
 import { formatMGRS } from '@/lib/vendor/mgrs';
 import { Eye, Shield, Radio, Crosshair, Flame, Moon, Monitor } from 'lucide-react';
+import { useShallow } from 'zustand/react/shallow';
 
 export const TacticalScopeOverlay: React.FC = () => {
-  const { reconOpticsMode, viewport, selectedRegionId } = useMapStore();
+  const { reconOpticsMode, viewport, selectedRegionId } = useMapStore(
+    useShallow((s) => ({ reconOpticsMode: s.reconOpticsMode, viewport: s.viewport, selectedRegionId: s.selectedRegionId }))
+  );
 
   const mgrsCoords = useMemo(() => {
     return formatMGRS(viewport.longitude, viewport.latitude, 5);

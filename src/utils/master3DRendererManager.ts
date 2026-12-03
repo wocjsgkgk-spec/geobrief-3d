@@ -62,6 +62,7 @@ export const ALL_FILL_EXTRUSION_LAYER_IDS = [
 ];
 
 export interface Master3DRendererOptions {
+  photorealTilesLayer?: { setVisible: (visible: boolean) => void } | null;
   renderMode3D?: RenderMode3D;
   isBuildingsVisible: boolean;
   realisticKoreanCityLayer?: RealisticKoreanCityLayer | null;
@@ -119,6 +120,7 @@ export function syncMaster3DRenderer(
     renderMode3D = 'facade',
     isBuildingsVisible,
     realisticKoreanCityLayer,
+    photorealTilesLayer,
     lod2BuildingEngine,
     deck3DTilesManager,
     threeboxLayer,
@@ -128,6 +130,9 @@ export function syncMaster3DRenderer(
 
   // 1. [모드별 배타적 3D 렌더러 전환 (모드 1: 실사 파사드 vs 모드 2: 클린 화이트)]
   const bldgVisible = Boolean(isBuildingsVisible);
+
+  // 실사 타일은 화이트 모형(native) 모드를 제외하고 항상 우선. 타일이 없는 곳만 facade가 채움.
+  photorealTilesLayer?.setVisible(bldgVisible && renderMode3D !== 'native');
 
   if (renderMode3D === 'facade') {
     // [모드 1: 브이월드 3D 실사 디지털 트윈] Three.js 실사 엔진 단독 가동 (MapLibre fill-extrusion 완전 오프로 GPU 부하 및 Z-Fighting 원천 소멸)
@@ -155,7 +160,9 @@ export function syncMaster3DRenderer(
 
   // 2. 3D 타일셋 스트리밍(Tile3DLayer) 처리 (추가 보강 오버레이)
   // [절대 불변 규칙]: 고정밀 3D 타일셋 스위치를 켜든 끄든, 모드 A/B/C 무엇이든 기존 3D 실사 건물은 절대 끄면 안 됨!
-  const isTiles3DActive = renderMode3D === 'tiles3d' || Boolean(tile3DStream?.enabled);
+  // V-World 타일은 PhotorealTilesLayer가 담당하므로 deck.gl은 외부(Google/Cesium/커스텀) 스트림에만 사용
+  const isTiles3DActive =
+    Boolean(tile3DStream?.enabled) && !/vworld/i.test(`${(tile3DStream as any)?.presetId ?? ''} ${(tile3DStream as any)?.url ?? ''}`);
   if (isTiles3DActive && deck3DTilesManager) {
     deck3DTilesManager.attachToMap(map);
     if (tile3DStream && deck3DTilesManager.update) {

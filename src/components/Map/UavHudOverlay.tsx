@@ -3,9 +3,12 @@
 import React, { useState, useEffect } from 'react';
 import { useMapStore } from '@/store/useMapStore';
 import { Crosshair, Eye, Video, Compass, Radio, Shield, X, Gauge, Zap } from 'lucide-react';
+import { useShallow } from 'zustand/react/shallow';
 
 export const UavHudOverlay: React.FC = () => {
-  const { uavFlight, setUavCameraMode, toggleUavFlight, setUavFlightSpeed } = useMapStore();
+  const { uavFlight, setUavCameraMode, toggleUavFlight, setUavFlightSpeed } = useMapStore(
+    useShallow((s) => ({ uavFlight: s.uavFlight, setUavCameraMode: s.setUavCameraMode, toggleUavFlight: s.toggleUavFlight, setUavFlightSpeed: s.setUavFlightSpeed }))
+  );
   const [recSeconds, setRecSeconds] = useState(0);
   const [flirMode, setFlirMode] = useState<'normal' | 'flir'>('normal');
 

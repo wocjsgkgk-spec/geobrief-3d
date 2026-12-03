@@ -955,11 +955,11 @@ export async function GET(req: NextRequest) {
     }
 
     if (result.buildingRegisters.length === 0) {
-      // 실측 정밀 검증 데이터셋 폴백: 해당 sigunguCd 우선 매칭, 없으면 전체 반환
+      // 내장 검증 데이터셋 폴백: 해당 시·군과 일치하는 항목만 (다른 시·군 자료를 섞지 않음)
       const s51 = sigunguCd.startsWith('51') ? sigunguCd : '51' + sigunguCd.slice(2);
       const s42 = sigunguCd.startsWith('42') ? sigunguCd : '42' + sigunguCd.slice(2);
       const matched = REAL_GANGWON_BUILDING_REGISTERS.filter((b) => b.sigunguCd === s51 || b.sigunguCd === s42);
-      result.buildingRegisters = matched.length > 0 ? matched : REAL_GANGWON_BUILDING_REGISTERS;
+      result.buildingRegisters = matched;
     }
   }
 
@@ -974,12 +974,12 @@ export async function GET(req: NextRequest) {
     }
 
     if (result.bridgesAndTunnels.length === 0) {
-      // 강원권 실측 교량/터널 검증 데이터셋 폴백: 시군명 우선 매칭
+      // 내장 교량/터널 데이터셋 폴백: 시·군명이 일치하는 항목만
       const matched = GANGWON_BRIDGES_TUNNELS.filter((bt) => {
         if (!sigunguName || sigunguName === '전체' || sigunguName === '강원특별자치도') return true;
         return bt.sigungu.includes(sigunguName) || sigunguName.includes(bt.sigungu);
       });
-      result.bridgesAndTunnels = matched.length > 0 ? matched : GANGWON_BRIDGES_TUNNELS;
+      result.bridgesAndTunnels = matched;
     }
   }
 

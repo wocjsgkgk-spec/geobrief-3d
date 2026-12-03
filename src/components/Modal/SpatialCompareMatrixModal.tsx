@@ -15,6 +15,7 @@ import {
   Award,
   ExternalLink,
 } from 'lucide-react';
+import { useShallow } from 'zustand/react/shallow';
 
 export type CandidateSiteInfo = {
   id: string;
@@ -111,7 +112,9 @@ export const GANGWON_CANDIDATE_SITES: CandidateSiteInfo[] = [
 ];
 
 export const SpatialCompareMatrixModal: React.FC = () => {
-  const { isCompareMatrixOpen, setCompareMatrixOpen, selectRegion } = useMapStore();
+  const { isCompareMatrixOpen, setCompareMatrixOpen, selectRegion } = useMapStore(
+    useShallow((s) => ({ isCompareMatrixOpen: s.isCompareMatrixOpen, setCompareMatrixOpen: s.setCompareMatrixOpen, selectRegion: s.selectRegion }))
+  );
   const [selectedSiteIds, setSelectedSiteIds] = useState<string[]>([
     'first-logistics-wonju',
     'camp-page-chuncheon',

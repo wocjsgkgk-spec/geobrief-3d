@@ -4,6 +4,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Search, MapPin, Loader2, X, Building, Shield, Compass, ChevronRight, Brain, Sparkles } from 'lucide-react';
 import { useMapStore } from '@/store/useMapStore';
 import { UnifiedSearchResult } from '@/app/api/gangwon-search/route';
+import { useShallow } from 'zustand/react/shallow';
 
 interface GangwonUnifiedSearchProps {
   onSelectLocation?: (result: UnifiedSearchResult) => void;
@@ -22,7 +23,9 @@ export const GangwonUnifiedSearch: React.FC<GangwonUnifiedSearchProps> = ({
   const wrapperRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const { flyToLocation, selectRegion, selectIdleSite, updateMetadata, selectedRegionId } = useMapStore();
+  const { flyToLocation, selectRegion, selectIdleSite, updateMetadata, selectedRegionId } = useMapStore(
+    useShallow((s) => ({ flyToLocation: s.flyToLocation, selectRegion: s.selectRegion, selectIdleSite: s.selectIdleSite, updateMetadata: s.updateMetadata, selectedRegionId: s.selectedRegionId }))
+  );
 
   // 바깥 클릭 시 드롭다운 닫기
   useEffect(() => {

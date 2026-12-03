@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { useMapStore } from '@/store/useMapStore';
+import { useShallow } from 'zustand/react/shallow';
 
 export const LegendBoxContent: React.FC = () => {
   const {
@@ -12,7 +13,9 @@ export const LegendBoxContent: React.FC = () => {
     terrainEnabled,
     terrainExaggeration,
     borderSecurityVisible,
-  } = useMapStore();
+  } = useMapStore(
+    useShallow((s) => ({ completedPolygon: s.completedPolygon, bufferRings: s.bufferRings, layers: s.layers, toggleLayer: s.toggleLayer, terrainEnabled: s.terrainEnabled, terrainExaggeration: s.terrainExaggeration, borderSecurityVisible: s.borderSecurityVisible }))
+  );
 
   return (
     <div className="p-3 text-[11px] space-y-2.5 text-slate-300">

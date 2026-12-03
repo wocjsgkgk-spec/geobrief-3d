@@ -391,7 +391,7 @@ export async function GET(req: NextRequest) {
   const vworldApiKey =
     process.env.VWORLD_API_KEY ||
     process.env.NEXT_PUBLIC_VWORLD_API_KEY ||
-    '98979EFF-96BA-3F53-865D-50AC0BC0CBF2';
+    '';
 
   // 4대 용도지역 레이어 병렬 쿼리 (군사시설보호구역 LT_C_UD801 등 비공개 레이어 완전 배제)
   const layerPromises = [

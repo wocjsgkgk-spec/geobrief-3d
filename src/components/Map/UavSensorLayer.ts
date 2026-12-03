@@ -1,6 +1,7 @@
 'use client';
 
 import maplibregl from 'maplibre-gl';
+import { elevationCache } from '@/utils/elevationCache';
 import * as THREE from 'three';
 import * as TWEEN from '@tweenjs/tween.js';
 import { SurveillanceSensor, UavFlightState } from '@/types/map';
@@ -52,6 +53,7 @@ export class UavSensorLayer implements maplibregl.CustomLayerInterface {
   private flightCurve: THREE.CatmullRomCurve3 | null = null;
   private flightPathMercatorPoints: THREE.Vector3[] = [];
   private flightT = 0; // 0 ~ 1 루프 진행률
+  private pendingFpvFrame = 0;
   private lastTimestamp = 0;
   private currentBankAngle = 0;
 
@@ -173,10 +175,11 @@ export class UavSensorLayer implements maplibregl.CustomLayerInterface {
 
         // 텔레메트리 계산
         const lngLat = this.mercatorToLngLat(ptCurrent.x, ptCurrent.y);
+        // queryTerrainElevation을 매 프레임 호출하지 않도록 DEM 샘플 캐시 사용
         let terrainElev = 120;
-        if (this.map && this.map.queryTerrainElevation) {
-          const e = this.map.queryTerrainElevation(lngLat);
-          if (e !== null && e !== undefined) terrainElev = Math.round(e);
+        if (this.map) {
+          const e = elevationCache.getFromMap(this.map, [lngLat[0], lngLat[1]]);
+          if (Number.isFinite(e) && e > 0) terrainElev = Math.round(e);
         }
         const headingDeg = (Math.atan2(tangent.x, -tangent.y) * 180) / Math.PI;
         const normalizedBearing = (headingDeg + 360) % 360;
@@ -193,11 +196,12 @@ export class UavSensorLayer implements maplibregl.CustomLayerInterface {
         }
 
         // 1인칭 FPV 관측 시점 카메라 동기화
-        if (this.uavState.cameraMode === 'fpv') {
-          this.map.jumpTo({
-            center: lngLat,
-            bearing: normalizedBearing,
-            pitch: 65,
+        // render() 안에서 카메라를 바꾸면 move 이벤트가 재진입하므로 다음 프레임으로 미룬다.
+        if (this.uavState.cameraMode === 'fpv' && !this.pendingFpvFrame) {
+          const map = this.map;
+          this.pendingFpvFrame = requestAnimationFrame(() => {
+            this.pendingFpvFrame = 0;
+            map.jumpTo({ center: lngLat, bearing: normalizedBearing, pitch: 65 });
           });
         }
       }

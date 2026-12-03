@@ -50,6 +50,7 @@ import {
   Briefcase,
   Calendar,
 } from 'lucide-react';
+import { useShallow } from 'zustand/react/shallow';
 
 export interface VWorldInspectorProps {
   isOpen: boolean;
@@ -108,7 +109,9 @@ export const VWorldSpatialInspectorDrawer: React.FC<VWorldInspectorProps> = ({
   const [landPriceApiData, setLandPriceApiData] = useState<any | null>(null);
   const [isPriceLoading, setIsPriceLoading] = useState(false);
 
-  const { selectedIdleSiteId, layers, toggleLayer } = useMapStore();
+  const { selectedIdleSiteId, layers, toggleLayer } = useMapStore(
+    useShallow((s) => ({ selectedIdleSiteId: s.selectedIdleSiteId, layers: s.layers, toggleLayer: s.toggleLayer }))
+  );
   const militarySite = selectedIdleSiteId ? getGangwon18MilitarySiteById(selectedIdleSiteId) : null;
 
   // 데이터 추출 및 폴백 (안전한 옵셔널 체이닝)

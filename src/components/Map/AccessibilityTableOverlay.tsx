@@ -16,6 +16,7 @@ import {
   Milestone,
   RotateCcw,
 } from 'lucide-react';
+import { useShallow } from 'zustand/react/shallow';
 
 export const AccessibilityTableOverlay: React.FC = () => {
   const {
@@ -27,7 +28,9 @@ export const AccessibilityTableOverlay: React.FC = () => {
     hoveredInfrastructureRow,
     setHoveredInfrastructureRow,
     updateAccessibilityRow,
-  } = useMapStore();
+  } = useMapStore(
+    useShallow((s) => ({ completedPolygon: s.completedPolygon, polygonArea: s.polygonArea, accessibilityResult: s.accessibilityResult, showAccessibilityTable: s.showAccessibilityTable, toggleAccessibilityTable: s.toggleAccessibilityTable, hoveredInfrastructureRow: s.hoveredInfrastructureRow, setHoveredInfrastructureRow: s.setHoveredInfrastructureRow, updateAccessibilityRow: s.updateAccessibilityRow }))
+  );
 
   const [isDetailExpanded, setIsDetailExpanded] = useState(false);
   const [editingKey, setEditingKey] = useState<string | null>(null);

@@ -92,8 +92,7 @@ import {
   updateSharedPbrUniforms,
 } from '@/lib/vendor/photorealisticPbrShader';
 import { vworldReverseApiClient } from '@/lib/vendor/vworldReverseApiClient';
-import { VWorldB3dmLoader } from '@/lib/vendor/vworldB3dmLoader';
-import { vworld3DTilesManager } from '@/lib/vendor/vworld3DTilesManager';
+import { photorealCoverage } from '@/utils/photorealCoverage';
 import { jiangshanCameraCoalescer } from '@/lib/vendor/jiangshanCameraCoalescer';
 import { applyAtmosphericPerspectiveFog } from '@/lib/vendor/openSource3DEnhancer';
 import {
@@ -272,8 +271,6 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
   private bridgesAndTunnelsData: any[] = [];
   private isBridgeTunnelVisible: boolean = true;
   private roadSignGroup: THREE.Group = new THREE.Group();
-  // V-World 공식 LOD4 실사 3D 타일셋(.b3dm) 루트 씬 그룹
-  private vworld3DTilesGroup: THREE.Group = vworld3DTilesManager.tilesGroup;
   private framePacer = new AdaptiveFramePacer();
 
   // 60fps 무지연 렌더링을 위한 사전 할당 수학 객체 (GC 프리즈 방지)
@@ -310,10 +307,6 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
     this.originMercator.x = oCoord.x;
     this.originMercator.y = oCoord.y;
     this.originMeterScale = oCoord.meterInMercatorCoordinateUnits();
-
-    if (this.map) {
-      vworld3DTilesManager.update(this.map, this.originMercator, this.originMeterScale, this.renderer);
-    }
 
     if (clearState) {
       if (this.activeBuildIdleId) {
@@ -594,28 +587,22 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
       (window as any).__mapInstance = map;
       (window as any).__realisticKoreanCityLayer = this;
       (window as any).__vworldReverseApiClient = vworldReverseApiClient;
-      (window as any).__vworldB3dmLoader = VWorldB3dmLoader;
-      (window as any).__vworld3DTilesManager = vworld3DTilesManager;
     }
 
     try {
       // 0. [V-World 3D 실사 타일셋 Three.js 씬 직접 연동 + 초기 진입 권역 동기화]
       this.scene.fog = new THREE.FogExp2(0xd8e6f5, 0.00018);
-      this.scene.add(this.vworld3DTilesGroup);
       const urlRegion = typeof window !== 'undefined'
         ? new URLSearchParams(window.location.search).get('region')?.trim().toLowerCase()
         : null;
       const initialRegion = urlRegion || useMapStore.getState?.()?.selectedRegionId || 'wonju';
-      vworld3DTilesManager.initTileset(initialRegion);
       SHARED_PBR_UNIFORMS.uGroundReflectColor.value.copy(getRegionalGroundBounceRgb(initialRegion));
 
-      vworld3DTilesManager.setOnTilesUpdated(() => {
-        if (this.hasPurgedForB3dm) return;
+      photorealCoverage.onChange(() => {
         if (this.b3dmPurgeTimer) clearTimeout(this.b3dmPurgeTimer);
         this.b3dmPurgeTimer = setTimeout(() => {
           this.b3dmPurgeTimer = null;
-          if (this.hasPurgedForB3dm || !this.map || this.isMoving || this.isBuildingGeometry) return;
-          this.hasPurgedForB3dm = true;
+          if (!this.map || this.isMoving || this.isBuildingGeometry) return;
           this.persistentBuildingMap.clear();
           this.resetAccumulatedBuffers();
           this.hasInitialBuilt = false;
@@ -765,7 +752,6 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
       // 5. 초기 건물 데이터 즉시 추출 및 빌드 시도
       const center = map.getCenter();
       this.setOrigin([center.lng, center.lat]);
-      vworld3DTilesManager.update(map, this.originMercator, this.originMeterScale, this.renderer);
       this.extractAndBuildFromMap();
     } catch (err) {
       console.warn('[RealisticKoreanCityLayer] onAdd error:', err);
@@ -782,7 +768,6 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
 
   private hasReanchoredForRegion = false;
   private hasReceivedExternalFeatures = false;
-  private hasPurgedForB3dm = false;
   private b3dmPurgeTimer: any = null;
 
   public reanchorTemporaryElevationBuildings(): void {
@@ -843,8 +828,6 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
           if (curElev > 0) {
             this.lastKnownCenterElev = curElev;
           }
-          // [V-World 3D 실사 타일셋 동적 스트리밍]: 뷰포트에 맞춘 LOD4 .b3dm Three.js 씬 즉시 안착
-          vworld3DTilesManager.update(this.map, this.originMercator, this.originMeterScale, this.renderer);
 
           // [버벅거림 제로화]: 중심 표고 변화 시 기존 건물 전체를 파괴하던 버그 원천 제거! 신규 건물만 점진 추가
           this.extractAndBuildFromMap();
@@ -878,7 +861,6 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
     this.moveEndTimer = setTimeout(() => {
       this.moveEndTimer = null;
       if (this.map && !this.map.isMoving() && !this.map.isRotating() && !this.map.isZooming()) {
-        vworld3DTilesManager.update(this.map, this.originMercator, this.originMeterScale, this.renderer);
         this.extractAndBuildFromMap();
       }
     }, 150);
@@ -898,14 +880,6 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
 
   public get builtCount(): number {
     return this.builtBuildingKeys.size;
-  }
-
-  public getVWorldTilesCount(): number {
-    return vworld3DTilesManager.getLoadedTilesCount();
-  }
-
-  public getActiveVWorldTilesCount(): number {
-    return vworld3DTilesManager.getActiveTilesCount();
   }
 
   /**
@@ -1275,7 +1249,6 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
     this.hasInitialBuilt = false;
     this.hasReanchoredForRegion = false;
     this.hasReceivedExternalFeatures = false;
-    this.hasPurgedForB3dm = false;
     if (this.b3dmPurgeTimer) {
       clearTimeout(this.b3dmPurgeTimer);
       this.b3dmPurgeTimer = null;
@@ -1287,7 +1260,6 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
     this.spatialFeatureGrid.clear();
     this.setOrigin(newCenterLngLat, true);
     if (regionId) {
-      vworld3DTilesManager.switchRegion(regionId);
       SHARED_PBR_UNIFORMS.uGroundReflectColor.value.copy(getRegionalGroundBounceRgb(regionId));
     }
     if (this.map) {
@@ -1678,7 +1650,7 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
       // [V-World LOD4 실사 3D 타일 최우선 렌더링]:
       // 현재 씬에 로드된 브이월드 LOD4 실사 3D 타일(.b3dm) 영역 내의 건물은
       // 절차적 직육면체 박스 생성을 100% 억제하여 Z-Fighting 및 중복 겹침을 완전 차단
-      if (vworld3DTilesManager.isBuildingSuppressed(cLng, cLat)) {
+      if (photorealCoverage.isCovered(cLng, cLat)) {
         continue;
       }
 
@@ -2225,7 +2197,8 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
         let sliceCount = 0;
         // [Adaptive Frame Pacer]: 직전 프레임 시간 기반 동적 예산(5.0~10.0ms)으로 60 FPS 버벅거림 제로화
         const TIME_BUDGET_MS = this.framePacer.getSliceBudgetMs(this.hasInitialBuilt);
-        const MIN_SLICE_COUNT = this.hasInitialBuilt ? 25 : 80;
+        // 예산 초과 시에도 강제로 25~80동을 처리하던 것이 프레임 끊김의 원인 → 진행 보장용 최소치만 유지
+        const MIN_SLICE_COUNT = this.hasInitialBuilt ? 2 : 8;
 
         while (featureIdx < features.length && (sliceCount < MIN_SLICE_COUNT || (performance.now() - sliceStartTime) < TIME_BUDGET_MS)) {
           sliceCount++;
@@ -2525,14 +2498,11 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
     if (this.isContextLost || !this.isVisible || !this.renderer) {
       return;
     }
-    if (!this.masterMesh && this.vworld3DTilesGroup.children.length === 0) {
+    if (!this.masterMesh) {
       return;
     }
 
     try {
-      // [V-World LOD4 실사 3D 타일셋 가시성 연동]
-      this.vworld3DTilesGroup.visible = this.isVisible;
-
       // [2단계: 옥상 메쉬 상시 렌더링 (원거리/중거리에서도 지붕 뚫림 0% 보장)]
       if (this.rooftopMesh) {
         this.rooftopMesh.visible = this.isVisible;
@@ -2618,7 +2588,7 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
       clearTimeout(this.b3dmPurgeTimer);
       this.b3dmPurgeTimer = null;
     }
-    vworld3DTilesManager.setOnTilesUpdated(null);
+    photorealCoverage.onChange(null);
     if (this.groundShadowMesh && this.scene) {
       this.scene.remove(this.groundShadowMesh);
       this.groundShadowMesh = null;

@@ -2,6 +2,21 @@ import { NextRequest, NextResponse } from 'next/server';
 import { resolveFullUrl } from '@/utils/urlHelper';
 import { assertSafeUpstreamUrl } from '@/utils/securityValidator';
 
+/** 내부 3D Tiles 프록시 경로 또는 허용 도메인의 https URL만 진단 대상으로 인정 (SSRF 방어) */
+function resolveSafeTarget(input: string, requestUrl: string): string {
+  if (input.startsWith('/')) {
+    const origin = new URL(requestUrl).origin;
+    const target = new URL(input, origin);
+    if (target.origin !== origin || !target.pathname.startsWith('/api/vworld/3dtiles')) {
+      throw new Error('허용되지 않은 내부 경로입니다.');
+    }
+    return target.toString();
+  }
+  const safe = assertSafeUpstreamUrl(resolveFullUrl(input));
+  if (!safe.startsWith('https://')) throw new Error('https URL만 허용됩니다.');
+  return safe;
+}
+
 interface VerificationResult {
   success: boolean;
   provider: 'google' | 'cesium' | 'vworld' | 'custom';
@@ -174,11 +189,13 @@ export async function GET(request: NextRequest) {
   // 3. 국토교통부 브이월드 (V-World) 3D 타일셋 진단
   if (provider === 'all' || provider === 'vworld') {
     const startTime = performance.now();
-    const vworldUrl = resolveFullUrl(customUrl || '/api/vworld/3dtiles/tileset.json', request.url);
+    let vworldUrl = '';
     try {
+      vworldUrl = resolveSafeTarget(customUrl || '/api/vworld/3dtiles/tileset.json', request.url);
       const res = await fetch(vworldUrl, {
         method: 'GET',
         headers: { Accept: 'application/json, */*' },
+        redirect: 'manual',
         cache: 'no-cache',
         signal: AbortSignal.timeout(6000),
       });
@@ -208,8 +225,9 @@ export async function GET(request: NextRequest) {
   // 4. 사용자 지정 URL 진단
   if ((provider === 'custom' || provider === 'all') && customUrl) {
     const startTime = performance.now();
-    const resolvedUrl = resolveFullUrl(customUrl, request.url);
+    let resolvedUrl = '';
     try {
+      resolvedUrl = resolveSafeTarget(customUrl, request.url);
       const headers: Record<string, string> = { Accept: 'application/json, */*' };
       if (customToken) {
         headers['Authorization'] = `Bearer ${customToken}`;
@@ -217,6 +235,7 @@ export async function GET(request: NextRequest) {
       const res = await fetch(resolvedUrl, {
         method: 'GET',
         headers,
+        redirect: 'manual',
         cache: 'no-cache',
         signal: AbortSignal.timeout(6000),
       });

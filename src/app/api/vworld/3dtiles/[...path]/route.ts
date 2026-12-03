@@ -22,6 +22,10 @@ export async function GET(
     return getTileset(request);
   }
 
+  if (path.some((seg) => seg === '..' || seg === '.')) {
+    return new NextResponse('Invalid tile path', { status: 400 });
+  }
+
   // 2. 경로 정규화 및 지역 기반 상류 원천 URL 동적 매핑
   const cleanSegments = path.map((seg) => seg.replace(/[^a-zA-Z0-9._$-]/g, ''));
   const joinedPath = cleanSegments.join('/');
@@ -31,6 +35,7 @@ export async function GET(
     'wonju-bridge': 'Gangwon-do/Wonju-si-bridge',
     chuncheon: 'Gangwon-do/Chuncheon-si',
     gangneung: 'Gangwon-do/Gangneung-si',
+    'gangneung-bridge': 'Gangwon-do/Gangneung-si-bridge',
     donghae: 'Gangwon-do/Donghae-si',
     taebaek: 'Gangwon-do/Taebaek-si',
     sokcho: 'Gangwon-do/Sokcho-si',
@@ -69,10 +74,11 @@ export async function GET(
         Accept: 'application/octet-stream, model/gltf-binary, application/json, */*',
       },
       next: { revalidate: 86400 }, // 24시간 캐시
+      signal: AbortSignal.timeout(20000),
     });
 
     if (!response.ok) {
-      return new NextResponse(`Tile not found on upstream: ${remoteTileUrl}`, { status: response.status });
+      return new NextResponse('Tile not found on upstream', { status: response.status });
     }
 
     const data = await response.arrayBuffer();

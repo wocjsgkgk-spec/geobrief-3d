@@ -20,7 +20,7 @@ GeoBrief 3D는 강원특별자치도 및 전국 주요 거점의 공간 의사�
 
 ## 2. Supabase 1인 전용 데이터베이스 셋업 (1분 완료)
 
-1인 단독 실무 사용 환경에 맞춰 회원가입/로그인 없이 익명(anon) 키로 즉시 사용할 수 있도록 구성되었습니다.
+군 부지 정보가 공개 anon 키만으로 노출되지 않도록 RLS는 로그인 사용자만 허용합니다. 현재 앱에는 로그인 기능이 없어 클라우드 저장은 거부되고 브라우저 로컬 저장으로 동작합니다.
 
 ### 테이블 생성 SQL (Supabase SQL Editor에서 실행)
 ```sql
@@ -35,11 +35,11 @@ create table if not exists public.projects (
   updated_at timestamp with time zone default timezone('utc'::text, now())
 );
 
--- 2. Row Level Security(RLS) 활성화 및 익명(anon) 전체 접근 허용 정책
+-- 2. Row Level Security(RLS) 활성화: 로그인 사용자만 허용
 alter table public.projects enable row level security;
-create policy "Allow all operations for anon" on public.projects
+create policy "Allow authenticated" on public.projects
   for all
-  to anon
+  to authenticated
   using (true)
   with check (true);
 ```

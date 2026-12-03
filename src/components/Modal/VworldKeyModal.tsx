@@ -21,6 +21,7 @@ import {
   getMaskedVworldKey,
 } from '@/services/vworldService';
 import { useMapStore } from '@/store/useMapStore';
+import { useShallow } from 'zustand/react/shallow';
 
 interface VworldKeyModalProps {
   isOpen: boolean;
@@ -33,7 +34,9 @@ export const VworldKeyModal: React.FC<VworldKeyModalProps> = ({
   onClose,
   onKeySaved,
 }) => {
-  const { setVworldDiagnostic } = useMapStore();
+  const { setVworldDiagnostic } = useMapStore(
+    useShallow((s) => ({ setVworldDiagnostic: s.setVworldDiagnostic }))
+  );
   const [apiKeyInput, setApiKeyInput] = useState('');
   const [showKey, setShowKey] = useState(false);
   const [hasStoredKey, setHasStoredKey] = useState(false);
