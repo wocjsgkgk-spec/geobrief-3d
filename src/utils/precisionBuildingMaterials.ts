@@ -11,10 +11,11 @@
  */
 
 import * as THREE from 'three';
+import { INDUSTRIAL_SLOT, industrialTint, isIndustrialBuilding } from '@/components/Map/industrialFacade';
 import { matchVWorldPaletteOklab } from '@/lib/vendor/vworldOpenSourceSuite';
 
 export interface BuildingStyleAssignment {
-  category: 'apartment' | 'commercial' | 'public' | 'villa';
+  category: 'apartment' | 'commercial' | 'public' | 'villa' | 'industrial';
   facadeSlot: number; // 0..15
   sideWallSlot: number; // 16
   podiumSlot: number; // 17
@@ -119,6 +120,23 @@ export function classifyBuildingStyle(
   height: number,
   centerLngLat?: [number, number]
 ): BuildingStyleAssignment {
+  // 공장·창고는 골강판 패널 외벽(간판·발코니 없음)
+  if (isIndustrialBuilding(featProps, areaSqm)) {
+    const tint = industrialTint(seed);
+    return {
+      category: 'industrial',
+      facadeSlot: INDUSTRIAL_SLOT,
+      sideWallSlot: INDUSTRIAL_SLOT,
+      podiumSlot: INDUSTRIAL_SLOT,
+      signboardSlot: INDUSTRIAL_SLOT,
+      porchSlot: INDUSTRIAL_SLOT,
+      roofType: 'concrete',
+      wallColorRgb: tint,
+      roofColorRgb: [1.0, 1.0, 1.0],
+      parapetColorRgb: tint,
+      penthouseColorRgb: tint,
+    };
+  }
   const reaStyle = VWorldReaRenderer.classifyBuildingStyle(featProps, seed, areaSqm, height, centerLngLat);
   const absSeed = Math.abs(seed);
   // [V-World 3D 텍스처×버텍스컬러 이중 암화 버그 제거]

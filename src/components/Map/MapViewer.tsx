@@ -1671,10 +1671,13 @@ export const MapViewer: React.FC = () => {
     const fullMapStyle: any = {
       version: 8,
       sky: {
-        'sky-color': '#1e3a8a',           // 상단 맑고 깊은 네이비 블루
-        'horizon-color': '#60a5fa',       // 중간 스카이 블루
-        'fog-color': '#cbd5e1',           // 지평선 밝은 슬레이트 안개
-        'fog-ground-blend': 0.65,
+        // 한국 한낮의 옅은 연무 하늘(짙은 네이비는 해질녘처럼 보여 교체)
+        'sky-color': '#5d93cf',
+        'horizon-color': '#c9dcec',
+        'fog-color': '#dce6ee',
+        'sky-horizon-blend': 0.6,
+        'horizon-fog-blend': 0.7,
+        'fog-ground-blend': 0.75,
         'atmosphere-blend': 0.8,
       },
       light: {
@@ -2848,10 +2851,13 @@ export const MapViewer: React.FC = () => {
       try {
         if (typeof (map as any).setSky === 'function') {
           (map as any).setSky({
-            'sky-color': '#1e3a8a',           // 상단 맑고 깊은 네이비 블루
-            'horizon-color': '#60a5fa',       // 중간 스카이 블루
-            'fog-color': '#cbd5e1',           // 지평선 밝은 슬레이트 안개
-            'fog-ground-blend': 0.65,
+            // 한국 한낮의 옅은 연무 하늘(짙은 네이비는 해질녘처럼 보여 교체)
+            'sky-color': '#5d93cf',
+            'horizon-color': '#c9dcec',
+            'fog-color': '#dce6ee',
+            'sky-horizon-blend': 0.6,
+            'horizon-fog-blend': 0.7,
+            'fog-ground-blend': 0.75,
             'atmosphere-blend': 0.8,
           });
         }

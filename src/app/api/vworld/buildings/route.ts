@@ -9,6 +9,15 @@ import { getVworldDomain } from '@/utils/vworldDomain';
 function classifyBuilding(name = '', detailName = '', groFlo = 0) {
   const combined = `${name} ${detailName}`.toLowerCase();
 
+  // 0. 공장·창고 (#CBD5E1): LT_C_SPBD에는 용도 필드가 없어 이름으로 판별(예: '덕원산업㈜공장')
+  if (/공장|창고|물류|산업|공업|제작|정비|철강|금속|레미콘|플랜트|사료|정미|냉동|제조|가공|축사|돈사|우사|계사|작업장|공작소|기계/.test(combined)) {
+    return {
+      bld_category: 'industrial' as const,
+      bld_category_label: '공장·창고',
+      color: '#CBD5E1',
+    };
+  }
+
   // 1. 대형 아파트 단지 (#F8FAFC)
   if (
     combined.includes('아파트') ||
@@ -392,8 +401,9 @@ export async function GET(request: NextRequest) {
         );
         const undFlo = !isNaN(rawUndFlo) ? rawUndFlo : 0;
 
+        // 분류에는 실제 건물명만 쓴다(도로명 주소 '우산공단길 26-14'의 '공단' 등에 속지 않도록)
         const { bld_category, bld_category_label, color } = classifyBuilding(
-          bldName,
+          buldNm,
           buldNmDc,
           hasGroFlo ? rawGroFlo : 0
         );
@@ -419,6 +429,9 @@ export async function GET(request: NextRequest) {
         } else if (bld_category === 'commercial') {
           levels = hasGroFlo ? rawGroFlo : 4;
           height = levels * 3.5;
+        } else if (bld_category === 'industrial') {
+          levels = hasGroFlo ? rawGroFlo : 1;
+          height = Math.max(8.0, levels * 4.5);
         } else if (bld_category === 'public_military') {
           levels = hasGroFlo ? rawGroFlo : 3;
           height = levels * 3.5;
@@ -432,9 +445,12 @@ export async function GET(request: NextRequest) {
           id: item.id || `vworld-bld-${idx}-${props.bd_mgt_sn || idx}`,
           properties: {
             ...props,
-            name: bldName,
+            // 표시용 이름(주소 대체 포함)은 buildingName, 실제 건물명은 name·buld_nm(없으면 빈 값).
+            // 이름 기반 판별(공공청사·공장·랜드마크)이 도로명 주소에 반응하지 않게 분리한다.
+            name: buldNm,
             buildingName: bldName,
-            buld_nm: bldName,
+            buld_nm: buldNm,
+            road_address: rdNm && buldNo ? `${rdNm} ${buldNo}` : '',
             buld_nm_dc: buldNmDc,
             main_purps_nm: usageName,
             main_purps_cd_nm: usageName,

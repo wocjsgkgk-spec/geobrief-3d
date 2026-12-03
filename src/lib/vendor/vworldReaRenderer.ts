@@ -1079,13 +1079,17 @@ export function classifyVWorldReaStyle(
   height: number = 10,
   coordsLngLat?: [number, number]
 ): VWorldReaBuildingStyle {
+  // 면적만으로 아파트로 보던 규칙은 층수를 아는 1~4층 상가·공장까지 발코니 외벽을 입혔다.
+  // 층수가 있으면 5층 이상일 때만 면적 규칙을 쓴다.
+  const knownFloors = Number(featProps.gro_flo_co || featProps.grnd_flr || featProps.levels || 0) || 0;
+  const areaSuggestsApt = areaSqm >= 320.0 && areaSqm <= 2500.0 && (knownFloors === 0 || knownFloors >= 5);
   const isApt = Boolean(
     featProps.usageType === 'apartment' ||
     featProps.bld_category === 'apartment' ||
     featProps.class === 'apartments' ||
     featProps.building === 'apartments' ||
     String(featProps.name || featProps.buld_nm || '').includes('아파트') ||
-    (areaSqm >= 320.0 && areaSqm <= 2500.0) ||
+    areaSuggestsApt ||
     height >= 38.0
   );
 
@@ -1124,7 +1128,7 @@ export function classifyVWorldReaStyle(
     !isPublic &&
     (rawUse.includes('commercial') ||
       rawUse.includes('retail') ||
-      (areaSqm >= 200 && areaSqm < 600));
+      (areaSqm >= 200 && (areaSqm < 600 || (knownFloors >= 1 && knownFloors <= 4))));
 
   let slot = 0;
   let category: VWorldReaBuildingStyle['category'] = 'residential';

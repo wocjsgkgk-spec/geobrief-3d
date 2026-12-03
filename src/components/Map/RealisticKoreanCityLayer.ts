@@ -120,6 +120,7 @@ import {
 } from '@/utils/koreanRoadSignBuilder';
 import { VworldMasterEngine } from '@/lib/vendor/vworldMasterEngine';
 import { DiverseBuildingGenerator } from '@/lib/vendor/diverseBuildingGenerator';
+import { INDUSTRIAL_SLOT, getIndustrialPanelMaterial, industrialHeight, isIndustrialBuilding } from './industrialFacade';
 import { AerialRoofAtlas } from './aerialRoofAtlas';
 
 const Earcut = (earcut as any).default || earcut;
@@ -243,7 +244,7 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
 
   // [3단계: Multi-Material 22종 독립 슬롯 버퍼 (외벽 16종 + 옥상 4종 + 난간 1종 + 옥탑 1종, Draw Call <= 22 무결점 60fps)]
   /** 0..21: 외벽·지붕·난간·옥탑, 22: 항공사진 지붕 */
-  private static readonly NUM_SLOTS = 23;
+  private static readonly NUM_SLOTS = 24;
   private static readonly AERIAL_ROOF_SLOT = 22;
   private aerialRoof: AerialRoofAtlas | null = null;
   private slotPosBuf: Float32Array[] = [];
@@ -2002,6 +2003,10 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
       const slopeEmbedM = isTerrainActive && hasPreciseElev
         ? Math.min(6.0, Math.max(0, rawElev - minCornerElev))
         : 0;
+      // 공장·창고: 단층이라도 실제 높이(8~13m)로
+      if (isIndustrialBuilding(featProps, areaSqm)) {
+        height = industrialHeight(featProps, areaSqm, height);
+      }
       height += slopeEmbedM;
 
       const baseElev = isTerrainActive ? Math.max(0, minCornerElev - 0.8) : 0;
@@ -2018,7 +2023,10 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
       this.currentBuildingHeight = height;
 
       // [2단계: 강원 18개 시·군 관공서·공공기관·학교·병원 랜드마크 3단 복합 조형 생성]
-      const landmarkInfo = detectLandmarkType(rawCoords, featProps, cLng, cLat, areaSqm);
+      // 공장(예: '○○제작공사')이 이름 때문에 관공서 랜드마크로 부풀려지지 않게 제외
+      const landmarkInfo = isIndustrialBuilding(featProps, areaSqm)
+        ? null
+        : detectLandmarkType(rawCoords, featProps, cLng, cLat, areaSqm);
       if (landmarkInfo) {
         const landmarkH = Math.max(14.0, landmarkInfo.targetHeight || height);
         buildLandmarkBuildingMesh({
@@ -2330,10 +2338,17 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
       this.buildingMaterials = VWorldReaRenderer.getAllMaterials();
     }
 
-    if (this.aerialRoof && (this.buildingMaterials[RealisticKoreanCityLayer.AERIAL_ROOF_SLOT] as THREE.Material | undefined) !== this.aerialRoof.material) {
+    // 22번=항공사진 지붕, 23번=공장 패널 외벽
+    const aerialMat = (this.aerialRoof?.material ?? this.buildingMaterials[16]) as THREE.Material;
+    const industrialMat = getIndustrialPanelMaterial();
+    if (
+      (this.buildingMaterials[RealisticKoreanCityLayer.AERIAL_ROOF_SLOT] as THREE.Material | undefined) !== aerialMat ||
+      (this.buildingMaterials[INDUSTRIAL_SLOT] as THREE.Material | undefined) !== industrialMat
+    ) {
       const mats = this.buildingMaterials.slice(0, RealisticKoreanCityLayer.AERIAL_ROOF_SLOT);
       while (mats.length < RealisticKoreanCityLayer.AERIAL_ROOF_SLOT) mats.push(mats[mats.length - 1]);
-      mats.push(this.aerialRoof.material as any);
+      mats[RealisticKoreanCityLayer.AERIAL_ROOF_SLOT] = aerialMat as any;
+      mats[INDUSTRIAL_SLOT] = industrialMat;
       this.buildingMaterials = mats;
       if (this.masterMesh) this.masterMesh.material = this.buildingMaterials;
     }

@@ -49,7 +49,31 @@ export class MilitarySiteVisualizer {
     this.setupMapLayers();
     this.updateLayersFilter();
     this.updateHologramBadges();
+    map.on('moveend', this.cullMarkers);
+    this.cullMarkers();
   }
+
+  /**
+   * 멀리 있는 부지의 정보 카드는 숨긴다.
+   * 기울인 시점에서 18개 부지 카드가 지평선에 겹겹이 쌓여 하늘과 지형을 가리던 문제를 막는다.
+   * 선택된 부지는 항상 보인다.
+   */
+  private cullMarkers = (): void => {
+    const map = this.map;
+    if (!map) return;
+    const z = map.getZoom();
+    const maxKm = z >= 13 ? 12 : z >= 11 ? 40 : z >= 9.5 ? 120 : Infinity;
+    const c = map.getCenter();
+    const cos = Math.cos((c.lat * Math.PI) / 180);
+    this.markers.forEach((marker, id) => {
+      const el = marker.getElement();
+      if (!el) return;
+      const p = marker.getLngLat();
+      const km = Math.hypot((p.lng - c.lng) * 111.32 * cos, (p.lat - c.lat) * 110.57);
+      const show = this.isVisible && (id === this.selectedSiteId || km <= maxKm);
+      el.style.display = show ? 'block' : 'none';
+    });
+  };
 
   /**
    * 지도에서 레이어 및 마커 안전 해제
@@ -57,6 +81,7 @@ export class MilitarySiteVisualizer {
   public detach(): void {
     this.clearMarkers();
     if (!this.map) return;
+    this.map.off('moveend', this.cullMarkers);
 
     const layerIds = [
       'selected-military-site-dash',
@@ -103,10 +128,7 @@ export class MilitarySiteVisualizer {
       }
     }
 
-    this.markers.forEach((marker) => {
-      const el = marker.getElement();
-      if (el) el.style.display = visible ? 'block' : 'none';
-    });
+    this.cullMarkers();
   }
 
   /**
@@ -116,6 +138,7 @@ export class MilitarySiteVisualizer {
     const site = getGangwon18MilitarySiteById(siteId);
     if (!site) return;
     this.selectedSiteId = site.id;
+    this.cullMarkers();
 
     if (this.map) {
       if (shouldFly) {
@@ -441,6 +464,7 @@ export class MilitarySiteVisualizer {
 
       this.markers.set(site.id, marker);
     }
+    this.cullMarkers();
   }
 
   private clearMarkers(): void {
