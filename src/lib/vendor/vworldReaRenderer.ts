@@ -117,8 +117,14 @@ function getMicroGrainPattern(ctx: CanvasRenderingContext2D): CanvasPattern | nu
   return cachedGrainPattern;
 }
 
+/**
+ * 한 텍스처에 cells×cells 칸(=베이×층)을 서로 다르게 그린다.
+ * 같은 창문이 수백 번 똑같이 반복되면 격자무늬 장난감처럼 보이므로,
+ * 칸마다 커튼·블라인드·실내 밝기·반사를 바꾸고 texture.repeat로 한 칸이 3.2m×3.0m가 되게 한다.
+ */
 function createProceduralCanvasTexture(
-  drawFn: (ctx: CanvasRenderingContext2D, width: number, height: number) => void
+  drawFn: (ctx: CanvasRenderingContext2D, width: number, height: number) => void,
+  cells = 1
 ): THREE.CanvasTexture {
   if (typeof document === 'undefined') {
     const fallbackCanvas = { width: 1024, height: 1024 };
@@ -133,7 +139,21 @@ function createProceduralCanvasTexture(
   canvas.height = 1024;
   const ctx = canvas.getContext('2d');
   if (ctx) {
-    drawFn(ctx, 1024, 1024);
+    const cellPx = 1024 / cells;
+    for (let cy = 0; cy < cells; cy++) {
+      for (let cx = 0; cx < cells; cx++) {
+        CELL_SEED = cells === 1 ? 0 : cy * cells + cx + 1;
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(cx * cellPx, cy * cellPx, cellPx, cellPx);
+        ctx.clip();
+        ctx.translate(cx * cellPx, cy * cellPx);
+        ctx.scale(1 / cells, 1 / cells);
+        drawFn(ctx, 1024, 1024);
+        ctx.restore();
+      }
+    }
+    CELL_SEED = 0;
     const pat = getMicroGrainPattern(ctx);
     if (pat) {
       ctx.save();
@@ -146,7 +166,7 @@ function createProceduralCanvasTexture(
   const texture = new THREE.CanvasTexture(canvas);
   texture.wrapS = THREE.RepeatWrapping;
   texture.wrapT = THREE.RepeatWrapping;
-  texture.repeat.set(1, 1);
+  texture.repeat.set(1 / cells, 1 / cells);
   texture.anisotropy = 16;
   texture.generateMipmaps = true;
   texture.minFilter = THREE.LinearMipmapLinearFilter;
@@ -156,15 +176,88 @@ function createProceduralCanvasTexture(
   return texture;
 }
 
+/** 지금 그리는 칸 번호(0=변주 없음). paintGlass가 칸마다 다른 실내를 고른다. */
+let CELL_SEED = 0;
+function cellRand(k: number): number {
+  const x = Math.sin((CELL_SEED + 1) * 12.9898 + k * 78.233) * 43758.5453;
+  return x - Math.floor(x);
+}
+
+const GLASS_TONES = {
+  // 실제 한국 아파트·상가 복층유리: 하늘을 비춘 위쪽은 회청색, 아래는 어두운 실내
+  neutral: ['#adb9c1', '#69767f', '#343c43'],
+  blue: ['#a7b8c7', '#5a6e82', '#2b3744'],
+  green: ['#adbdb8', '#62756d', '#2f3c37'],
+  silver: ['#c9d0d5', '#929fa8', '#56616a'],
+} as const;
+
+/**
+ * 사실적인 유리창 한 장. 쨍한 하늘색 대신 어두운 실내 + 옅은 하늘 반사,
+ * 칸마다 커튼·블라인드·조명·어두운 방을 섞는다.
+ */
+function paintGlass(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  tone: keyof typeof GLASS_TONES = 'neutral'
+) {
+  const p = GLASS_TONES[tone];
+  const r0 = cellRand(1);
+  const r1 = cellRand(2);
+  const r2 = cellRand(3);
+  const g = ctx.createLinearGradient(x, y, x, y + h);
+  g.addColorStop(0, p[0]);
+  g.addColorStop(0.3 + r0 * 0.25, p[1]);
+  g.addColorStop(1, p[2]);
+  ctx.fillStyle = g;
+  ctx.fillRect(x, y, w, h);
+
+  if (r1 < 0.28) {
+    // 커튼(한쪽 또는 양쪽)
+    const a = 0.45 + r2 * 0.25;
+    ctx.fillStyle = r2 < 0.5 ? `rgba(226, 218, 202, ${a})` : `rgba(206, 208, 204, ${a})`;
+    const cw = w * (0.22 + r0 * 0.2);
+    if (r2 < 0.66) ctx.fillRect(x, y, cw, h);
+    if (r2 > 0.33) ctx.fillRect(x + w - cw, y, cw, h);
+  } else if (r1 < 0.42) {
+    // 내린 블라인드
+    const bh = h * (0.3 + r2 * 0.5);
+    ctx.fillStyle = 'rgba(214, 212, 204, 0.55)';
+    ctx.fillRect(x, y, w, bh);
+    ctx.fillStyle = 'rgba(90, 90, 86, 0.18)';
+    for (let by = y + 10; by < y + bh; by += 18) ctx.fillRect(x, by, w, 3);
+  } else if (r1 < 0.58) {
+    // 불 꺼진 깊은 방
+    ctx.fillStyle = 'rgba(8, 12, 16, 0.28)';
+    ctx.fillRect(x, y, w, h);
+  } else if (r1 < 0.66) {
+    // 낮에도 켠 실내등(따뜻한 빛)
+    ctx.fillStyle = 'rgba(255, 228, 180, 0.13)';
+    ctx.fillRect(x, y + h * 0.3, w, h * 0.7);
+  }
+
+  // 은은한 대각선 하늘 반사
+  ctx.fillStyle = `rgba(235, 242, 248, ${0.05 + r2 * 0.07})`;
+  ctx.beginPath();
+  ctx.moveTo(x + w * 0.05, y);
+  ctx.lineTo(x + w * 0.35, y);
+  ctx.lineTo(x + w * 0.18, y + h);
+  ctx.lineTo(x, y + h);
+  ctx.closePath();
+  ctx.fill();
+}
+
 // -----------------------------------------------------------------------------
 // [1-1] 16종 서울 V-World 실사 텍스처 드로잉 팩토리
 // -----------------------------------------------------------------------------
 
 function drawApartmentSideWall(ctx: CanvasRenderingContext2D, w: number, h: number, variant: number) {
   const configs = [
-    { base: '#dcd6cc', stripeA: '#475569', stripeB: '#c2410c' }, // 웜 샌드스톤 & 네이비/테라코타 브랜드 포인트
-    { base: '#d4cdc3', stripeA: '#64748b', stripeB: '#1e3a8a' }, // 스톤 그레이 & 딥 블루
-    { base: '#cfd8e3', stripeA: '#334155', stripeB: '#0f766e' }, // 쿨 콘크리트 & 에메랄드
+    { base: '#dcd6cc', stripeA: '#6b7480', stripeB: '#8a6a58' }, // 웜 샌드스톤 & 네이비/테라코타 브랜드 포인트
+    { base: '#d4cdc3', stripeA: '#737b85', stripeB: '#4d5a6b' }, // 스톤 그레이 & 딥 블루
+    { base: '#d3d7db', stripeA: '#5f6872', stripeB: '#56675f' }, // 쿨 콘크리트 & 에메랄드
   ];
   const cfg = configs[variant % configs.length];
 
@@ -189,7 +282,7 @@ function drawApartmentSideWall(ctx: CanvasRenderingContext2D, w: number, h: numb
 function drawCommercialUpperFacade(ctx: CanvasRenderingContext2D, w: number, h: number, variant: number) {
   const wallThemes = [
     { base: '#cfc6b8', stone: '#b8c0c8', frame: '#334155' }, // Warm Beige Limestone
-    { base: '#b5634b', stone: '#c97b63', frame: '#1e293b' }, // Rich Terracotta Brick
+    { base: '#9b6c5c', stone: '#a87d6c', frame: '#3a3f45' }, // Rich Terracotta Brick
   ];
   const theme = wallThemes[variant % wallThemes.length];
 
@@ -221,14 +314,9 @@ function drawCommercialUpperFacade(ctx: CanvasRenderingContext2D, w: number, h: 
   ctx.fillStyle = theme.frame;
   ctx.fillRect(wx - 14, wy - 14, ww + 28, wh + 28);
 
-  const glassGrad = ctx.createLinearGradient(wx, wy, wx, wy + wh);
-  glassGrad.addColorStop(0, '#7dd3fc');
-  glassGrad.addColorStop(0.5, '#0284c7');
-  glassGrad.addColorStop(1, '#1e3a8a');
-  ctx.fillStyle = glassGrad;
-  ctx.fillRect(wx, wy, ww, wh);
+  paintGlass(ctx, wx, wy, ww, wh, variant % 2 === 0 ? 'blue' : 'neutral');
 
-  ctx.strokeStyle = '#e2e8f0';
+  ctx.strokeStyle = '#c9ced3';
   ctx.lineWidth = 4;
   ctx.strokeRect(wx, wy, ww, wh);
   ctx.beginPath();
@@ -253,7 +341,8 @@ function drawCommercialPodiumFacade(ctx: CanvasRenderingContext2D, w: number, h:
   ctx.save();
   if (variant === 0) {
     // 차분한 V-World 실사 상가 기단부 간판 바 (원색 2D 스티커 제거)
-    ctx.fillStyle = variant === 0 ? '#475569' : variant === 1 ? '#57534e' : '#334155';
+    const signColors = ['#4a5563', '#5c544d', '#3f4b45', '#6b5b4a', '#4b4f5c', '#7a6f63'];
+    ctx.fillStyle = signColors[Math.floor(cellRand(5) * signColors.length)];
     ctx.fillRect(signX, signY, signW, signH);
     ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
     ctx.fillRect(signX, signY, signW, 12);
@@ -268,12 +357,12 @@ function drawCommercialPodiumFacade(ctx: CanvasRenderingContext2D, w: number, h:
   const glassX = 50;
   const glassW = w - 100;
 
-  const glassGrad = ctx.createLinearGradient(glassX, glassY, glassX, glassY + glassH);
-  glassGrad.addColorStop(0, '#bae6fd');
-  glassGrad.addColorStop(0.5, '#7dd3fc');
-  glassGrad.addColorStop(1, '#38bdf8');
-  ctx.fillStyle = glassGrad;
-  ctx.fillRect(glassX, glassY, glassW, glassH);
+  paintGlass(ctx, glassX, glassY, glassW, glassH, 'neutral');
+  // 상점 실내 조명(낮에도 밝은 매장)
+  if (cellRand(7) < 0.55) {
+    ctx.fillStyle = 'rgba(250, 240, 220, 0.22)';
+    ctx.fillRect(glassX, glassY + glassH * 0.15, glassW, glassH * 0.85);
+  }
 
   // 알루미늄 통유리 프레임 및 출입문 분할선
   ctx.strokeStyle = '#e2e8f0';
@@ -338,31 +427,7 @@ function drawApartmentFacade(ctx: CanvasRenderingContext2D, w: number, h: number
   ctx.fillRect(winX - 12, winY - 12, winW + 24, winH + 24);
 
   // 5) High-Performance Tinted Double-Glazed Glass with Sky Reflection
-  const glassGrad = ctx.createLinearGradient(winX, winY, winX, winY + winH);
-  glassGrad.addColorStop(0, '#7dd3fc'); // bright sky reflection
-  glassGrad.addColorStop(0.35, '#38bdf8'); // sky blue
-  glassGrad.addColorStop(0.70, '#1e3a8a'); // deep indigo glass
-  glassGrad.addColorStop(1.0, '#0f172a'); // dark floor shadow
-  ctx.fillStyle = glassGrad;
-  ctx.fillRect(winX, winY, winW, winH);
-
-  // 6) Diagonal Glass Sheen Reflection
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.24)';
-  ctx.beginPath();
-  ctx.moveTo(winX + 40, winY);
-  ctx.lineTo(winX + 300, winY);
-  ctx.lineTo(winX + 180, winY + winH);
-  ctx.lineTo(winX, winY + winH);
-  ctx.closePath();
-  ctx.fill();
-  ctx.fillStyle = 'rgba(186, 230, 253, 0.18)';
-  ctx.beginPath();
-  ctx.moveTo(winX + 380, winY);
-  ctx.lineTo(winX + 520, winY);
-  ctx.lineTo(winX + 420, winY + winH);
-  ctx.lineTo(winX + 280, winY + winH);
-  ctx.closePath();
-  ctx.fill();
+  paintGlass(ctx, winX, winY, winW, winH, variant % 2 === 0 ? 'neutral' : 'green');
 
   // 7) Central Sliding Sash Divider (Mullion, x = 502~522)
   ctx.fillStyle = sashColors[variant % sashColors.length];
@@ -423,10 +488,10 @@ function drawApartmentFacade(ctx: CanvasRenderingContext2D, w: number, h: number
 function drawPublicHQFacade(ctx: CanvasRenderingContext2D, w: number, h: number, variant: number) {
   // 1-Bay (3.2m) × 1-Floor (3.0m) V-World Bright Curtain Wall Module at 1024×1024
   const glassThemes = [
-    { start: '#99f6e4', mid: '#2dd4bf', end: '#0d9488', mullion: '#f1f5f9' }, // 0: Bright Emerald Sky Glass
-    { start: '#bae6fd', mid: '#38bdf8', end: '#0284c7', mullion: '#f8fafc' }, // 1: V-World Sky Blue Glass
-    { start: '#e0f2fe', mid: '#7dd3fc', end: '#0369a1', mullion: '#e2e8f0' }, // 2: Silver Mirror Curtain Wall
-    { start: '#cbd5e1', mid: '#94a3b8', end: '#475569', mullion: '#f8fafc' }, // 3: Modern Titanium Glass
+    { start: '#a9bab5', mid: '#6b817a', end: '#34443f', mullion: '#c9ced1', tone: 'green' as const }, // 0: 녹회색 로이유리
+    { start: '#a9b8c6', mid: '#647889', end: '#2f3c49', mullion: '#cdd2d6', tone: 'blue' as const }, // 1: 청회색 로이유리
+    { start: '#c6cdd3', mid: '#8b98a2', end: '#4b5761', mullion: '#d5d9dc', tone: 'silver' as const }, // 2: 은색 반사유리
+    { start: '#bcc3c9', mid: '#8a939b', end: '#4f5860', mullion: '#d7dadc', tone: 'neutral' as const }, // 3: 티타늄 유리
   ];
   const theme = glassThemes[variant % glassThemes.length];
 
@@ -437,15 +502,9 @@ function drawPublicHQFacade(ctx: CanvasRenderingContext2D, w: number, h: number,
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, w, h);
 
-  // Diagonal sky cloud reflection highlight
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.20)';
-  ctx.beginPath();
-  ctx.moveTo(w * 0.1, 0);
-  ctx.lineTo(w * 0.45, 0);
-  ctx.lineTo(w * 0.25, h);
-  ctx.lineTo(0, h);
-  ctx.closePath();
-  ctx.fill();
+  // 스팬드럴(층 사이 불투명 패널) 아래 투명 구간은 칸마다 다른 실내
+  paintGlass(ctx, 12, 336, w * 0.5 - 20, h - 354, theme.tone);
+  paintGlass(ctx, w * 0.5 + 8, 336, w * 0.5 - 20, h - 354, theme.tone);
 
   // Clean Aluminum Mullion & Spandrel Profile
   ctx.fillStyle = theme.mullion;
@@ -460,10 +519,10 @@ function drawPublicHQFacade(ctx: CanvasRenderingContext2D, w: number, h: number,
 function drawCommercialFacade(ctx: CanvasRenderingContext2D, w: number, h: number, variant: number) {
   // 1-Bay (3.2m) × 1-Floor (3.0m) Clean V-World Commercial/Office Module at 1024×1024
   const wallThemes = [
-    { base: '#ece6da', stone: '#dfd7c8', frame: '#475569', accent: '#10b981' }, // 0: Sunlit Ivory Granite
-    { base: '#d8dee6', stone: '#cbd5e1', frame: '#334155', accent: '#2563eb' }, // 1: Cool Silver-Gray Stone
-    { base: '#c97b63', stone: '#b86850', frame: '#475569', accent: '#dc2626' }, // 2: Warm Terracotta Brick
-    { base: '#e2d7c5', stone: '#d4c5ae', frame: '#64748b', accent: '#d97706' }, // 3: Champagne Limestone
+    { base: '#ece6da', stone: '#dfd7c8', frame: '#475569', accent: '#5f7a6c' }, // 0: Sunlit Ivory Granite
+    { base: '#d8dee6', stone: '#cbd5e1', frame: '#334155', accent: '#56677d' }, // 1: Cool Silver-Gray Stone
+    { base: '#a7786a', stone: '#9a6d5f', frame: '#475569', accent: '#7a5048' }, // 2: Warm Terracotta Brick
+    { base: '#e2d7c5', stone: '#d4c5ae', frame: '#64748b', accent: '#8a7454' }, // 3: Champagne Limestone
   ];
   const theme = wallThemes[variant % wallThemes.length];
 
@@ -489,12 +548,7 @@ function drawCommercialFacade(ctx: CanvasRenderingContext2D, w: number, h: numbe
   ctx.fillStyle = '#94a3b8';
   ctx.fillRect(wx - 6, wy - 6, ww + 12, wh + 12);
 
-  const glassGrad = ctx.createLinearGradient(wx, wy, wx, wy + wh);
-  glassGrad.addColorStop(0, '#bae6fd');
-  glassGrad.addColorStop(0.5, '#7dd3fc');
-  glassGrad.addColorStop(1, '#38bdf8');
-  ctx.fillStyle = glassGrad;
-  ctx.fillRect(wx, wy, ww, wh);
+  paintGlass(ctx, wx, wy, ww, wh, 'neutral');
 
   // [V-World 실사 사진급 실내 깊이감] 상단 수평 블라인드 실루엣 + 대각선 하늘 반사광
   ctx.fillStyle = 'rgba(255, 255, 255, 0.24)';
@@ -536,7 +590,7 @@ function drawCommercialFacade(ctx: CanvasRenderingContext2D, w: number, h: numbe
 function drawVillaResidentialFacade(ctx: CanvasRenderingContext2D, w: number, h: number, variant: number) {
   // 1-Bay (3.2m) × 1-Floor (3.0m) Clean V-World Residential Villa/School Module at 1024×1024
   const brickThemes = [
-    { base: '#c46d4c', mortar: '#efe9e0' }, // Sunlit Terracotta Brick
+    { base: '#a46a56', mortar: '#d9d1c6' }, // Sunlit Terracotta Brick
     { base: '#d9c3a5', mortar: '#f5efe6' }, // Warm Beige Brick
     { base: '#dfd8cc', mortar: '#f8fafc' }, // Clean Limestone Brick
   ];
@@ -562,17 +616,7 @@ function drawVillaResidentialFacade(ctx: CanvasRenderingContext2D, w: number, h:
   ctx.lineWidth = 3;
   ctx.strokeRect(wx - 16, wy - 16, ww + 32, wh + 32);
 
-  const gGrad = ctx.createLinearGradient(wx, wy, wx, wy + wh);
-  gGrad.addColorStop(0, '#7dd3fc');
-  gGrad.addColorStop(0.5, '#38bdf8');
-  gGrad.addColorStop(1, '#0284c7');
-  ctx.fillStyle = gGrad;
-  ctx.fillRect(wx, wy, ww, wh);
-
-  // [V-World 실사 사진급 실내 커튼/블라인드 깊이감]
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.26)';
-  ctx.fillRect(wx, wy, ww * 0.28, wh);
-  ctx.fillRect(wx + ww * 0.72, wy, ww * 0.28, wh);
+  paintGlass(ctx, wx, wy, ww, wh, 'neutral');
 
   // White window sash division
   ctx.fillStyle = '#ffffff';
@@ -750,7 +794,7 @@ export function getGlobalVWorldMaterials(): THREE.MeshStandardMaterial[] {
 
   // Mat 0~3: 아파트 전·후면 발코니 샤시 (4종)
   for (let i = 0; i < 4; i++) {
-    const tex = createProceduralCanvasTexture((ctx, w, h) => drawApartmentFacade(ctx, w, h, i));
+    const tex = createProceduralCanvasTexture((ctx, w, h) => drawApartmentFacade(ctx, w, h, i), 4);
     materials.push(new THREE.MeshStandardMaterial({
       map: tex,
       roughness: 0.35,
@@ -780,7 +824,7 @@ export function getGlobalVWorldMaterials(): THREE.MeshStandardMaterial[] {
 
   // Mat 5~6: 상가·오피스 기준층(2층+) 외벽 (간판 없이 정돈된 오피스 창호)
   for (let i = 0; i < 2; i++) {
-    const tex = createProceduralCanvasTexture((ctx, w, h) => drawCommercialUpperFacade(ctx, w, h, i));
+    const tex = createProceduralCanvasTexture((ctx, w, h) => drawCommercialUpperFacade(ctx, w, h, i), 4);
     materials.push(new THREE.MeshStandardMaterial({
       map: tex,
       roughness: 0.35,
@@ -795,7 +839,7 @@ export function getGlobalVWorldMaterials(): THREE.MeshStandardMaterial[] {
 
   // Mat 7~9: 상가 1층 포디움 쇼윈도 & 실제 한국형 브랜드 가로 간판 (편의점, 약국/베이커리, 카페)
   for (let i = 0; i < 3; i++) {
-    const tex = createProceduralCanvasTexture((ctx, w, h) => drawCommercialPodiumFacade(ctx, w, h, i));
+    const tex = createProceduralCanvasTexture((ctx, w, h) => drawCommercialPodiumFacade(ctx, w, h, i), 4);
     materials.push(new THREE.MeshStandardMaterial({
       map: tex,
       roughness: 0.28,
@@ -810,7 +854,7 @@ export function getGlobalVWorldMaterials(): THREE.MeshStandardMaterial[] {
 
   // Mat 10~11: 공공청사·관공서·하이엔드 오피스 PBR 반사 유리 커튼월 (블루/에메랄드)
   for (let i = 0; i < 2; i++) {
-    const tex = createProceduralCanvasTexture((ctx, w, h) => drawPublicHQFacade(ctx, w, h, i));
+    const tex = createProceduralCanvasTexture((ctx, w, h) => drawPublicHQFacade(ctx, w, h, i), 4);
     materials.push(new THREE.MeshStandardMaterial({
       map: tex,
       roughness: 0.15,
@@ -825,7 +869,7 @@ export function getGlobalVWorldMaterials(): THREE.MeshStandardMaterial[] {
 
   // Mat 12~13: 다세대 빌라·단독주택 (적벽돌 & 스타코)
   for (let i = 0; i < 2; i++) {
-    const tex = createProceduralCanvasTexture((ctx, w, h) => drawVillaResidentialFacade(ctx, w, h, i));
+    const tex = createProceduralCanvasTexture((ctx, w, h) => drawVillaResidentialFacade(ctx, w, h, i), 4);
     materials.push(new THREE.MeshStandardMaterial({
       map: tex,
       roughness: 0.55,
