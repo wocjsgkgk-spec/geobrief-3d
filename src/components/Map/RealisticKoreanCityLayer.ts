@@ -1532,6 +1532,51 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
     );
   };
 
+  /**
+   * 랜드마크(청사·학교·병원) 전용: 빌더가 주는 아틀라스 UV(0..1)는 외벽 텍스처 한 장을
+   * 벽 전체에 늘려 창문 하나가 수십 m로 커졌다. 일반 건물과 같이 미터 단위(3.2m 베이 × 3.0m 층)로 맞추고,
+   * 위를 향한 면은 항공사진 지붕으로 보낸다.
+   */
+  private landmarkBaseElev = 0;
+  private landmarkAddQuad = (
+    pBL: [number, number, number],
+    pBR: [number, number, number],
+    pTR: [number, number, number],
+    pTL: [number, number, number],
+    norm: [number, number, number],
+    _uvRect: UVRect
+  ): void => {
+    if (norm[1] > 0.5 && this.aerialRoof) {
+      this.addSlotQuad(RealisticKoreanCityLayer.AERIAL_ROOF_SLOT, pBL, pBR, pTR, pTL, norm, [0, 0], [0, 0], [0, 0], [0, 0]);
+      return;
+    }
+    if (Math.abs(norm[1]) > 0.5) {
+      // 아래를 향한 면(캐노피 밑면 등)과 항공사진이 없을 때의 지붕은 콘크리트
+      this.addSlotQuad(20, pBL, pBR, pTR, pTL, norm, [0, 0], [1, 0], [1, 1], [0, 1]);
+      return;
+    }
+    const u1 = Math.hypot(pBR[0] - pBL[0], pBR[2] - pBL[2]) / 3.2;
+    const v0 = (pBL[1] - this.landmarkBaseElev) / 3.0;
+    const v1 = (pTL[1] - this.landmarkBaseElev) / 3.0;
+    this.addSlotQuad(this.currentBuildingSlot, pBL, pBR, pTR, pTL, norm, [0, v0], [u1, v0], [u1, v1], [0, v1]);
+  };
+
+  private landmarkAddTriangle = (
+    p0: [number, number, number],
+    p1: [number, number, number],
+    p2: [number, number, number],
+    norm: [number, number, number],
+    uv0: [number, number],
+    uv1: [number, number],
+    uv2: [number, number]
+  ): void => {
+    if (norm[1] > 0.5 && this.aerialRoof) {
+      this.addSlotTriangle(RealisticKoreanCityLayer.AERIAL_ROOF_SLOT, p0, p1, p2, norm, [0, 0], [0, 0], [0, 0]);
+      return;
+    }
+    this.addSlotTriangle(Math.abs(norm[1]) > 0.5 ? 20 : this.currentBuildingSlot, p0, p1, p2, norm, uv0, uv1, uv2);
+  };
+
   private ensureRooftopCapacity(additionalVertices: number): void {
     const neededFloats = this.accRooftopPosIdx + additionalVertices * 3;
     if (neededFloats > this.accRooftopPosBuf.length) {
@@ -2029,14 +2074,15 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
         : detectLandmarkType(rawCoords, featProps, cLng, cLat, areaSqm);
       if (landmarkInfo) {
         const landmarkH = Math.max(14.0, landmarkInfo.targetHeight || height);
+        this.landmarkBaseElev = baseElev;
         buildLandmarkBuildingMesh({
           pts2D,
           baseElev,
           height: landmarkH,
           featProps,
           landmark: landmarkInfo,
-          addQuad: this.addQuad,
-          addTriangle: this.addTriangle,
+          addQuad: this.landmarkAddQuad,
+          addTriangle: this.landmarkAddTriangle,
         });
 
         anyBuilt = true;
