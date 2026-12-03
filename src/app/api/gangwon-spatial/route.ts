@@ -22,6 +22,7 @@ import { transformFeatureToWgs84 } from '@/utils/koreanCoordTransform';
 import { findGangwonRegionByCoords, getGangwonRegionByIdOrName, GangwonRegionPreset } from '@/constants/gangwon18Regions';
 import { fetchLocalVworldBuildings } from '@/utils/vworldLocalLoader';
 import { isPointInMilitaryIdleSite, isMountainGhostBuilding } from '@/utils/master3DRendererManager';
+import { getVworldDomain } from '@/utils/vworldDomain';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -144,7 +145,7 @@ async function fetchVworldDataLayer(
   const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
 
   const cleanKey = apiKey.replace(/['"`]/g, '').trim();
-  const domain = process.env.VWORLD_DOMAIN || 'localhost';
+  const domain = getVworldDomain();
   const url = assertSafeUpstreamUrl(
     `https://api.vworld.kr/req/data?service=data&request=GetFeature&data=${layerName}&key=${encodeURIComponent(
       cleanKey

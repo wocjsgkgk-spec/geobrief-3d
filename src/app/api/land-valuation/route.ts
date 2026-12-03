@@ -21,6 +21,7 @@ import * as turf from '@turf/turf';
 import { findGangwonRegionByCoords, getGangwonRegionByIdOrName } from '@/constants/gangwon18Regions';
 import { GANGWON_18_MILITARY_SITES } from '@/constants/gangwon18MilitarySites';
 import { assertSafeUpstreamUrl } from '@/utils/securityValidator';
+import { getVworldDomain } from '@/utils/vworldDomain';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -380,7 +381,7 @@ export async function GET(req: NextRequest) {
       const zUrl = assertSafeUpstreamUrl(
         `https://api.vworld.kr/req/data?service=data&request=GetFeature&data=LT_C_UQ111&key=${encodeURIComponent(
           vKey
-        )}&domain=localhost&geomFilter=POINT(${lng},${lat})&crs=EPSG:4326&size=1&geometry=false&attribute=true`
+        )}&domain=${encodeURIComponent(getVworldDomain())}&geomFilter=POINT(${lng},${lat})&crs=EPSG:4326&size=1&geometry=false&attribute=true`
       );
       const zRes = await fetch(zUrl, { signal: controller.signal, cache: 'no-store' });
       if (zRes.ok) {
@@ -403,7 +404,7 @@ export async function GET(req: NextRequest) {
       const cbndUrl = assertSafeUpstreamUrl(
         `https://api.vworld.kr/req/data?service=data&request=GetFeature&data=LP_PA_CBND_BUBUN&key=${encodeURIComponent(
           vKey
-        )}&domain=localhost&geomFilter=POINT(${lng},${lat})&crs=EPSG:4326&size=1&geometry=true&attribute=true`
+        )}&domain=${encodeURIComponent(getVworldDomain())}&geomFilter=POINT(${lng},${lat})&crs=EPSG:4326&size=1&geometry=true&attribute=true`
       );
       const cbndRes = await fetch(cbndUrl, { signal: controller.signal, cache: 'no-store' });
       clearTimeout(timeoutId);
@@ -439,7 +440,7 @@ export async function GET(req: NextRequest) {
       const priceUrl = assertSafeUpstreamUrl(
         `https://api.vworld.kr/req/data?service=data&request=GetFeature&data=INDVD_LAND_PRICE&key=${encodeURIComponent(
           vKey
-        )}&domain=localhost&geomFilter=POINT(${lng},${lat})&crs=EPSG:4326&size=1&geometry=false&attribute=true`
+        )}&domain=${encodeURIComponent(getVworldDomain())}&geomFilter=POINT(${lng},${lat})&crs=EPSG:4326&size=1&geometry=false&attribute=true`
       );
       const priceRes = await fetch(priceUrl, { signal: controller.signal, cache: 'no-store' });
       clearTimeout(timeoutId);

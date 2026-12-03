@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { assertSafeUpstreamUrl } from '@/utils/securityValidator';
 import { transformGeometryCoordinatesToWgs84 } from '@/utils/koreanCoordTransform';
+import { getVworldDomain } from '@/utils/vworldDomain';
 
 /**
  * 건물 용도 및 명칭을 바탕으로 브이월드 스타일 3D 색상과 카테고리를 판별합니다.
@@ -245,7 +246,7 @@ export async function GET(request: NextRequest) {
   }
 
   // 3. V-World OGC WFS 1.1.0 API 호출 (LT_C_SPBD)
-  const preferredDomain = process.env.VWORLD_DOMAIN || 'localhost';
+  const preferredDomain = getVworldDomain();
   const maxFeaturesParam = searchParams.get('maxFeatures');
   const maxFeatures = Math.min(25000, Math.max(100, parseInt(maxFeaturesParam || '25000', 10)));
 

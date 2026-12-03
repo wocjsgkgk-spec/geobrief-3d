@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { validateUpstreamUrl } from '@/utils/securityValidator';
+import { getVworldDomain } from '@/utils/vworldDomain';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -31,7 +32,7 @@ export async function GET(req: NextRequest) {
       forwardParams.set('KEY', apiKey.trim());
     }
     if (!forwardParams.has('DOMAIN')) {
-      forwardParams.set('DOMAIN', 'localhost');
+      forwardParams.set('DOMAIN', getVworldDomain());
     }
 
     const upstreamUrl = `https://api.vworld.kr/req/wms?${forwardParams.toString()}`;

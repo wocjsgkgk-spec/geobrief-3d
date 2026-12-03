@@ -26,6 +26,7 @@ import fs from 'fs';
 import path from 'path';
 import { assertSafeUpstreamUrl } from '@/utils/securityValidator';
 import { executeSemanticSpatialQuery } from '@/lib/vendor/semanticSpatialQuery';
+import { getVworldDomain } from '@/utils/vworldDomain';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -280,7 +281,7 @@ export async function GET(req: NextRequest) {
         const url = assertSafeUpstreamUrl(
           `https://api.vworld.kr/req/search?service=search&request=search&version=2.0&crs=EPSG:4326&size=8&page=1&query=${encodeURIComponent(
             q
-          )}&type=${stype}${cat}&format=json&key=${encodeURIComponent(vKey)}&domain=localhost`
+          )}&type=${stype}${cat}&format=json&key=${encodeURIComponent(vKey)}&domain=${encodeURIComponent(getVworldDomain())}`
         );
 
         const res = await fetch(url, { signal: controller.signal, cache: 'no-store' });

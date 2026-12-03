@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { assertSafeUpstreamUrl } from '@/utils/securityValidator';
 import { transformGeometryCoordinatesToWgs84 } from '@/utils/koreanCoordTransform';
+import { getVworldDomain } from '@/utils/vworldDomain';
 
 /**
  * 건물 용도 및 명칭을 바탕으로 표준 용도 카테고리와 국방/공공 플래그를 판별합니다.
@@ -455,7 +456,7 @@ export async function GET(request: NextRequest) {
   const rawDataGoKey = process.env.DATA_GO_KR_API_KEY || '';
   const cleanDataGoKey = rawDataGoKey.replace(/['"`]/g, '').trim();
 
-  const domain = process.env.VWORLD_DOMAIN || 'localhost';
+  const domain = getVworldDomain();
 
   // 3. 국토교통부 브이월드 OGC WFS 1.1.0 실측 건물 수신
   const wfsBbox = `${minLat},${minLng},${maxLat},${maxLng},EPSG:4326`;

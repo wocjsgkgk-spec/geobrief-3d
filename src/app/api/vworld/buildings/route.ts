@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { assertSafeUpstreamUrl } from '@/utils/securityValidator';
 import { transformGeometryCoordinatesToWgs84 } from '@/utils/koreanCoordTransform';
+import { getVworldDomain } from '@/utils/vworldDomain';
 
 /**
  * 건물 용도 및 명칭을 바탕으로 브이월드 스타일 3D 색상과 카테고리를 판별합니다.
@@ -243,7 +244,7 @@ export async function GET(request: NextRequest) {
   // 3. 국토교통부 브이월드 WFS 1.1.0 API 정밀 호출
   // 엔드포인트: https://api.vworld.kr/req/wfs
   // WFS 1.1.0 EPSG:4326 규격: BBOX는 반드시 (minLat, minLng, maxLat, maxLng, EPSG:4326) 축 순서 준수
-  const preferredDomain = process.env.VWORLD_DOMAIN || 'localhost';
+  const preferredDomain = getVworldDomain();
   const maxFeaturesParam = searchParams.get('maxFeatures');
   const maxFeatures = Math.min(25000, Math.max(100, parseInt(maxFeaturesParam || '25000', 10)));
 
