@@ -1969,11 +1969,12 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
       );
 
       if (rawFlr >= 2) {
-        // [1순위] 브이월드 LT_C_SPBD 및 건축물대장의 실제 층수 우선 적용 (gro_flo_co * 3.2m)
-        height = Math.max(6.5, rawFlr * 3.2);
+        // [1순위] 실제 층수: 층고 3.0m(외벽 텍스처 한 칸) + 기초 0.8m(바닥이 가장 낮은 모서리보다 0.8m 아래에서 시작)
+        // → 지면 위로 정확히 층수만큼 창 줄이 보인다. 예전 3.2m·최소 6.5m는 단층 주택을 2층처럼 키웠다.
+        height = rawFlr * 3.0 + 0.8;
       } else if (rawFlr === 1) {
-        // [1순위 단층] 1층 건물(창고·소형 점포·단독주택)이 고층 아파트(48~75m)로 오인되지 않도록 실제 단층 높이 유지
-        height = Math.min(6.5, Math.max(3.8, rawH > 0 ? rawH : 4.2));
+        // [1순위 단층] 단층 주택·창고(공장은 아래 industrialHeight에서 따로 높인다)
+        height = 3.0 + 0.8;
       } else if (rawH >= 12.0 || featProps.is_real_measured === true) {
         // [1순위 보조] 12m 이상 실측치 또는 건축물대장 매칭 높이 우선 반영
         height = rawH;

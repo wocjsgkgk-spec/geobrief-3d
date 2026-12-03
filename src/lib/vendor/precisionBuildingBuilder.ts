@@ -235,8 +235,9 @@ export class PrecisionBuildingBuilder {
 
     let clampedHeight = Math.max(6.0, rawHeight);
     if (rawFlr > 0) {
-      // [1순위] 브이월드 LT_C_SPBD 및 건축물대장의 실제 층수 우선 적용 (gro_flo_co * 3.1m)
-      clampedHeight = Math.max(6.5, rawFlr * 3.1);
+      // [1순위] 실제 층수: 층고 3.0m(외벽 텍스처 한 칸과 같음) + 기초 0.8m.
+      // 호출자(RealisticKoreanCityLayer)가 경사 보정·공장 높이를 더해 넘기므로 그 값이 더 크면 존중한다.
+      clampedHeight = Math.max(rawFlr * 3.0 + 0.8, rawHeight);
     } else if (rawHeight >= 4.0) {
       clampedHeight = rawHeight;
     } else if (areaSqm < 220 || minWidth < 7.5) {
@@ -276,6 +277,9 @@ export class PrecisionBuildingBuilder {
     const podiumH = Math.min(height, 3.8);
     const mainH = height - podiumH;
     const podiumElev = baseElev + podiumH;
+    // 기단(1층) 외벽은 기초 스커트(지하 4.5~8m)까지 내려가므로, 텍스처 한 층(3.0m)을 기단 윗면 기준으로 맞춘다.
+    // (예전에는 스커트 포함 전체에 한 층을 늘려 붙여 1층 창이 위아래로 찌그러졌다)
+    const podiumV0 = 1 - (podiumElev - groundElev) / 3.0;
 
     // 아파트 측벽 판별 (높이 24m 이상 고층 아파트에서 가장 짧은 2개 변)
     const sideWallEdgeIndices = new Set<number>();
@@ -451,7 +455,7 @@ export class PrecisionBuildingBuilder {
           style.wallColorRgb[1] * 0.88,
           style.wallColorRgb[2] * 0.90,
         ];
-        addSlotQuad(slot, pBL, pBR, pTR, pTL, [nx, 0, nz], [u0, 0], [u1, 0], [u1, 1], [u0, 1], podiumAoTint);
+        addSlotQuad(slot, pBL, pBR, pTR, pTL, [nx, 0, nz], [u0, isSide ? 0 : podiumV0], [u1, isSide ? 0 : podiumV0], [u1, 1], [u0, 1], podiumAoTint);
 
         // 2단 본동 외벽
         if (mainH > 0.5) {
@@ -798,8 +802,8 @@ export class PrecisionBuildingBuilder {
           pTR,
           pTL,
           [nx, 0, nz],
-          [0, 0],
-          [u, 0],
+          [0, podiumV0],
+          [u, podiumV0],
           [u, 1],
           [0, 1]
         );
@@ -902,8 +906,8 @@ export class PrecisionBuildingBuilder {
           pTR,
           pTL,
           [nx, 0, nz],
-          [u0, 0],
-          [u1, 0],
+          [u0, isSide ? 0 : podiumV0],
+          [u1, isSide ? 0 : podiumV0],
           [u1, 1],
           [u0, 1],
           [style.wallColorRgb[0] * 0.88, style.wallColorRgb[1] * 0.88, style.wallColorRgb[2] * 0.90]
