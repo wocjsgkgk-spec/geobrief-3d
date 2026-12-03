@@ -630,10 +630,10 @@ function drawVillaResidentialFacade(ctx: CanvasRenderingContext2D, w: number, h:
 
 function drawUrethaneGreenRoof(ctx: CanvasRenderingContext2D, w: number, h: number) {
   // Seamless clean V-World sage-emerald waterproof urethane coating
-  ctx.fillStyle = '#4b9c68';
+  ctx.fillStyle = '#6e8f78';
   ctx.fillRect(0, 0, w, h);
 
-  ctx.fillStyle = '#54a872';
+  ctx.fillStyle = '#728f7a';
   for (let y = 0; y < h; y += 128) {
     for (let x = 0; x < w; x += 128) {
       if ((x + y) % 256 === 0) {
@@ -657,7 +657,7 @@ function drawUrethaneGreenRoof(ctx: CanvasRenderingContext2D, w: number, h: numb
     ctx.lineTo(w, y);
     ctx.stroke();
   }
-  ctx.strokeStyle = 'rgba(134, 239, 172, 0.22)';
+  ctx.strokeStyle = 'rgba(200, 214, 204, 0.16)';
   ctx.lineWidth = 2;
   for (let x = 0; x <= w; x += 256) {
     ctx.beginPath();
@@ -675,10 +675,10 @@ function drawUrethaneGreenRoof(ctx: CanvasRenderingContext2D, w: number, h: numb
 
 function drawConcreteSlabRoof(ctx: CanvasRenderingContext2D, w: number, h: number) {
   // Seamless clean V-World bright warm concrete slab surface
-  ctx.fillStyle = '#dfe5ec';
+  ctx.fillStyle = '#c9cccd';
   ctx.fillRect(0, 0, w, h);
 
-  ctx.fillStyle = '#e8edf3';
+  ctx.fillStyle = '#cdd0d0';
   for (let y = 0; y < h; y += 128) {
     for (let x = 0; x < w; x += 128) {
       if ((x + y) % 256 === 0) {
@@ -705,26 +705,26 @@ function drawConcreteSlabRoof(ctx: CanvasRenderingContext2D, w: number, h: numbe
 
 function drawTerracottaTileRoof(ctx: CanvasRenderingContext2D, w: number, h: number) {
   // Bright sunlit Korean clay terracotta tile (#b85d43, #cc7256)
-  ctx.fillStyle = '#b85d43';
+  ctx.fillStyle = '#986455';
   ctx.fillRect(0, 0, w, h);
 
   const tileSpacing = 42;
   for (let y = 0; y < h; y += tileSpacing) {
     ctx.fillStyle = 'rgba(67, 20, 7, 0.24)';
     ctx.fillRect(0, y, w, 6);
-    ctx.fillStyle = '#cc7256';
+    ctx.fillStyle = '#a46d5d';
     ctx.fillRect(0, y + 6, w, 14);
   }
 }
 
 function drawCobaltSteelRoof(ctx: CanvasRenderingContext2D, w: number, h: number) {
   // Bright Korean cobalt blue corrugated steel (#3b76d8, #558ae8)
-  ctx.fillStyle = '#3b76d8';
+  ctx.fillStyle = '#56769f';
   ctx.fillRect(0, 0, w, h);
 
   const ribW = 32;
   for (let x = 0; x < w; x += ribW * 2) {
-    ctx.fillStyle = '#558ae8';
+    ctx.fillStyle = '#5f80a9';
     ctx.fillRect(x, 0, ribW, h);
     ctx.fillStyle = 'rgba(15, 23, 42, 0.22)';
     ctx.fillRect(x + ribW - 3, 0, 3, h);

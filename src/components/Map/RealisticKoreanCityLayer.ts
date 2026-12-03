@@ -246,6 +246,8 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
   /** 0..21: 외벽·지붕·난간·옥탑, 22: 항공사진 지붕 */
   private static readonly NUM_SLOTS = 24;
   private static readonly AERIAL_ROOF_SLOT = 22;
+  /** 이 높이(m) 이상이면 항공사진 지붕 대신 절차적 옥상(기복 변위 때문). */
+  private static readonly AERIAL_ROOF_MAX_H = 24;
   private aerialRoof: AerialRoofAtlas | null = null;
   private slotPosBuf: Float32Array[] = [];
   private slotNormBuf: Float32Array[] = [];
@@ -1621,7 +1623,8 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
   ): void => {
     // 0. 위를 향한 지붕면은 실제 항공사진으로(아틀라스 범위 안일 때만)
     // (UV는 셰이더가 정점 위치로 계산하므로 여기서는 슬롯만 지정)
-    if (norm[1] > 0.5 && this.aerialRoof) {
+    // 고층은 항공사진에서 지붕이 옆으로 기울어져(기복 변위) 엉뚱한 곳(벽·땅)이 찍히므로 절차적 옥상을 쓴다.
+    if (norm[1] > 0.5 && this.aerialRoof && this.currentBuildingHeight < RealisticKoreanCityLayer.AERIAL_ROOF_MAX_H) {
       this.addSlotTriangle(RealisticKoreanCityLayer.AERIAL_ROOF_SLOT, p0, p1, p2, norm, [0, 0], [0, 0], [0, 0]);
       return;
     }
