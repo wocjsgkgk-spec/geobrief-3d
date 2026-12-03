@@ -46,10 +46,12 @@ export class MilitarySiteVisualizer {
    */
   public attach(map: maplibregl.Map): void {
     this.map = map;
+    if (typeof window !== 'undefined') (window as any).__militarySiteVisualizer = this;
     this.setupMapLayers();
     this.updateLayersFilter();
     this.updateHologramBadges();
     map.on('moveend', this.cullMarkers);
+    map.on('idle', this.refreshMarkerOcclusion);
     this.cullMarkers();
   }
 
@@ -82,6 +84,13 @@ export class MilitarySiteVisualizer {
   };
   private attachedMarkerIds = new Set<string>();
 
+  /** 지형·타일이 다 그려진 뒤(idle) 가림 여부를 한 번 더 판정한다. moveend 시점에는 지형이 덜 로드돼 오판할 수 있다. */
+  private refreshMarkerOcclusion = (): void => {
+    this.attachedMarkerIds.forEach((id) => {
+      (this.markers.get(id) as any)?._updateOpacity?.(true);
+    });
+  };
+
   /**
    * 지도에서 레이어 및 마커 안전 해제
    */
@@ -89,6 +98,7 @@ export class MilitarySiteVisualizer {
     this.clearMarkers();
     if (!this.map) return;
     this.map.off('moveend', this.cullMarkers);
+    this.map.off('idle', this.refreshMarkerOcclusion);
 
     const layerIds = [
       'selected-military-site-dash',
