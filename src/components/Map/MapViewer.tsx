@@ -1189,8 +1189,10 @@ export const MapViewer: React.FC = () => {
           };
           const byDistance = (arr: typeof filteredFeatures) =>
             arr.map((f) => ({ f, d: distSq(f) })).sort((a, b) => a.d - b.d).map((x) => x.f);
+          // 근경도 정렬한다: 밀집 도심(강릉 등)은 900m 안에만 3,000동이 넘어서,
+          // 데이터 순서대로 자르면 화면 바로 앞 동네가 통째로 빠졌다.
           const viewportFeatures = [
-            ...bucketNear,
+            ...(bucketNear.length > MAX_TOTAL_BUILDINGS - 600 ? byDistance(bucketNear) : bucketNear),
             ...byDistance(bucketMid).slice(0, 1500),
             ...byDistance(bucketFar).slice(0, 800),
           ].slice(0, MAX_TOTAL_BUILDINGS);
