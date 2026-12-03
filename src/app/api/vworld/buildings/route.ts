@@ -129,6 +129,34 @@ const SERVER_CACHE_TTL_MS = 15 * 60 * 1000;
 const MAX_SERVER_CACHE_ENTRIES = 300;
 
 /**
+ * near=lng,lat&limit=N 이면 가까운 N동만 돌려준다.
+ * 화면은 가까운 3,000동만 쓰는데 4km 범위 전체(밀집 도심은 1.8만 동, 18MB)를 보내면
+ * 브라우저가 내려받고 파싱하는 데만 수 초가 걸렸다.
+ */
+function limitToNearest(payload: any, near: [number, number] | null, limit: number) {
+  const list: any[] = payload?.features?.features;
+  if (!near || !Array.isArray(list) || list.length <= limit) return payload;
+  const cos = Math.cos((near[1] * Math.PI) / 180);
+  const first = (f: any) => {
+    const c = f?.geometry?.coordinates;
+    return f?.geometry?.type === 'MultiPolygon' ? c?.[0]?.[0]?.[0] : c?.[0]?.[0];
+  };
+  const scored = list.map((f) => {
+    const pt = first(f);
+    const d = pt ? ((pt[0] - near[0]) * cos) ** 2 + (pt[1] - near[1]) ** 2 : Infinity;
+    return { f, d };
+  });
+  scored.sort((a, b) => a.d - b.d);
+  const kept = scored.slice(0, limit).map((x) => x.f);
+  return {
+    ...payload,
+    featureCount: kept.length,
+    totalInBbox: list.length,
+    features: { type: 'FeatureCollection', features: kept },
+  };
+}
+
+/**
  * GET /api/vworld/buildings?bbox=minLng,minLat,maxLng,maxLat&customKey=...
  * 국토교통부 브이월드(V-World) OGC WFS 1.1.0 (LT_C_SPBD) 실측 건축물대장 프록시
  */
@@ -136,6 +164,10 @@ export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
   const bboxParam = searchParams.get('bbox');
   const customKey = searchParams.get('customKey');
+  const nearParam = (searchParams.get('near') || '').split(',').map(Number);
+  const near: [number, number] | null =
+    nearParam.length === 2 && nearParam.every(Number.isFinite) ? [nearParam[0], nearParam[1]] : null;
+  const limit = Math.max(500, Math.min(20000, Number(searchParams.get('limit')) || 20000));
 
   // 1. API 키 판별 (Custom Key > 환경변수 VWORLD_API_KEY)
   const rawKey =
@@ -247,7 +279,7 @@ export async function GET(request: NextRequest) {
   const cacheKey = `${cleanKey.slice(0, 6)}_${minLng.toFixed(3)}_${minLat.toFixed(3)}_${maxLng.toFixed(3)}_${maxLat.toFixed(3)}`;
   const cached = serverVworldCache.get(cacheKey);
   if (cached && Date.now() - cached.timestamp < SERVER_CACHE_TTL_MS) {
-    return NextResponse.json(cached.data);
+    return NextResponse.json(limitToNearest(cached.data, near, limit));
   }
 
   // 3. 국토교통부 브이월드 WFS 1.1.0 API 정밀 호출
@@ -495,7 +527,7 @@ export async function GET(request: NextRequest) {
     }
     serverVworldCache.set(cacheKey, { timestamp: Date.now(), data: responsePayload });
 
-    return NextResponse.json(responsePayload);
+    return NextResponse.json(limitToNearest(responsePayload, near, limit));
   } catch (err: any) {
     const isTimeout = err.name === 'AbortError';
     const errText = isTimeout

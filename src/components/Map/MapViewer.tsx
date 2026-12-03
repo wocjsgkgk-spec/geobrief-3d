@@ -1049,6 +1049,12 @@ export const MapViewer: React.FC = () => {
 
         let features: GeoJSON.Feature<GeoJSON.Polygon | GeoJSON.MultiPolygon>[] = [];
 
+        // 실시간 데이터는 로컬 조회와 동시에 요청한다(예전에는 로컬 조회가 끝날 때까지 수 초를 기다렸다)
+        const wfsPromise = fetchVworldBuildings(bbox, [center.lng, center.lat]).catch((e) => {
+          console.warn('[V-World 3D Sync] Live WFS notice:', e);
+          return null;
+        });
+
         // 1. 국토부 공식 로컬 변환 데이터(18개 시·군 *_core.geojson) 최우선 로드
         try {
           const localRes = await fetchLocalVworldBuildings({ bbox, regionId: currentRegion, useCoreOnly: true });
@@ -1066,7 +1072,7 @@ export const MapViewer: React.FC = () => {
         // 그래서 로컬이 있어도 실시간 데이터를 함께 받아, 로컬 건물이 없는 칸만 채운다.
         {
           try {
-            const wfsRes = await fetchVworldBuildings(bbox);
+            const wfsRes = await wfsPromise;
             if (!isMountedRef.current) return;
             if (wfsRes && wfsRes.success && wfsRes.features?.features) {
               const live = wfsRes.features.features as any[];

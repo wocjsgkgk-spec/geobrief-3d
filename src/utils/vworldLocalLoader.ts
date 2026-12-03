@@ -257,6 +257,18 @@ export async function hasLocalVworldData(
   return { hasData: false };
 }
 
+const localDataMissingRegions = new Set<string>();
+
+/** 핵심본 파일이 배포에 있는지 HEAD 한 번으로 확인 */
+async function localFileExists(fileName: string): Promise<boolean> {
+  try {
+    const res = await fetch(resolveFullUrl(`/data/vworld/converted/${fileName}`), { method: 'HEAD' });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
 /**
  * 로컬 V-World 변환 건물 GeoJSON 조회 (1순위 최우선 로드)
  */
@@ -280,6 +292,16 @@ export async function fetchLocalVworldBuildings(options: {
 
   const rId = match.matchedRegionId;
   const info = match.manifestInfo;
+  // 운영(Vercel)에는 시·군 핵심본 파일이 없다. 한 번 확인되면 매 이동마다 다시 찾지 않는다.
+  if (localDataMissingRegions.has(rId)) {
+    return {
+      success: false,
+      hasLocalData: false,
+      featureCount: 0,
+      message: '로컬 브이월드 다운로드 데이터 없음 (실시간 WFS로 자동 전환)',
+      features: [],
+    };
+  }
   // useCoreOnly가 true이거나 BBOX가 강원/원주 영역 내에 있으면 즉각 30,466동 coreFile(23MB) 최우선 사용
   const preferCore = Boolean(info.coreFile) && (useCoreOnly !== false);
   const fileName = preferCore ? info.coreFile! : info.file;
@@ -348,6 +370,18 @@ export async function fetchLocalVworldBuildings(options: {
             features,
           };
         }
+        // 서버가 정상 응답했는데 0동이면 이 범위(또는 이 배포)에 로컬 데이터가 없는 것이다.
+        // 23MB 원본을 통째로 받으러 가지 않는다(운영에서는 404 두 번에 1.5초 이상 걸렸다).
+        if ((apiJson.counts?.buildings ?? 0) === 0 && typeof window !== 'undefined' && !(await localFileExists(info.coreFile || info.file))) {
+          localDataMissingRegions.add(rId);
+        }
+        return {
+          success: false,
+          hasLocalData: false,
+          featureCount: 0,
+          message: '로컬 뷰포트 데이터 없음 (실시간 WFS로 자동 전환)',
+          features: [],
+        };
       }
     }
 

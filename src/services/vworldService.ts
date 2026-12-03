@@ -228,7 +228,8 @@ const CLIENT_CACHE_TTL_MS = 10 * 60 * 1000; // 10분
  * @returns VworldFetchResult 객체
  */
 export async function fetchVworldBuildings(
-  bbox: [number, number, number, number]
+  bbox: [number, number, number, number],
+  near?: [number, number]
 ): Promise<VworldFetchResult> {
   const activeKey = getEffectiveVworldKey();
 
@@ -244,14 +245,16 @@ export async function fetchVworldBuildings(
 
   // 2) 클라이언트 인메모리 캐시 선확인
   const [minLng, minLat, maxLng, maxLat] = bbox;
-  const cacheKey = `${minLng.toFixed(3)}_${minLat.toFixed(3)}_${maxLng.toFixed(3)}_${maxLat.toFixed(3)}`;
+  // near가 있으면 서버가 가까운 4,500동만 보낸다(밀집 도심 18MB → 약 4MB)
+  const nearQuery = near ? `&near=${near[0].toFixed(5)},${near[1].toFixed(5)}&limit=4500` : '';
+  const cacheKey = `${minLng.toFixed(3)}_${minLat.toFixed(3)}_${maxLng.toFixed(3)}_${maxLat.toFixed(3)}${nearQuery}`;
   const cached = clientBuildingsCache.get(cacheKey);
   if (cached && Date.now() - cached.timestamp < CLIENT_CACHE_TTL_MS) {
     return cached.data;
   }
 
   const proxyUrl = resolveFullUrl(
-    `/api/vworld/buildings?bbox=${minLng},${minLat},${maxLng},${maxLat}&maxFeatures=25000&customKey=${encodeURIComponent(
+    `/api/vworld/buildings?bbox=${minLng},${minLat},${maxLng},${maxLat}&maxFeatures=25000${nearQuery}&customKey=${encodeURIComponent(
       activeKey
     )}`
   );

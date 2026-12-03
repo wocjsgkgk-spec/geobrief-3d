@@ -66,14 +66,21 @@ export class MilitarySiteVisualizer {
     const c = map.getCenter();
     const cos = Math.cos((c.lat * Math.PI) / 180);
     this.markers.forEach((marker, id) => {
-      const el = marker.getElement();
-      if (!el) return;
       const p = marker.getLngLat();
       const km = Math.hypot((p.lng - c.lng) * 111.32 * cos, (p.lat - c.lat) * 110.57);
       const show = this.isVisible && (id === this.selectedSiteId || km <= maxKm);
-      el.style.display = show ? 'block' : 'none';
+      // 숨길 마커는 지도에서 떼어 낸다. display:none으로만 숨기면 MapLibre가 지형 가림 판정을 위해
+      // 마커마다 100ms 간격으로 깊이 버퍼를 readPixels(GPU 동기 대기)해서 화면이 끊겼다.
+      if (show && !this.attachedMarkerIds.has(id)) {
+        marker.addTo(map);
+        this.attachedMarkerIds.add(id);
+      } else if (!show && this.attachedMarkerIds.has(id)) {
+        marker.remove();
+        this.attachedMarkerIds.delete(id);
+      }
     });
   };
+  private attachedMarkerIds = new Set<string>();
 
   /**
    * 지도에서 레이어 및 마커 안전 해제
@@ -459,8 +466,16 @@ export class MilitarySiteVisualizer {
         element: el,
         anchor: 'bottom',
       })
-        .setLngLat(site.center)
-        .addTo(this.map);
+        .setLngLat(site.center);
+      // MapLibre는 지형이 켜져 있으면 이동 중 매 프레임(마커당 100ms마다) 깊이 버퍼를 readPixels로 읽어
+      // 산 뒤에 가려졌는지 판정한다. GPU 동기 대기라 화면이 끊기므로 이동이 끝났을 때(moveend)만 판정한다.
+      // (_updateOpacity는 MapLibre 내부 메서드: maplibre-gl v5 Marker._update에서 moveend일 때 true로 호출)
+      const updateOpacity = (marker as any)._updateOpacity?.bind(marker);
+      if (updateOpacity) {
+        (marker as any)._updateOpacity = (force = false) => {
+          if (force) updateOpacity(true);
+        };
+      }
 
       this.markers.set(site.id, marker);
     }
@@ -470,5 +485,6 @@ export class MilitarySiteVisualizer {
   private clearMarkers(): void {
     this.markers.forEach((marker) => marker.remove());
     this.markers.clear();
+    this.attachedMarkerIds.clear();
   }
 }
