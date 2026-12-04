@@ -803,30 +803,51 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
     }
   };
 
-  private hasReanchoredForRegion = false;
   private hasReceivedExternalFeatures = false;
   private b3dmPurgeTimer: any = null;
 
+  /**
+   * 임시 고도(저해상도 DEM·기본 표고)로 지은 건물을 정밀 DEM이 올라온 뒤 다시 앉힌다.
+   * 예전에는 지역당 한 번만 해서, 그 뒤 들어온 산지 건물이 수십 m 떠 있는 채로 남았다.
+   * 이제는 임시 건물 중 상당수가 정밀 DEM을 갖게 됐을 때만(빈 재빌드 반복 방지) 4초 간격으로 다시 짓는다.
+   */
+  private lastReanchorAt = 0;
+
+  private countTemporaryWithPreciseDem(): { ready: number; sampled: number } {
+    if (!this.map) return { ready: 0, sampled: 0 };
+    let ready = 0;
+    let sampled = 0;
+    for (const key of this.temporaryElevationBuildingKeys) {
+      if (sampled >= 200) break;
+      const f = this.persistentBuildingMap.get(key);
+      if (!f || !f.geometry) continue;
+      const ring = (f.geometry.type === 'Polygon' ? f.geometry.coordinates[0] : f.geometry.coordinates[0]?.[0]) as number[][] | undefined;
+      if (!ring || ring.length === 0) continue;
+      let x = 0, y = 0;
+      for (const q of ring) { x += q[0]; y += q[1]; }
+      sampled++;
+      if (elevationCache.hasPreciseDem(this.map, [x / ring.length, y / ring.length])) ready++;
+    }
+    return { ready, sampled };
+  }
+
   public reanchorTemporaryElevationBuildings(): void {
-    if (!this.map || this.isMoving || this.isBuildingGeometry || this.hasReanchoredForRegion || this.temporaryElevationBuildingKeys.size === 0) return;
+    if (!this.map || this.isMoving || this.isBuildingGeometry || this.temporaryElevationBuildingKeys.size === 0) return;
     if (this.reanchorDebounceTimer) clearTimeout(this.reanchorDebounceTimer);
+    const wait = Math.max(1200, 4000 - (performance.now() - this.lastReanchorAt));
     this.reanchorDebounceTimer = setTimeout(() => {
       this.reanchorDebounceTimer = null;
-      if (!this.map || this.isMoving || this.isBuildingGeometry || this.hasReanchoredForRegion || this.temporaryElevationBuildingKeys.size === 0) return;
-      const centerElev = typeof this.map.queryTerrainElevation === 'function'
-        ? this.map.queryTerrainElevation(this.map.getCenter())
-        : null;
-      if (centerElev === null || centerElev === undefined || !Number.isFinite(centerElev) || centerElev <= 0) {
-        return; // DEM 아직 미로드 시 무의미한 재빌드 루프 차단
+      if (!this.map || this.isMoving || this.isBuildingGeometry || this.temporaryElevationBuildingKeys.size === 0) return;
+      const { ready, sampled } = this.countTemporaryWithPreciseDem();
+      if (sampled === 0 || ready < Math.min(20, sampled) && ready < sampled * 0.25) {
+        return; // 정밀 DEM이 아직 거의 없으면 다시 지어도 그대로라 생략
       }
-      this.hasReanchoredForRegion = true;
+      this.lastReanchorAt = performance.now();
       this.temporaryElevationBuildingKeys.clear();
-      this.persistentBuildingMap.clear();
       this.lastPhotorealCovered = 0;
       this.resetAccumulatedBuffers();
-      this.hasInitialBuilt = false;
-      this.extractAndBuildFromMap();
-    }, 1200);
+      this.buildRealisticCityMesh(Array.from(this.persistentBuildingMap.values()));
+    }, wait);
   }
 
   private terrainDebounceTimer: any = null;
@@ -1285,7 +1306,6 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
     }
     this.isBuildingGeometry = false;
     this.hasInitialBuilt = false;
-    this.hasReanchoredForRegion = false;
     this.hasReceivedExternalFeatures = false;
     if (this.b3dmPurgeTimer) {
       clearTimeout(this.b3dmPurgeTimer);
@@ -2017,10 +2037,11 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
 
       if (isTerrainActive) {
         try {
-          const cached = elevationCache.getFromMap(map, [cLng, cLat]);
-          if (cached > 0) {
-            rawElev = cached;
-            hasPreciseElev = true;
+          // 저해상도 DEM(z≤11) 값은 산지에서 수십 m 틀리므로 임시 고도로 두고 정밀 DEM 로드 후 다시 앉힌다
+          const q = elevationCache.getFromMapChecked(map, [cLng, cLat]);
+          if (q.elevation > 0) {
+            rawElev = q.elevation;
+            hasPreciseElev = q.precise;
           }
         } catch {}
 
@@ -2043,10 +2064,10 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
         try {
           const pA = rawCoords[0];
           const pB = rawCoords[Math.floor(rawCoords.length * 0.5)];
-          const eA = elevationCache.getFromMap(map, [pA[0], pA[1]]);
-          const eB = elevationCache.getFromMap(map, [pB[0], pB[1]]);
-          if (eA > 0 && eA < minCornerElev) minCornerElev = eA;
-          if (eB > 0 && eB < minCornerElev) minCornerElev = eB;
+          const eA = elevationCache.getFromMapChecked(map, [pA[0], pA[1]]);
+          const eB = elevationCache.getFromMapChecked(map, [pB[0], pB[1]]);
+          if (eA.precise && eA.elevation > 0 && eA.elevation < minCornerElev) minCornerElev = eA.elevation;
+          if (eB.precise && eB.elevation > 0 && eB.elevation < minCornerElev) minCornerElev = eB.elevation;
         } catch {}
       }
       const slopeEmbedM = isTerrainActive && hasPreciseElev

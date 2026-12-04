@@ -9,6 +9,31 @@
 
 import type maplibregl from 'maplibre-gl';
 
+/** 이 줌 이상 DEM에서 얻은 고도만 확정값으로 캐시한다 (z11 이하는 산지에서 수십 m 오차) */
+const PRECISE_DEM_ZOOM = 12;
+
+/**
+ * 지형(DEM) 소스에 로드된 타일 목록. MapLibre 내부 구조라 버전별로 경로가 다르다
+ * (v5: terrain.tileManager.tileManager._inViewTiles, 이전: terrain.sourceCache.sourceCache._tiles).
+ * 읽을 수 없으면 null.
+ */
+function listDemTiles(map: maplibregl.Map): any[] | null {
+  const terrain = (map as any).terrain;
+  const outer = terrain?.tileManager ?? terrain?.sourceCache;
+  const inner = outer?.tileManager ?? outer?.sourceCache;
+  if (!inner) return null;
+  const out: any[] = [];
+  const add = (store: any) => {
+    if (!store) return;
+    if (typeof store.getAllTiles === 'function') out.push(...store.getAllTiles());
+    else if (store._tiles) out.push(...Object.values(store._tiles));
+    else if (store instanceof Map) out.push(...store.values());
+    else if (typeof store === 'object') out.push(...Object.values(store));
+  };
+  add(inner._inViewTiles ?? inner._tiles);
+  return out.length > 0 ? out : null;
+}
+
 export class ElevationCache {
   private cache = new Map<string, number>();
   private maxCacheSize = 20000;
@@ -82,16 +107,78 @@ export class ElevationCache {
   }
 
   /**
-   * MapLibre Map 인스턴스를 통한 고도 조회 및 캐싱
+   * MapLibre Map 인스턴스를 통한 고도 조회 및 캐싱.
+   * 지역 이동 직후에는 저해상도 DEM(z≤11)만 올라와 있어 산지에서 수십 m 틀린 값이 나온다
+   * (태백 황지동: z11=759.5m, z12+=683.7m). 그런 값은 돌려주되 캐시에는 넣지 않는다.
    */
   public getFromMap(map: maplibregl.Map | null, coord: [number, number]): number {
-    if (!map || !coord) return 0;
-    return this.get(coord, (c) => {
-      if (typeof map.queryTerrainElevation === 'function') {
-        return map.queryTerrainElevation(c);
+    return this.getFromMapChecked(map, coord).elevation;
+  }
+
+  /**
+   * 고도와 함께 그 값이 정밀 DEM(z≥12)에서 나온 것인지 알려준다.
+   * precise=false면 호출 측은 임시 고도로 취급해 정밀 DEM 로드 후 다시 앉혀야 한다.
+   */
+  public getFromMapChecked(map: maplibregl.Map | null, coord: [number, number]): { elevation: number; precise: boolean } {
+    if (!map || !coord || !Number.isFinite(coord[0]) || !Number.isFinite(coord[1])) return { elevation: 0, precise: false };
+    const key = this.makeCoordKey(coord[0], coord[1]);
+    const cached = this.cache.get(key);
+    if (cached !== undefined) return { elevation: cached, precise: true };
+    if (this.isInteractionLocked || typeof map.queryTerrainElevation !== 'function') return { elevation: 0, precise: false };
+
+    const q = map.queryTerrainElevation(coord as any);
+    if (q === null || q === undefined || !Number.isFinite(q)) return { elevation: 0, precise: false };
+    const elevation = Math.round(q * 10) / 10;
+    if (elevation <= 0) return { elevation, precise: false };
+
+    const precise = this.demZoomAt(map, coord[0], coord[1]) >= PRECISE_DEM_ZOOM;
+    if (precise) {
+      if (this.cache.size >= this.maxCacheSize) {
+        const firstKey = this.cache.keys().next().value;
+        if (firstKey) this.cache.delete(firstKey);
       }
-      return 0;
-    });
+      this.cache.set(key, elevation);
+    }
+    return { elevation, precise };
+  }
+
+  /** 정밀 DEM이 해당 지점에 올라왔는지 (캐시에 있거나 z≥12 타일이 로드됨) */
+  public hasPreciseDem(map: maplibregl.Map | null, coord: [number, number]): boolean {
+    if (!map || !coord) return false;
+    if (this.cache.has(this.makeCoordKey(coord[0], coord[1]))) return true;
+    return this.demZoomAt(map, coord[0], coord[1]) >= PRECISE_DEM_ZOOM;
+  }
+
+  private loadedDemTiles = new Set<string>();
+  private loadedDemMaxZ = -1;
+  private loadedDemStamp = 0;
+
+  /**
+   * 해당 지점을 덮는 로드된 DEM 타일의 최대 줌. DEM 소스 내부 구조를 읽을 수 없으면 99(검사 생략).
+   */
+  private demZoomAt(map: maplibregl.Map, lng: number, lat: number): number {
+    const tiles = listDemTiles(map);
+    if (!tiles) return 99;
+    const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    if (now - this.loadedDemStamp > 250) {
+      this.loadedDemStamp = now;
+      this.loadedDemTiles.clear();
+      this.loadedDemMaxZ = -1;
+      for (const t of tiles) {
+        const c = t?.tileID?.canonical;
+        if (!c || !t.dem) continue;
+        this.loadedDemTiles.add(`${c.z}/${c.x}/${c.y}`);
+        if (c.z > this.loadedDemMaxZ) this.loadedDemMaxZ = c.z;
+      }
+    }
+    const sinLat = Math.sin((lat * Math.PI) / 180);
+    const fx = (lng + 180) / 360;
+    const fy = 0.5 - Math.log((1 + sinLat) / (1 - sinLat)) / (4 * Math.PI);
+    for (let z = this.loadedDemMaxZ; z >= 0; z--) {
+      const n = 1 << z;
+      if (this.loadedDemTiles.has(`${z}/${Math.floor(fx * n)}/${Math.floor(fy * n)}`)) return z;
+    }
+    return -1;
   }
 
   /**

@@ -392,97 +392,69 @@ function drawApartmentFacade(ctx: CanvasRenderingContext2D, w: number, h: number
     return;
   }
 
-  // 1-Bay (3.2m) × 1-Floor (3.0m) Korean Apartment Veranda Unit at 1024×1024
-  const baseColors = ['#ffffff', '#fcfbf9', '#f8fafc', '#fefce8', '#f5f7fa'];
-  const baseColor = baseColors[variant % baseColors.length];
+  // 한 칸 = 1베이(3.2m) × 1층(3.0m). 텍스처 가로 4칸(12.8m)을 한 세대로 보고
+  // [거실 발코니 유리 2칸] → [실외기실 루버] → [침실 창 벽] 순서로 그린다.
+  // 모든 칸에 같은 창+기둥을 반복하면 오피스 격자처럼 보이므로 세대 리듬을 준다.
+  const walls = ['#e9e5dc', '#e4e1da', '#ebe7df', '#e2ddd3'];
+  const sashes = ['#f4f4f1', '#eceeee', '#5c636b', '#f1efea'];
+  const wall = walls[variant % walls.length];
+  const sash = sashes[variant % sashes.length];
+  const tone = variant % 2 === 0 ? 'neutral' : 'green';
+  const col = CELL_SEED > 0 ? (CELL_SEED - 1) % 4 : 1;
 
-  ctx.fillStyle = baseColor;
+  ctx.fillStyle = wall;
   ctx.fillRect(0, 0, w, h);
 
-  // 1) Upper floor slab dividing band (0 ~ 90px) - 부드러운 V-World 실사 톤
-  ctx.fillStyle = '#e8edf2';
-  ctx.fillRect(0, 0, w, 90);
-  ctx.fillStyle = 'rgba(100, 116, 139, 0.22)';
-  ctx.fillRect(0, 85, w, 8);
+  const glassTop = 70;
+  const slabTop = 880; // 슬래브 밴드(약 0.42m)
 
-  // 2) Lower floor slab dividing band (930 ~ 1024px)
-  ctx.fillStyle = '#e8edf2';
-  ctx.fillRect(0, 930, w, 94);
-  ctx.fillStyle = 'rgba(100, 116, 139, 0.16)';
-  ctx.fillRect(0, 925, w, 6);
-
-  // 3) Left and Right Concrete Structural Pier Columns
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.04)';
-  ctx.fillRect(0, 0, 90, h);
-  ctx.fillRect(w - 90, 0, 90, h);
-
-  // 4) Balcony Veranda Window Outer Frame (x: 100 to 924, y: 115 to 915)
-  const winX = 100;
-  const winY = 115;
-  const winW = w - 200; // 824px wide (2.57m actual glass width)
-  const winH = 800; // 800px high (2.34m actual glass height)
-
-  const sashColors = ['#ffffff', '#ffffff', '#1e293b', '#334155', '#475569'];
-  ctx.fillStyle = sashColors[variant % sashColors.length];
-  ctx.fillRect(winX - 12, winY - 12, winW + 24, winH + 24);
-
-  // 5) High-Performance Tinted Double-Glazed Glass with Sky Reflection
-  paintGlass(ctx, winX, winY, winW, winH, variant % 2 === 0 ? 'neutral' : 'green');
-
-  // 7) Central Sliding Sash Divider (Mullion, x = 502~522)
-  ctx.fillStyle = sashColors[variant % sashColors.length];
-  ctx.fillRect(winX + winW * 0.5 - 10, winY, 20, winH);
-  ctx.strokeStyle = 'rgba(0, 0, 0, 0.25)';
-  ctx.lineWidth = 2;
-  ctx.strokeRect(winX + winW * 0.5 - 10, winY, 20, winH);
-
-  // 8) Balcony Lower Safety Guardrail (하단 1.1m 안전 난간, y: 520 to 890)
-  const railTopY = winY + winH * 0.52;
-  const railH = winY + winH - railTopY;
-
-  // Railing glass semi-transparent tinted backdrop
-  ctx.fillStyle = 'rgba(226, 232, 240, 0.25)';
-  ctx.fillRect(winX, railTopY, winW, railH);
-
-  // Top Stainless Handrail
-  ctx.fillStyle = '#f1f5f9';
-  ctx.fillRect(winX, railTopY - 6, winW, 14);
-  ctx.fillStyle = 'rgba(100, 116, 139, 0.7)';
-  ctx.fillRect(winX, railTopY + 8, winW, 3); // shadow under handrail
-
-  // 8 Vertical Balustrade Bars
-  const numBars = 8;
-  const barSpacing = winW / (numBars + 1);
-  ctx.lineWidth = 5;
-  for (let b = 1; b <= numBars; b++) {
-    const bx = winX + b * barSpacing;
-    ctx.strokeStyle = '#f8fafc';
-    ctx.beginPath();
-    ctx.moveTo(bx, railTopY + 8);
-    ctx.lineTo(bx, winY + winH - 6);
-    ctx.stroke();
-
-    ctx.strokeStyle = 'rgba(100, 116, 139, 0.45)';
-    ctx.beginPath();
-    ctx.moveTo(bx + 2, railTopY + 8);
-    ctx.lineTo(bx + 2, winY + winH - 6);
-    ctx.stroke();
+  if (col === 0 || col === 1) {
+    // 거실 확장 발코니: 두 칸에 걸친 연속 유리(6.4m), 기둥 없음
+    ctx.fillStyle = sash;
+    ctx.fillRect(0, glassTop - 10, w, slabTop - glassTop + 10);
+    paintGlass(ctx, 0, glassTop, w, slabTop - glassTop - 8, tone);
+    // 미닫이 샤시 세로살(칸당 2개)
+    ctx.fillStyle = sash;
+    for (const mx of [w * 0.5, col === 0 ? 14 : w - 14]) ctx.fillRect(mx - 9, glassTop, 18, slabTop - glassTop);
+    // 유리 난간(하단 1.1m)과 손스침
+    const railY = glassTop + (slabTop - glassTop) * 0.6;
+    ctx.fillStyle = 'rgba(222, 228, 232, 0.28)';
+    ctx.fillRect(0, railY, w, slabTop - railY);
+    ctx.fillStyle = '#dfe3e5';
+    ctx.fillRect(0, railY - 5, w, 11);
+    ctx.fillStyle = 'rgba(70, 80, 90, 0.35)';
+    ctx.fillRect(0, railY + 6, w, 3);
+  } else if (col === 2) {
+    // 실외기실 루버 + 작은 다용도실 창
+    ctx.fillStyle = '#7d858c';
+    ctx.fillRect(60, 150, 420, slabTop - 210);
+    ctx.fillStyle = '#9aa2a8';
+    for (let ly = 162; ly < slabTop - 70; ly += 22) ctx.fillRect(66, ly, 408, 9);
+    ctx.fillStyle = 'rgba(30, 35, 40, 0.25)';
+    ctx.fillRect(60, slabTop - 64, 420, 4);
+    ctx.fillStyle = sash;
+    ctx.fillRect(600, 260, 300, 380);
+    paintGlass(ctx, 612, 272, 276, 356, tone);
+  } else {
+    // 침실 창이 있는 벽 + 세대 경계 홈
+    ctx.fillStyle = sash;
+    ctx.fillRect(170, 190, 620, 560);
+    paintGlass(ctx, 184, 204, 592, 532, tone);
+    ctx.fillStyle = sash;
+    ctx.fillRect(470, 204, 16, 532);
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.10)';
+    ctx.fillRect(160, 750, 640, 10); // 창 밑 그림자
+    ctx.fillStyle = 'rgba(60, 60, 60, 0.22)';
+    ctx.fillRect(w - 18, 0, 18, h); // 세대 경계 홈
   }
 
-  // 9) Air conditioner outdoor unit louver grille (실외기실 루버)
-  const acW = 220;
-  const acH = 150;
-  const acX = winX + winW - acW - 20;
-  const acY = winY + winH - acH - 18;
-  ctx.fillStyle = '#334155';
-  ctx.fillRect(acX, acY, acW, acH);
-  ctx.strokeStyle = '#94a3b8';
-  ctx.lineWidth = 2;
-  ctx.strokeRect(acX, acY, acW, acH);
-  ctx.fillStyle = '#64748b';
-  for (let ly = acY + 12; ly < acY + acH - 8; ly += 16) {
-    ctx.fillRect(acX + 6, ly, acW - 12, 6);
-  }
+  // 층마다 이어지는 슬래브 밴드: 아파트 특유의 강한 수평선
+  ctx.fillStyle = '#f2f0eb';
+  ctx.fillRect(0, slabTop, w, h - slabTop);
+  ctx.fillStyle = 'rgba(40, 45, 50, 0.30)';
+  ctx.fillRect(0, h - 10, w, 10); // 슬래브 아래 그림자
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.5)';
+  ctx.fillRect(0, slabTop, w, 5);
 }
 
 function drawPublicHQFacade(ctx: CanvasRenderingContext2D, w: number, h: number, variant: number) {
