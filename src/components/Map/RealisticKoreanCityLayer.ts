@@ -870,7 +870,8 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
       this.temporaryElevationBuildingKeys.clear();
       this.temporaryElevationUsed.clear();
       this.lastPhotorealCovered = 0;
-      this.requestFullRebuild();
+      // 고도가 틀린 건물(떠 있거나 기둥이 길게 드러난 건물)은 빨리 바로잡는다: 일반 재빌드 간격(12초) 대신 4초
+      this.requestFullRebuild(4000);
     }, wait);
   }
 
@@ -1454,9 +1455,14 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
    * 실사 타일 유입·정밀 지형 재배치·줌 변화가 몇 초 간격으로 겹치면, 3천 동을 다 짓기 전에 매번
    * 처음부터 다시 시작해 화면이 수백 동에서 멈춰 있었다(원주 첫 로딩 66초 후 515동).
    */
-  private requestFullRebuild(): void {
-    if (this.pendingRebuildTimer) return;
-    const wait = this.lastFullRebuildAt + RealisticKoreanCityLayer.MIN_FULL_REBUILD_GAP_MS - performance.now();
+  private requestFullRebuild(minGapMs = RealisticKoreanCityLayer.MIN_FULL_REBUILD_GAP_MS): void {
+    const wait = this.lastFullRebuildAt + minGapMs - performance.now();
+    if (this.pendingRebuildTimer) {
+      // 이미 예약돼 있어도 더 급한 요청(임시 고도 보정)이면 앞당긴다
+      if (wait > 0 && minGapMs >= RealisticKoreanCityLayer.MIN_FULL_REBUILD_GAP_MS) return;
+      clearTimeout(this.pendingRebuildTimer);
+      this.pendingRebuildTimer = null;
+    }
     if (wait <= 0) {
       this.rebuildKeepingVisibleMesh();
       return;
@@ -2405,6 +2411,7 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
 
       let featureIdx = 0;
       let newlyAddedCount = 0;
+      const deferredOnce = new Set<string>();
       let cachedCenterElev = 0;
       try {
         if (typeof map.queryTerrainElevation === 'function') {
@@ -2461,6 +2468,18 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
           // [캐시 히트] 이미 지오메트리가 생성된 건물은 즉시 스킵 (0ms)
           if (this.builtBuildingKeys.has(key)) {
             continue;
+          }
+
+          // 정밀 지형(DEM z12)이 아직 없는 건물은 이번 작업의 맨 뒤로 한 번 미룬다.
+          // 저해상도 고도로 먼저 지으면 떠 있거나 기둥이 3층 벽처럼 드러났다가, 채움이 끝난 뒤 재빌드에서야 바로잡혔다.
+          if (!deferredOnce.has(key) && map.getTerrain()) {
+            const g: any = feat.geometry;
+            const p0 = g?.type === 'Polygon' ? g.coordinates?.[0]?.[0] : g?.coordinates?.[0]?.[0]?.[0];
+            if (p0 && !elevationCache.hasPreciseDem(map, [p0[0], p0[1]])) {
+              deferredOnce.add(key);
+              features.push(feat);
+              continue;
+            }
           }
 
           const bldgResult = this.processSingleBuildingFeature(feat, metersPerLng, metersPerLat, map, cachedCenter, cachedCenterElev);
