@@ -751,9 +751,15 @@ function applyLiveFloorCounts(localFeats: any[], live: any[]): any[] {
     const floors = Number(lp.gro_flo_co);
     const purpose = String(lp.main_purps_nm || lp.main_purps_cd_nm || '');
     // 실시간 쪽이 주택으로 잘못 등록된 경우가 있다(삼척시청사 자리에 '1층 단독주택' 폴리곤).
-    // 로컬에 비주거 용도(업무·교육 등)가 기록돼 있으면 로컬 층수를 그대로 둔다.
+    // 로컬에 이름 있는 비주거 건물(업무·교육 등)이 기록돼 있으면 로컬 층수를 그대로 둔다.
+    // 근린생활시설은 로컬 층수가 추정치(최소 4층)라 제외한다.
     const localPurpose = String(f.properties?.main_purps_cd_nm || '');
-    if (localPurpose && !/주택|아파트/.test(localPurpose) && /단독|연립|다세대/.test(purpose)) return f;
+    const localName = String(f.properties?.name || '');
+    if (
+      localPurpose && !/주택|아파트|근린/.test(localPurpose) &&
+      localName && localName !== '건축물' &&
+      /단독|연립|다세대/.test(purpose)
+    ) return f;
     const props = { ...(f.properties || {}) };
     props.gro_flo_co = floors;
     props.grnd_flr = floors;
