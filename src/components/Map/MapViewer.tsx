@@ -785,6 +785,7 @@ export const MapViewer: React.FC = () => {
   const threeboxLayerRef = useRef<ThreeboxBuildingLayer | null>(null);
   const lod2BuildingEngineRef = useRef<LOD2BuildingEngine | null>(null);
   const realisticKoreanCityLayerRef = useRef<RealisticKoreanCityLayer | null>(null);
+  const polygonCountTickRef = useRef<() => void>(() => {});
   const smartCityComplexLayerRef = useRef<SmartCityComplex3DLayer | null>(null);
   const proceduralTreesLayerRef = useRef<ProceduralTrees3DLayer | null>(null);
   const photorealTilesLayerRef = useRef<PhotorealTilesLayer | null>(null);
@@ -3523,6 +3524,7 @@ export const MapViewer: React.FC = () => {
           const realisticLayer = new RealisticKoreanCityLayer({
             onBuildingCountChange: (cnt) => {
               realtimeMetricsRef.current.renderedBuildingCount = cnt;
+              polygonCountTickRef.current();
               const badgeEl = document.getElementById('realtime-metrics-badge');
               if (badgeEl) {
                 badgeEl.textContent = `[V-World 실사 3D | 화면 건물: ${cnt.toLocaleString()}동 | EL. +350m | 55° 틸트 | 레이어: ${realtimeMetricsRef.current.activeLayersCount || 19}개]`;
@@ -6248,9 +6250,24 @@ export const MapViewer: React.FC = () => {
     }
   }, [completedPolygon]);
 
+  // 다각형이 떠 있는 동안 건물이 더 로드되면 '구역 내 건물' 수를 다시 센다(1.5초 이상 간격)
+  const hasPolygonRef = useRef(false);
+  hasPolygonRef.current = Boolean(completedPolygon);
+  const [polygonCountTick, setPolygonCountTick] = useState(0);
+  polygonCountTickRef.current = () => {
+    if (hasPolygonRef.current) setPolygonCountTick((t) => t + 1);
+  };
+
   const polygonBuildingCount = useMemo(() => {
     if (!completedPolygon || !mapRef.current) return 0;
     try {
+      // 실제로 건물을 그리는 절차적 3D 레이어 기준으로 센다(예전 fill-extrusion 레이어는 숨겨져 있어 늘 0동이었다)
+      const ring = (completedPolygon.geometry as GeoJSON.Polygon | undefined)?.coordinates?.[0];
+      const rkc = realisticKoreanCityLayerRef.current;
+      if (rkc && ring) {
+        const n = rkc.countBuildingsInPolygon(ring);
+        if (n > 0) return n;
+      }
       const map = mapRef.current;
       const bldgLayerIds = [
         'real-bldg-tier2-mainwall',
@@ -6284,7 +6301,7 @@ export const MapViewer: React.FC = () => {
     } catch {
       return 0;
     }
-  }, [completedPolygon, isMapLoaded]);
+  }, [completedPolygon, isMapLoaded, polygonCountTick]);
 
   const polygonMeanElev = useMemo(() => {
     if (!completedPolygon || !mapRef.current) return 142;

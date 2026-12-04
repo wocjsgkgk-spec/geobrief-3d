@@ -961,6 +961,49 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
     return this.builtBuildingKeys.size;
   }
 
+  /**
+   * 다각형(측정·부지 경계) 안 실제 건물 수. 화면에 보이는 것과 같게, 마스터플랜 보기에서 비운
+   * 군 유휴부지 내부 건물은 빼고 실사 모델로 대체된 건물은 센다.
+   */
+  public countBuildingsInPolygon(ring: number[][]): number {
+    if (!ring || ring.length < 4) return 0;
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    for (const [x, y] of ring) {
+      if (x < minX) minX = x;
+      if (x > maxX) maxX = x;
+      if (y < minY) minY = y;
+      if (y > maxY) maxY = y;
+    }
+    const inside = (px: number, py: number) => {
+      let hit = false;
+      for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+        const [xi, yi] = ring[i];
+        const [xj, yj] = ring[j];
+        if (yi > py !== yj > py && px < ((xj - xi) * (py - yi)) / (yj - yi) + xi) hit = !hit;
+      }
+      return hit;
+    };
+    let n = 0;
+    for (const f of this.persistentBuildingMap.values()) {
+      const g: any = f.geometry;
+      const pts: number[][] | undefined = g?.type === 'Polygon' ? g.coordinates?.[0] : g?.coordinates?.[0]?.[0];
+      if (!pts?.length) continue;
+      let cx = 0;
+      let cy = 0;
+      for (const p of pts) {
+        cx += p[0];
+        cy += p[1];
+      }
+      cx /= pts.length;
+      cy /= pts.length;
+      if (cx < minX || cx > maxX || cy < minY || cy > maxY) continue;
+      if (!inside(cx, cy)) continue;
+      if (shouldClearMilitarySiteBuilding(cx, cy)) continue;
+      n++;
+    }
+    return n;
+  }
+
   public get builtCount(): number {
     return this.builtBuildingKeys.size;
   }
