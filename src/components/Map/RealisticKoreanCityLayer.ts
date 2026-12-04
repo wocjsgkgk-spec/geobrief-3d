@@ -2213,7 +2213,8 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
       // 실제 층수가 있으면 랜드마크 사전의 높이(예: 홍천군청 32m, 실제는 4~5층) 대신 층수 기반 높이를 쓴다
       const realFloors = Number(featProps.gro_flo_co || featProps.grnd_flr || featProps.levels || 0) || 0;
       if (landmarkInfo && realFloors > 0) {
-        landmarkInfo = { ...landmarkInfo, targetHeight: height, heightFromFloors: true };
+        // 실제 층수가 있는 학교 교사동은 학교 전용 형상(유리 격자처럼 보임) 대신 일반 빌더의 도장·화강석 외벽으로 그린다
+        landmarkInfo = landmarkInfo.type === 'school' ? null : { ...landmarkInfo, targetHeight: height, heightFromFloors: true };
       }
       if (landmarkInfo) {
         const landmarkH = landmarkInfo.heightFromFloors ? height : Math.max(14.0, landmarkInfo.targetHeight || height);
