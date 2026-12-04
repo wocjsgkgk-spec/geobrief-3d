@@ -31,6 +31,8 @@ export interface LandmarkInfo {
   type: LandmarkType;
   name: string;
   targetHeight?: number;
+  /** targetHeight가 실제 층수에서 나온 값이면 true(빌더별 최소 높이로 부풀리지 않음) */
+  heightFromFloors?: boolean;
   hasHelipad?: boolean;
   hasClockTower?: boolean;
   hasCanopy?: boolean;
@@ -354,7 +356,9 @@ export function buildGovernmentMultipartMesh(options: LandmarkBuildOptions): voi
   const ptCount = pts2D.length;
   if (ptCount < 3) return;
 
-  const totalH = Math.max(18.0, landmark.targetHeight || options.height);
+  const totalH = landmark.heightFromFloors
+    ? Math.max(8.0, landmark.targetHeight || options.height)
+    : Math.max(18.0, landmark.targetHeight || options.height);
   const podiumH = Math.min(12.0, totalH * 0.40);
   const towerH = totalH - podiumH;
 
@@ -632,7 +636,9 @@ export function buildSchoolMultipartMesh(options: LandmarkBuildOptions): void {
   const ptCount = pts2D.length;
   if (ptCount < 3) return;
 
-  const height = Math.max(14.0, Math.min(18.0, options.landmark.targetHeight || options.height || 16.0));
+  const height = options.landmark.heightFromFloors
+    ? Math.max(6.0, options.landmark.targetHeight || options.height)
+    : Math.max(14.0, Math.min(18.0, options.landmark.targetHeight || options.height || 16.0));
   const topElev = baseElev + height;
   const groundElev = Math.max(0, baseElev - 1.8);
 
@@ -769,7 +775,9 @@ export function buildHospitalMultipartMesh(options: LandmarkBuildOptions): void 
   const ptCount = pts2D.length;
   if (ptCount < 3) return;
 
-  const height = Math.max(22.0, landmark.targetHeight || options.height || 36.0);
+  const height = landmark.heightFromFloors
+    ? Math.max(6.0, landmark.targetHeight || options.height)
+    : Math.max(22.0, landmark.targetHeight || options.height || 36.0);
   const topElev = baseElev + height;
   const groundElev = Math.max(0, baseElev - 1.8);
 
@@ -935,7 +943,9 @@ export function buildKtxStationMesh(options: LandmarkBuildOptions): void {
   const ptCount = pts2D.length;
   if (ptCount < 3) return;
 
-  const totalH = Math.max(14.0, options.landmark.targetHeight || options.height || 16.5);
+  const totalH = options.landmark.heightFromFloors
+    ? Math.max(6.0, options.landmark.targetHeight || options.height)
+    : Math.max(14.0, options.landmark.targetHeight || options.height || 16.5);
   const lobbyH = 6.0;
   const archH = totalH - lobbyH;
   const lobbyTopElev = baseElev + lobbyH;
@@ -1041,7 +1051,9 @@ export function buildPoliceFireMesh(options: LandmarkBuildOptions): void {
   const ptCount = pts2D.length;
   if (ptCount < 3) return;
 
-  const height = Math.max(14.0, options.landmark.targetHeight || options.height || 16.5);
+  const height = options.landmark.heightFromFloors
+    ? Math.max(6.0, options.landmark.targetHeight || options.height)
+    : Math.max(14.0, options.landmark.targetHeight || options.height || 16.5);
   const topElev = baseElev + height;
   const groundElev = Math.max(0, baseElev - 1.8);
 

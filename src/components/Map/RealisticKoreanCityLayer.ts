@@ -2201,11 +2201,16 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
 
       // [2단계: 강원 18개 시·군 관공서·공공기관·학교·병원 랜드마크 3단 복합 조형 생성]
       // 공장(예: '○○제작공사')이 이름 때문에 관공서 랜드마크로 부풀려지지 않게 제외
-      const landmarkInfo = isIndustrialBuilding(featProps, areaSqm)
+      let landmarkInfo = isIndustrialBuilding(featProps, areaSqm)
         ? null
         : detectLandmarkType(rawCoords, featProps, cLng, cLat, areaSqm);
+      // 실제 층수가 있으면 랜드마크 사전의 높이(예: 홍천군청 32m, 실제는 4~5층) 대신 층수 기반 높이를 쓴다
+      const realFloors = Number(featProps.gro_flo_co || featProps.grnd_flr || featProps.levels || 0) || 0;
+      if (landmarkInfo && realFloors > 0) {
+        landmarkInfo = { ...landmarkInfo, targetHeight: height, heightFromFloors: true };
+      }
       if (landmarkInfo) {
-        const landmarkH = Math.max(14.0, landmarkInfo.targetHeight || height);
+        const landmarkH = landmarkInfo.heightFromFloors ? height : Math.max(14.0, landmarkInfo.targetHeight || height);
         this.landmarkBaseElev = baseElev;
         buildLandmarkBuildingMesh({
           pts2D,
