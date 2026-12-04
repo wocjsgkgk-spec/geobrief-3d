@@ -350,6 +350,10 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
       this.temporaryElevationBuildingKeys.clear();
       this.temporaryElevationUsed.clear();
       this.centroidSpatialGrid.clear();
+      if (this.pendingRebuildTimer) {
+        clearTimeout(this.pendingRebuildTimer);
+        this.pendingRebuildTimer = null;
+      }
       this.resetAccumulatedBuffers();
       if (this.masterMesh && this.scene) {
         this.scene.remove(this.masterMesh);
@@ -640,12 +644,14 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
             return;
           }
           // 이미 만든 절차적 건물 중 새로 실사로 대체될 건물이 있을 때만 재빌드(불필요한 재생성 방지)
+          // 새로 실사로 덮인 건물이 조금(20동 또는 2% 미만)이면 다음 기회에 모아서 처리
           const covered = this.countPhotorealCovered();
-          if (covered === this.lastPhotorealCovered) return;
+          const minDelta = Math.max(20, this.persistentBuildingMap.size * 0.02);
+          if (Math.abs(covered - this.lastPhotorealCovered) < minDelta) return;
           this.lastPhotorealCovered = covered;
           // 이미 받은 건물로 다시 짓고(재추출 없음), 다 지을 때까지 기존 메시를 그대로 둔다.
           // 예전엔 전부 비우고 다시 받아 180동부터 채워서 실사 타일이 들어올 때마다 시가지가 깜빡였다.
-          this.rebuildKeepingVisibleMesh();
+          this.requestFullRebuild();
         }, delay);
       };
       photorealCoverage.onChange(() => schedulePhotorealPurge(1200));
@@ -864,7 +870,7 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
       this.temporaryElevationBuildingKeys.clear();
       this.temporaryElevationUsed.clear();
       this.lastPhotorealCovered = 0;
-      this.rebuildKeepingVisibleMesh();
+      this.requestFullRebuild();
     }, wait);
   }
 
@@ -1167,8 +1173,7 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
     const zoomDelta = Math.abs(currentZ - this.lastBuiltZoom);
     if (this.masterMesh && zoomDelta >= 1.5 && this.persistentBuildingMap.size > 0) {
       this.lastBuiltZoom = currentZ;
-      this.resetAccumulatedBuffers();
-      this.buildRealisticCityMesh(Array.from(this.persistentBuildingMap.values()));
+      this.requestFullRebuild();
       return;
     }
 
@@ -1395,11 +1400,35 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
 
   /** 마지막으로 GPU에 올린 건물 수(재빌드 중 기존 메시를 유지할 가치가 있는지 판단) */
   private lastCommittedBuildingCount = 0;
+  private lastCommitAt = 0;
+
+  private lastFullRebuildAt = 0;
+  private pendingRebuildTimer: ReturnType<typeof setTimeout> | null = null;
+  private static readonly MIN_FULL_REBUILD_GAP_MS = 12000;
+
+  /**
+   * 전체 재빌드 요청을 12초에 한 번으로 묶는다.
+   * 실사 타일 유입·정밀 지형 재배치·줌 변화가 몇 초 간격으로 겹치면, 3천 동을 다 짓기 전에 매번
+   * 처음부터 다시 시작해 화면이 수백 동에서 멈춰 있었다(원주 첫 로딩 66초 후 515동).
+   */
+  private requestFullRebuild(): void {
+    if (this.pendingRebuildTimer) return;
+    const wait = this.lastFullRebuildAt + RealisticKoreanCityLayer.MIN_FULL_REBUILD_GAP_MS - performance.now();
+    if (wait <= 0) {
+      this.rebuildKeepingVisibleMesh();
+      return;
+    }
+    this.pendingRebuildTimer = setTimeout(() => {
+      this.pendingRebuildTimer = null;
+      if (this.map) this.rebuildKeepingVisibleMesh();
+    }, wait);
+  }
 
   private rebuildKeepingVisibleMesh(): void {
+    this.lastFullRebuildAt = performance.now();
     // 화면 메시가 아직 일부만 채워진 상태(초기 채움 중)라면 붙잡지 않고 평소처럼 점진 커밋한다.
-    this.deferCommitUntilDone =
-      this.lastCommittedBuildingCount >= Math.max(300, this.persistentBuildingMap.size * 0.5);
+    // (실사 지역은 상당수 건물이 실사로 대체돼 '받은 건물 수' 대비 비율로는 판단할 수 없다)
+    this.deferCommitUntilDone = this.lastCommittedBuildingCount >= 300;
     this.resetAccumulatedBuffers();
     this.buildRealisticCityMesh(Array.from(this.persistentBuildingMap.values()));
   }
@@ -2399,7 +2428,14 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
 
         if (featureIdx < features.length) {
           // [무정지 60fps 커밋]: 초기 180동 즉시 표출 후 450동 단위로 고속 GPU 커밋
-          if (!this.deferCommitUntilDone && ((!this.hasInitialBuilt && newlyAddedCount >= 180) || newlyAddedCount >= 450)) {
+          // 450동마다, 또는 1.5초가 지나면 쌓인 만큼 커밋(작업이 자주 재시작돼도 화면이 따라오게)
+          const commitDue =
+            (!this.hasInitialBuilt && newlyAddedCount >= 180) ||
+            newlyAddedCount >= 450 ||
+            (newlyAddedCount > 0 && performance.now() - this.lastCommitAt > 1500);
+          // 재빌드 중에는 새 메시가 기존 화면보다 많아진 뒤부터 커밋(보이는 건물 수가 줄지 않게)
+          const mayCommit = !this.deferCommitUntilDone || this.builtBuildingKeys.size >= this.lastCommittedBuildingCount;
+          if (mayCommit && commitDue) {
             if (this.hasAnySlotVertices()) {
               this.commitAccumulatedGeometry();
               this.options.onBuildingCountChange?.(this.builtBuildingKeys.size);
@@ -2474,6 +2510,7 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
       totalVertices += this.slotPosIdx[s] / 3;
     }
     this.lastCommittedBuildingCount = this.builtBuildingKeys.size;
+    this.lastCommitAt = performance.now();
 
     if (totalVertices > 0 && this.buildingMaterials.length > 0) {
       // 1. [Zero-GC]: 마스터 버퍼 용량 부족 시에만 동적 확장하고 기존 버퍼를 재사용
@@ -2785,6 +2822,10 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
     photorealCoverage.onChange(null);
     this.offMilitaryClearing?.();
     this.offMilitaryClearing = null;
+    if (this.pendingRebuildTimer) {
+      clearTimeout(this.pendingRebuildTimer);
+      this.pendingRebuildTimer = null;
+    }
     this.aerialRoof?.dispose();
     this.aerialRoof = null;
     if (this.groundShadowMesh && this.scene) {
