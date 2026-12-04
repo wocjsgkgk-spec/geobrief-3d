@@ -26,6 +26,8 @@ export function isIndustrialBuilding(props: Record<string, any> = {}, areaSqm: n
   // 건축물대장 용도(로컬 데이터 등)는 그대로 쓴다.
   const purpose = String(props.main_purps_cd_nm || props.main_purps_nm || props.usage_nm || '');
   if (INDUSTRIAL_PURPOSE.test(purpose) || INDUSTRIAL_PURPOSE.test(name)) return floors <= 4;
+  // 용도가 기록돼 있는데 공장·창고가 아니면(학교·체육관·판매시설 등) 공장으로 보지 않는다
+  if (props.main_purps_cd_nm) return false;
   // 이름도 용도도 단서가 없으면 아주 넓은 단층·2층 건물만 공장으로 본다
   return props.bld_category !== 'apartment' && floors <= 2 && floors > 0 && areaSqm >= 1500;
 }
