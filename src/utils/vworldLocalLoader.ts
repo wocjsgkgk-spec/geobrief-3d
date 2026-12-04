@@ -52,6 +52,54 @@ export interface LocalVworldFetchResult {
 // -----------------------------------------------------------------------------
 const localBuildingsMemoryCache = new Map<string, GeoJSON.Feature<GeoJSON.Polygon | GeoJSON.MultiPolygon>[]>();
 
+/**
+ * 시·군 핵심본 압축 파일(<coreFile>.gz)을 받아 푼다. 운영 배포에는 원본 대신 이 압축본(지역당 2~3MB)이 들어 있다.
+ * V-World 실시간 API(LT_C_SPBD)에는 빠진 건물(예: 삼척시청사)이 있어, 압축본이 있으면 그것을 1순위로 쓴다.
+ * 정적 서버가 Content-Encoding으로 이미 풀어 보낼 수도 있어 gzip 매직 바이트를 보고 판단한다.
+ */
+const gzCoreMissing = new Set<string>();
+const gzCoreLoading = new Map<string, Promise<GeoJSON.Feature<GeoJSON.Polygon | GeoJSON.MultiPolygon>[] | null>>();
+const MAX_CACHED_REGIONS = 3;
+
+function loadGzCore(fileName: string): Promise<GeoJSON.Feature<GeoJSON.Polygon | GeoJSON.MultiPolygon>[] | null> {
+  if (gzCoreMissing.has(fileName) || typeof DecompressionStream === 'undefined') return Promise.resolve(null);
+  const inflight = gzCoreLoading.get(fileName);
+  if (inflight) return inflight;
+  const job = (async () => {
+    try {
+      const res = await fetch(resolveFullUrl(`/data/vworld/converted/${fileName}.gz`), { cache: 'force-cache' });
+      if (!res.ok) {
+        gzCoreMissing.add(fileName);
+        return null;
+      }
+      const buf = new Uint8Array(await res.arrayBuffer());
+      const text =
+        buf[0] === 0x1f && buf[1] === 0x8b
+          ? await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).text()
+          : new TextDecoder().decode(buf);
+      return (JSON.parse(text).features || []) as GeoJSON.Feature<GeoJSON.Polygon | GeoJSON.MultiPolygon>[];
+    } catch {
+      gzCoreMissing.add(fileName);
+      return null;
+    } finally {
+      gzCoreLoading.delete(fileName);
+    }
+  })();
+  gzCoreLoading.set(fileName, job);
+  return job;
+}
+
+/** 시·군을 여러 곳 옮겨 다녀도 메모리가 계속 늘지 않게 최근 몇 곳만 남긴다 */
+function rememberRegionFeatures(cacheKey: string, features: GeoJSON.Feature<GeoJSON.Polygon | GeoJSON.MultiPolygon>[]) {
+  localBuildingsMemoryCache.delete(cacheKey);
+  localBuildingsMemoryCache.set(cacheKey, features);
+  while (localBuildingsMemoryCache.size > MAX_CACHED_REGIONS) {
+    const oldest = localBuildingsMemoryCache.keys().next().value;
+    if (oldest === undefined) break;
+    localBuildingsMemoryCache.delete(oldest);
+  }
+}
+
 function registerFeaturesToRealStore(features: any[]): void {
   try {
     if (!features || features.length === 0) return;
@@ -343,6 +391,23 @@ export async function fetchLocalVworldBuildings(options: {
       }
     } catch {
       // ignore
+    }
+  }
+
+  // 2.5) 브라우저: 배포에 들어 있는 시·군 핵심본 압축 파일을 1순위로 사용
+  if (typeof window !== 'undefined') {
+    const gzFeatures = await loadGzCore(fileName);
+    if (gzFeatures && gzFeatures.length > 0) {
+      rememberRegionFeatures(cacheKey, gzFeatures);
+      registerFeaturesToRealStore(gzFeatures);
+      return {
+        success: true,
+        hasLocalData: true,
+        regionId: rId,
+        featureCount: gzFeatures.length,
+        message: `브이월드 로컬 정밀 건물 압축본 로드 (${gzFeatures.length.toLocaleString()}동 / 1순위 최우선 적용)`,
+        features: filterFeaturesByBbox(gzFeatures, bbox),
+      };
     }
   }
 

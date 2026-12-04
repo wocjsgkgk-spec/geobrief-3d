@@ -35,4 +35,5 @@ public/data/vworld/*
 public/data/vworld/converted/*
 !public/data/vworld/converted/manifest.json
 !public/data/vworld/converted/wonju_core.geojson
+!public/data/vworld/converted/*_core.geojson.gz
 *.zip
