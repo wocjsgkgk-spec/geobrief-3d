@@ -181,7 +181,14 @@ export function classifyBuildingStyle(
     facadeSlot = absSeed % 4; // 0..3 (발코니 샤시)
     podiumSlot = facadeSlot;
   } else if (reaStyle.category === 'commercial') {
-    facadeSlot = commercialFacadeSlot; // 5..6 (오피스 창호)
+    // 높이별 외벽재: 저층 상가는 스타코가 흔하고, 20m 이상 업무 빌딩은 유리 커튼월이 많다
+    if (height >= 20) {
+      facadeSlot = [5, 10, 11][absSeed % 3]; // 화강석 / 블루·에메랄드 커튼월
+    } else if (height <= 10) {
+      facadeSlot = [5, 6, 13][absSeed % 3]; // 화강석 / 적벽돌 / 스타코
+    } else {
+      facadeSlot = commercialFacadeSlot; // 5..6 (오피스 창호)
+    }
     podiumSlot = commercialPodiumSlot; // 7..9 (1층 간판 쇼윈도)
   } else if (reaStyle.category === 'public') {
     facadeSlot = publicFacadeSlot; // 10..11
