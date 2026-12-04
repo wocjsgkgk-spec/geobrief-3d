@@ -19,7 +19,6 @@ import type { ExternalSpatialBuildingFeature } from '@/utils/externalSpatialData
 import { resolveFullUrl } from '@/utils/urlHelper';
 import { realDataSpatialStore } from '@/utils/realDataGeometryInjector';
 import { ghostDownloaderEngine } from '@/lib/vendor/ghostDownloaderEngine';
-import { isPointInMilitaryIdleSite } from '@/utils/master3DRendererManager';
 import { findGangwonRegionByCoords } from '@/constants/gangwon18Regions';
 
 export interface VworldRegionManifest {
@@ -468,13 +467,7 @@ function filterFeaturesByBbox(
     const cLng = sumLng / ring.length;
     const cLat = sumLat / ring.length;
 
-    // [군 유휴지(1군지사 310,000㎡ 등) 0동 원칙]: 부지 내부 기존 구형 건물 100% 영구 배제
-    const p = (f.properties || {}) as Record<string, any>;
-    if (p.is_user_placed !== true && p.isMasterplanFacility !== true) {
-      if (isPointInMilitaryIdleSite(cLng, cLat)) {
-        return false;
-      }
-    }
+    // 군 유휴부지 내부 건물도 받아 둔다(마스터플랜 보기에서만 렌더 단계에서 비움).
 
     if (bbox) {
       return cLng >= bMinLng && cLng <= bMaxLng && cLat >= bMinLat && cLat <= bMaxLat;

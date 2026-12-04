@@ -303,6 +303,30 @@ export function isPointInMilitaryIdleSite(lng: number, lat: number, targetSiteId
 }
 
 /**
+ * 군 유휴부지 안 기존 건물을 비울지 여부.
+ * 부지 경계는 중심·면적으로 만든 근사 직사각형이라 실제 주택가·학교까지 덮는다.
+ * 그래서 '현황' 보기에서는 실제 건물을 그대로 보여 주고, '미래 마스터플랜' 보기에서만 부지를 비운다.
+ */
+let militarySiteClearingEnabled = false;
+const militarySiteClearingListeners = new Set<() => void>();
+
+export function setMilitarySiteClearing(enabled: boolean): void {
+  if (militarySiteClearingEnabled === enabled) return;
+  militarySiteClearingEnabled = enabled;
+  militarySiteClearingListeners.forEach((fn) => fn());
+}
+
+export function onMilitarySiteClearingChange(fn: () => void): () => void {
+  militarySiteClearingListeners.add(fn);
+  return () => militarySiteClearingListeners.delete(fn);
+}
+
+/** 마스터플랜 보기일 때만 군 유휴부지 내부 건물을 비운다. */
+export function shouldClearMilitarySiteBuilding(lng: number, lat: number): boolean {
+  return militarySiteClearingEnabled && isPointInMilitaryIdleSite(lng, lat);
+}
+
+/**
  * 강원 18개 시·군 공식 중심 시가지 보호 구역 (Urban Settlement Protection Envelopes)
  * - 18개 시·군 청사 및 핵심 도심지는 산악 능선 오탐 필터로부터 100% 안전하게 보호
  */
@@ -498,10 +522,7 @@ export function isMountainGhostBuilding(
     return false;
   }
 
-  // [-1] 군 유휴부지 (1군지사 310,000㎡ 등 18개소) 내부 기존 구형 군사건축물 100% 원천 배제 (0동 원칙)
-  if (isPointInMilitaryIdleSite(lng, lat)) {
-    return true;
-  }
+  // 군 유휴부지 내부 건물은 여기서 빼지 않는다(보기 모드에 따라 렌더 단계에서 shouldClearMilitarySiteBuilding으로 판단).
 
   // [-0.8] 경기장 트랙 및 잔디 필드 내부 가상 더미 건물 100% 원천 배제 (원주종합운동장 등 0동 원칙)
   if (isPointInStadiumPitch(lng, lat, featProps)) {

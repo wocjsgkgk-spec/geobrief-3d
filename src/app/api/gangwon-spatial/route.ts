@@ -21,7 +21,7 @@ import { assertSafeUpstreamUrl } from '@/utils/securityValidator';
 import { transformFeatureToWgs84 } from '@/utils/koreanCoordTransform';
 import { findGangwonRegionByCoords, getGangwonRegionByIdOrName, GangwonRegionPreset } from '@/constants/gangwon18Regions';
 import { fetchLocalVworldBuildings } from '@/utils/vworldLocalLoader';
-import { isPointInMilitaryIdleSite, isMountainGhostBuilding } from '@/utils/master3DRendererManager';
+import { isMountainGhostBuilding } from '@/utils/master3DRendererManager';
 import { getVworldDomain } from '@/utils/vworldDomain';
 
 export const runtime = 'nodejs';
@@ -507,7 +507,6 @@ export async function GET(req: NextRequest) {
     const cLat = coords[0][1];
 
     // [강원 18개 시·군 전역 유령건물·군유휴지·수계 배제]
-    if (isPointInMilitaryIdleSite(cLng, cLat)) continue;
     if (isMountainGhostBuilding(cLng, cLat, p)) continue;
 
     let areaSum = 0;
@@ -567,7 +566,6 @@ export async function GET(req: NextRequest) {
     if (coords && coords.length >= 3) {
       const cLng = coords[0][0];
       const cLat = coords[0][1];
-      if (isPointInMilitaryIdleSite(cLng, cLat)) continue;
       // 강원 18개 시·군 전역 산악·수계·유령건물 전수 배제
       if (isMountainGhostBuilding(cLng, cLat, b.properties || {})) continue;
 

@@ -14,6 +14,7 @@
  */
 
 import maplibregl from 'maplibre-gl';
+import { setMilitarySiteClearing } from '@/utils/master3DRendererManager';
 import {
   GANGWON_18_MILITARY_SITES,
   Gangwon18MilitarySite,
@@ -39,6 +40,7 @@ export class MilitarySiteVisualizer {
   constructor(options: MilitarySiteVisualizerOptions = {}) {
     this.options = options;
     this.currentMode = options.initialMode || 'future_masterplan';
+    setMilitarySiteClearing(this.currentMode === 'future_masterplan');
   }
 
   /**
@@ -180,6 +182,7 @@ export class MilitarySiteVisualizer {
    */
   public setDisplayMode(mode: MilitarySiteDisplayMode): void {
     this.currentMode = mode;
+    setMilitarySiteClearing(mode === 'future_masterplan');
     this.updateHologramBadges();
     if (this.options.onModeChange) {
       this.options.onModeChange(this.selectedSiteId, mode);

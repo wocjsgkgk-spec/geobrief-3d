@@ -111,7 +111,8 @@ import {
   isPermittedBuildingPolygon,
   sanitizeBuildingHeight,
   isMountainGhostBuilding,
-  isPointInMilitaryIdleSite,
+  shouldClearMilitarySiteBuilding,
+  onMilitarySiteClearingChange,
   getGangwonBaseElevation,
 } from '@/utils/master3DRendererManager';
 import {
@@ -648,6 +649,9 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
         }, delay);
       };
       photorealCoverage.onChange(() => schedulePhotorealPurge(1200));
+      // 현황 ↔ 마스터플랜 전환 시 군 유휴부지 내부 건물을 보이거나 비우도록 다시 짓는다
+      this.offMilitaryClearing?.();
+      this.offMilitaryClearing = onMilitarySiteClearingChange(() => this.rebuildKeepingVisibleMesh());
 
       this.groundShadowMaterial = new THREE.MeshBasicMaterial({
         color: 0x0b1220,
@@ -1085,7 +1089,7 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
 
         // 군 유휴지 (1군지사 310,000㎡ 등) 0동 원칙: 부지 내부 기존 구형 건물 100% 영구 배제
         if (vp.is_user_placed !== true && vp.isMasterplanFacility !== true) {
-          if (isPointInMilitaryIdleSite(cX, cY)) continue;
+          if (shouldClearMilitarySiteBuilding(cX, cY)) continue;
         }
 
         // 산림/임야 유령 건물 (강원 전역 산악 사면 및 능선) 100% 영구 배제
@@ -1387,6 +1391,7 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
 
   /** 전체 재빌드 동안 중간 커밋을 막아, 새 메시가 완성될 때까지 기존 메시가 보이게 한다. */
   private deferCommitUntilDone = false;
+  private offMilitaryClearing: (() => void) | null = null;
 
   /** 마지막으로 GPU에 올린 건물 수(재빌드 중 기존 메시를 유지할 가치가 있는지 판단) */
   private lastCommittedBuildingCount = 0;
@@ -1900,7 +1905,7 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
       // [4중 안전 필터링 - 군 유휴지 0동 원칙]: 1군지사 부지(310,000㎡) 등 군 유휴부지 내부 기존 구형 건물 100% 영구 배제
       const featProps = (feat.properties || {}) as Record<string, any>;
       if (featProps.is_user_placed !== true && featProps.isMasterplanFacility !== true) {
-        if (isPointInMilitaryIdleSite(cLng, cLat)) {
+        if (shouldClearMilitarySiteBuilding(cLng, cLat)) {
           continue;
         }
       }
@@ -2778,6 +2783,8 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
       this.b3dmPurgeTimer = null;
     }
     photorealCoverage.onChange(null);
+    this.offMilitaryClearing?.();
+    this.offMilitaryClearing = null;
     this.aerialRoof?.dispose();
     this.aerialRoof = null;
     if (this.groundShadowMesh && this.scene) {
