@@ -73,14 +73,17 @@ export function getIndustrialPanelMaterial(): THREE.MeshStandardMaterial {
     for (let i = 0; i < ribs; i++) {
       const x = i * step;
       const g = ctx.createLinearGradient(x, 0, x + step, 0);
-      g.addColorStop(0.0, 'rgba(0,0,0,0.10)');
-      g.addColorStop(0.18, 'rgba(255,255,255,0.10)');
+      g.addColorStop(0.0, 'rgba(0,0,0,0.20)');
+      g.addColorStop(0.18, 'rgba(255,255,255,0.16)');
       g.addColorStop(0.32, 'rgba(255,255,255,0.0)');
       g.addColorStop(0.82, 'rgba(0,0,0,0.0)');
-      g.addColorStop(1.0, 'rgba(0,0,0,0.12)');
+      g.addColorStop(1.0, 'rgba(0,0,0,0.22)');
       ctx.fillStyle = g;
       ctx.fillRect(x, 0, step, S);
     }
+    // 샌드위치 패널 세로 이음(약 1.07m 간격, 한 장에 3개)
+    ctx.fillStyle = 'rgba(20,24,28,0.30)';
+    for (let k = 0; k < 3; k++) ctx.fillRect(Math.round((k * S) / 3), 0, 4, S);
     // 패널 가로 이음선과 아래쪽 빗물 얼룩
     ctx.fillStyle = 'rgba(0,0,0,0.16)';
     ctx.fillRect(0, 0, S, 3);

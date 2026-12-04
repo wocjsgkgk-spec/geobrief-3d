@@ -7,6 +7,7 @@
  * 그래서 아틀라스를 옮겨도 건물 지오메트리를 다시 만들 필요가 없다(끊김 없음).
  */
 import * as THREE from 'three';
+import { fallbackSatelliteUrl, vworldSatelliteUrl } from '@/utils/satelliteTiles';
 
 const ZOOM = 18;
 const GRID = 12; // 12×12장 = 3072px(약 0.5m/px), 강원 위도에서 약 ±0.7km
@@ -17,8 +18,7 @@ const UPLOAD_BATCH_MS = 500;
 /** 아틀라스 중심에서 이만큼(m) 벗어나면 다시 잡는다. */
 export const AERIAL_RECENTER_M = 350;
 
-const tileUrl = (x: number, y: number) =>
-  `https://xdworld.vworld.kr/2d/Satellite/service/${ZOOM}/${x}/${y}.jpeg`;
+const tileUrl = (x: number, y: number) => vworldSatelliteUrl(ZOOM, x, y);
 
 export class AerialRoofAtlas {
   readonly material: THREE.MeshBasicMaterial;
@@ -166,7 +166,16 @@ diffuseColor.rgb *= (atlasInside && uReady > 0.5) ? texture2D(uAtlas, vAtlasUv).
         }
         next();
       };
-      img.onerror = () => next();
+      // V-World 항공영상이 없는 보안 구역(접경 지역 등)은 대체 위성 영상으로 한 번 더 시도
+      let triedFallback = false;
+      img.onerror = () => {
+        if (!triedFallback && gen === this.generation && !this.disposed) {
+          triedFallback = true;
+          img.src = fallbackSatelliteUrl(ZOOM, this.x0 + i, this.y0 + j);
+          return;
+        }
+        next();
+      };
       img.src = tileUrl(this.x0 + i, this.y0 + j);
     };
     for (let k = 0; k < CONCURRENCY; k++) next();

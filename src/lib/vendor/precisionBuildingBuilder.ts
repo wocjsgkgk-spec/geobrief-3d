@@ -295,6 +295,66 @@ export class PrecisionBuildingBuilder {
       }
     }
 
+    // 공장·창고: 가장 긴 두 외벽에 셔터 출입구를 붙여 민짜 패널 벽을 깬다.
+    // 재질은 옥탑 기계실(21번)의 루버 살 부분만 잘라 써서 가로살 셔터처럼 보이게 한다.
+    if (style.category === 'industrial' && lodLevel !== 1 && height >= 6.0) {
+      // baseElev는 최저 모서리보다 낮게 잡혀 있어(경사 매립) 문 아래쪽은 땅에 묻힌다.
+      // 그래서 문 윗선을 벽 높이 기준으로 잡고, 아래는 기초 쪽까지 내려 지면에서 잘리게 한다.
+      const doorTop = baseElev + Math.max(4.0, height * 0.62);
+      const doorBottom = groundElev;
+      const doorW = 4.5;
+      const longEdges = pts2D
+        .map((p, i) => {
+          const q = pts2D[(i + 1) % N];
+          return { i, len: Math.hypot(q.x - p.x, q.z - p.z) };
+        })
+        .filter((e) => e.len >= 14)
+        .sort((a, b) => b.len - a.len)
+        .slice(0, 2);
+      for (const { i, len } of longEdges) {
+        const p0 = pts2D[i];
+        const p1 = pts2D[(i + 1) % N];
+        let ux = (p1.x - p0.x) / len;
+        let uz = (p1.z - p0.z) / len;
+        let ox = p0.x;
+        let oz = p0.z;
+        // 바깥쪽을 향하게: 변 중점에서 중심 반대쪽이 법선이 되도록 방향을 맞춘다(셔터 재질은 단면)
+        if ((-uz) * ((p0.x + p1.x) / 2 - cx) + ux * ((p0.z + p1.z) / 2 - cz) < 0) {
+          ox = p1.x;
+          oz = p1.z;
+          ux = -ux;
+          uz = -uz;
+        }
+        const nx = -uz;
+        const nz = ux;
+        const off = 0.06; // 벽면 Z-fighting 방지
+        const count = Math.min(3, Math.floor(len / 22) + 1);
+        for (let k = 0; k < count; k++) {
+          const jitter = (((seed >> (k + i)) % 3) - 1) * 0.1;
+          const mid = len * Math.min(0.85, Math.max(0.15, (k + 0.5) / count + jitter / count));
+          const a = mid - doorW / 2;
+          const b = mid + doorW / 2;
+          const ax = ox + ux * a + nx * off;
+          const az = oz + uz * a + nz * off;
+          const bx = ox + ux * b + nx * off;
+          const bz = oz + uz * b + nz * off;
+          addSlotQuad(
+            21,
+            [ax, doorBottom, az],
+            [bx, doorBottom, bz],
+            [bx, doorTop, bz],
+            [ax, doorTop, az],
+            [nx, 0, nz],
+            [0.12, 0.5],
+            [0.88, 0.5],
+            [0.88, 0.88],
+            [0.12, 0.88],
+            [0.92, 0.93, 0.95]
+          );
+        }
+      }
+    }
+
     // =========================================================================
     // [LOD 1: 원거리 시점 (거리 > 1400m 또는 줌 < 14.0)]
     // 단일 외벽 쿼드 + 단일 솔리드 옥상 바닥 캡 (버텍스 80% 절감, 지붕 소실 0%)

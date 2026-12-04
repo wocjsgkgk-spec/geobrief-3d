@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState, useCallback, useMemo } from 'react';
 import maplibregl from 'maplibre-gl';
+import { registerSatelliteProtocol, SATELLITE_TILE_TEMPLATE } from '@/utils/satelliteTiles';
 import * as turf from '@turf/turf';
 import { useMapStore, WONJU_DEFAULT_POLYGON } from '@/store/useMapStore';
 import { BORDER_SECURITY_GEOJSON } from '@/constants/borderSecurityZones';
@@ -450,13 +451,15 @@ const SAFE_MODE = false;
 /**
  * [순수 위성 래스터 + 3D DEM 표준 베이스 스타일]
  */
+registerSatelliteProtocol();
+
 const baseStyle: maplibregl.StyleSpecification = {
   version: 8,
   sources: {
     'satellite-tiles': {
       type: 'raster',
       tiles: [
-        'https://xdworld.vworld.kr/2d/Satellite/service/{z}/{x}/{y}.jpeg',
+        SATELLITE_TILE_TEMPLATE,
       ],
       tileSize: 256,
       maxzoom: 19,
@@ -540,7 +543,7 @@ export function safeSetTerrain(
           map.addSource('satellite-tiles', {
             type: 'raster',
             tiles: [
-              'https://xdworld.vworld.kr/2d/Satellite/service/{z}/{x}/{y}.jpeg',
+              SATELLITE_TILE_TEMPLATE,
             ],
             tileSize: 256,
             maxzoom: 19,
@@ -1856,7 +1859,7 @@ export const MapViewer: React.FC = () => {
           'satellite-tiles': {
             type: 'raster',
             tiles: [
-              'https://xdworld.vworld.kr/2d/Satellite/service/{z}/{x}/{y}.jpeg',
+              SATELLITE_TILE_TEMPLATE,
             ],
             tileSize: 256,
             attribution: '국토교통부 브이월드(V-World) 항공영상',
@@ -1874,7 +1877,7 @@ export const MapViewer: React.FC = () => {
           'satellite-source': {
             type: 'raster',
             tiles: [
-              'https://xdworld.vworld.kr/2d/Satellite/service/{z}/{x}/{y}.jpeg',
+              SATELLITE_TILE_TEMPLATE,
             ],
             tileSize: 256,
             attribution: '국토교통부 브이월드(V-World) 항공영상',
