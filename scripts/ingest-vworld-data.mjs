@@ -83,6 +83,16 @@ const GANGWON_ADM_CODES = {
 // -----------------------------------------------------------------------------
 // [3. 건물 용도 및 실사 텍스처/지붕 분류기]
 // -----------------------------------------------------------------------------
+/** 시·군 도심 중심(src/constants/gangwon18Regions.ts의 center와 같은 값) */
+const DOWNTOWN_CENTERS = {
+  wonju: [127.9351, 37.3592], chuncheon: [127.7342, 37.8853], hongcheon: [127.8886, 37.6972],
+  hoengseong: [127.9852, 37.4915], cheorwon: [127.3135, 38.1468], hwacheon: [127.7082, 38.1062],
+  yanggu: [127.9885, 38.1092], inje: [128.1704, 38.0695], goseong: [128.4678, 38.3805],
+  gangneung: [128.8761, 37.7519], donghae: [129.1143, 37.5247], sokcho: [128.5918, 38.2070],
+  samcheok: [129.1658, 37.4498], yangyang: [128.6285, 38.0754], taebaek: [128.9888, 37.1640],
+  pyeongchang: [128.3905, 37.3705], jeongseon: [128.6605, 37.3805], yeongwol: [128.4615, 37.1835],
+};
+
 function classifyBuilding(rawCode = '', rawName = '', rawBuldNm = '', levels = 1, height = 8) {
   const code = String(rawCode || '').trim();
   const name = String(rawName || '').trim();
@@ -769,8 +779,10 @@ export async function convertAllGangwonRegions(shpPath, dbfPath, shxPath, prjPat
       const coreFilePath = path.join(outputDir, coreFileName);
 
       // 기존 wonju_core.geojson은 수동 정제본 보존 가능하나, 없을 시 또는 타 지역은 도심 중심 우선 최대 35,000동 저장
-      const cLng = (info.bbox[0] + info.bbox[2]) * 0.5;
-      const cLat = (info.bbox[1] + info.bbox[3]) * 0.5;
+      // 행정구역 bbox 중심은 산간으로 치우치므로(원주: 도심 동쪽 2km) 앱이 쓰는 시·군 도심 중심을 기준으로 고른다
+      const dc = DOWNTOWN_CENTERS[rId];
+      const cLng = dc ? dc[0] : (info.bbox[0] + info.bbox[2]) * 0.5;
+      const cLat = dc ? dc[1] : (info.bbox[1] + info.bbox[3]) * 0.5;
       let coreFeatures = features;
       if (features.length > 35000) {
         coreFeatures = [...features]

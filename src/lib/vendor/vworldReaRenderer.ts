@@ -254,29 +254,60 @@ function paintGlass(
 // -----------------------------------------------------------------------------
 
 function drawApartmentSideWall(ctx: CanvasRenderingContext2D, w: number, h: number, variant: number) {
+  // 아파트 측벽(박공벽) 한 장을 벽 전체에 늘려 붙인다(u 0..1 = 벽 폭, v 0..1 = 전체 높이).
+  // 실제 측벽: 무지 도장면 + 상부 크라운 띠 + 상부 대형 슈퍼그래픽 + 하부 어두운 기단.
+  // 층 줄눈·창은 층수와 어긋나므로 그리지 않는다. 단지명·동 번호도 실제와 달라질 수 있어 넣지 않는다.
   const configs = [
-    { base: '#dcd6cc', stripeA: '#6b7480', stripeB: '#8a6a58' }, // 웜 샌드스톤 & 네이비/테라코타 브랜드 포인트
-    { base: '#d4cdc3', stripeA: '#737b85', stripeB: '#4d5a6b' }, // 스톤 그레이 & 딥 블루
-    { base: '#d3d7db', stripeA: '#5f6872', stripeB: '#56675f' }, // 쿨 콘크리트 & 에메랄드
+    { base: '#e6e1d7', accent: '#5f7183', accent2: '#a7b4bf' }, // 샌드 + 슬레이트 블루
+    { base: '#e1ded8', accent: '#6c7d6a', accent2: '#b3bfa9' }, // 웜그레이 + 세이지 그린
+    { base: '#e8e4dc', accent: '#8a6f5c', accent2: '#c8b4a2' }, // 아이보리 + 브라운
   ];
   const cfg = configs[variant % configs.length];
 
   ctx.fillStyle = cfg.base;
   ctx.fillRect(0, 0, w, h);
 
-  // 차분한 건축 수직 포인트 라인 (원색 2D 스티커 제거)
-  ctx.fillStyle = cfg.stripeA;
-  ctx.fillRect(w * 0.40, 0, w * 0.16, h);
-  ctx.fillStyle = cfg.stripeB;
-  ctx.fillRect(w * 0.56, 0, w * 0.03, h);
+  // 위로 갈수록 살짝 밝아지는 하늘빛 반사
+  const sky = ctx.createLinearGradient(0, 0, 0, h);
+  sky.addColorStop(0, 'rgba(255,255,255,0.08)');
+  sky.addColorStop(1, 'rgba(0,0,0,0.05)');
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, w, h);
 
-  // 수평 콘크리트 패널 줄눈
-  ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
-  ctx.lineWidth = 3;
+  // 상부 슈퍼그래픽: 벽 위쪽 1/4에 걸친 완만한 곡선 두 겹
+  ctx.fillStyle = cfg.accent2;
   ctx.beginPath();
-  ctx.moveTo(0, h * 0.5);
-  ctx.lineTo(w, h * 0.5);
-  ctx.stroke();
+  ctx.moveTo(0, h * 0.30);
+  ctx.bezierCurveTo(w * 0.35, h * 0.20, w * 0.65, h * 0.26, w, h * 0.12);
+  ctx.lineTo(w, h * 0.05);
+  ctx.lineTo(0, h * 0.05);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = cfg.accent;
+  ctx.beginPath();
+  ctx.moveTo(0, h * 0.20);
+  ctx.bezierCurveTo(w * 0.40, h * 0.12, w * 0.70, h * 0.17, w, h * 0.07);
+  ctx.lineTo(w, h * 0.05);
+  ctx.lineTo(0, h * 0.05);
+  ctx.closePath();
+  ctx.fill();
+
+  // 크라운(옥상 난간 아래) 띠
+  ctx.fillStyle = cfg.accent;
+  ctx.fillRect(0, 0, w, h * 0.05);
+  ctx.fillStyle = 'rgba(255,255,255,0.35)';
+  ctx.fillRect(0, h * 0.05, w, 4);
+
+  // 모서리 기둥 음영(벽 양끝이 살짝 돌출된 느낌)
+  ctx.fillStyle = 'rgba(0,0,0,0.06)';
+  ctx.fillRect(0, 0, w * 0.035, h);
+  ctx.fillRect(w * 0.965, 0, w * 0.035, h);
+
+  // 하부 기단(1~2층 높이) 석재 마감
+  ctx.fillStyle = '#b9b4aa';
+  ctx.fillRect(0, h * 0.955, w, h * 0.045);
+  ctx.fillStyle = 'rgba(0,0,0,0.12)';
+  ctx.fillRect(0, h * 0.955, w, 3);
 }
 
 function drawCommercialUpperFacade(ctx: CanvasRenderingContext2D, w: number, h: number, variant: number) {

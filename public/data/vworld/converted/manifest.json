@@ -1,22 +1,6 @@
 {
-  "generatedAt": "2026-11-25T13:23:11.869Z",
+  "generatedAt": "2026-12-04T03:56:23.390Z",
   "regions": {
-    "wonju": {
-      "admCode": "51130",
-      "name": "원주시",
-      "file": "wonju.geojson",
-      "coreFile": "wonju_core.geojson",
-      "totalCount": 91422,
-      "coreCount": 35000,
-      "fileSizeMb": 22.13,
-      "updatedAt": "2026-11-25T13:23:06.159Z",
-      "bbox": [
-        127.8,
-        37.15,
-        128.15,
-        37.55
-      ]
-    },
     "chuncheon": {
       "admCode": "51110",
       "name": "춘천시",
@@ -24,13 +8,29 @@
       "coreFile": "chuncheon_core.geojson",
       "totalCount": 67042,
       "coreCount": 35000,
-      "fileSizeMb": 25.26,
-      "updatedAt": "2026-11-25T13:23:05.910Z",
+      "fileSizeMb": 25.27,
+      "updatedAt": "2026-12-04T03:56:19.328Z",
       "bbox": [
         127.5,
         37.68,
         127.95,
         38.08
+      ]
+    },
+    "wonju": {
+      "admCode": "51130",
+      "name": "원주시",
+      "file": "wonju_core.geojson",
+      "coreFile": "wonju_core.geojson",
+      "totalCount": 91422,
+      "coreCount": 35000,
+      "fileSizeMb": 25.09,
+      "updatedAt": "2026-12-04T03:56:19.770Z",
+      "bbox": [
+        127.8,
+        37.15,
+        128.15,
+        37.55
       ]
     },
     "gangneung": {
@@ -40,8 +40,8 @@
       "coreFile": "gangneung_core.geojson",
       "totalCount": 62106,
       "coreCount": 35000,
-      "fileSizeMb": 25.31,
-      "updatedAt": "2026-11-25T13:23:06.677Z",
+      "fileSizeMb": 25.35,
+      "updatedAt": "2026-12-04T03:56:20.128Z",
       "bbox": [
         128.6,
         37.5,
@@ -56,8 +56,8 @@
       "coreFile": "donghae_core.geojson",
       "totalCount": 42296,
       "coreCount": 35000,
-      "fileSizeMb": 24.65,
-      "updatedAt": "2026-11-25T13:23:07.091Z",
+      "fileSizeMb": 24.7,
+      "updatedAt": "2026-12-04T03:56:20.427Z",
       "bbox": [
         128.95,
         37.45,
@@ -73,7 +73,7 @@
       "totalCount": 17449,
       "coreCount": 17449,
       "fileSizeMb": 11.94,
-      "updatedAt": "2026-11-25T13:23:07.249Z",
+      "updatedAt": "2026-12-04T03:56:20.541Z",
       "bbox": [
         128.9,
         37.05,
@@ -89,7 +89,7 @@
       "totalCount": 29874,
       "coreCount": 29874,
       "fileSizeMb": 21.29,
-      "updatedAt": "2026-11-25T13:23:07.551Z",
+      "updatedAt": "2026-12-04T03:56:20.750Z",
       "bbox": [
         128.48,
         38.15,
@@ -104,8 +104,8 @@
       "coreFile": "samcheok_core.geojson",
       "totalCount": 46737,
       "coreCount": 35000,
-      "fileSizeMb": 23.93,
-      "updatedAt": "2026-11-25T13:23:08.036Z",
+      "fileSizeMb": 24.02,
+      "updatedAt": "2026-12-04T03:56:21.032Z",
       "bbox": [
         128.9,
         37,
@@ -120,8 +120,8 @@
       "coreFile": "hongcheon_core.geojson",
       "totalCount": 63342,
       "coreCount": 35000,
-      "fileSizeMb": 25.02,
-      "updatedAt": "2026-11-25T13:23:08.631Z",
+      "fileSizeMb": 25.11,
+      "updatedAt": "2026-12-04T03:56:21.354Z",
       "bbox": [
         127.7,
         37.55,
@@ -136,8 +136,8 @@
       "coreFile": "hoengseong_core.geojson",
       "totalCount": 58475,
       "coreCount": 35000,
-      "fileSizeMb": 24.5,
-      "updatedAt": "2026-11-25T13:23:09.169Z",
+      "fileSizeMb": 24.45,
+      "updatedAt": "2026-12-04T03:56:21.673Z",
       "bbox": [
         127.8,
         37.4,
@@ -152,8 +152,8 @@
       "coreFile": "yeongwol_core.geojson",
       "totalCount": 40536,
       "coreCount": 35000,
-      "fileSizeMb": 24.23,
-      "updatedAt": "2026-11-25T13:23:09.564Z",
+      "fileSizeMb": 24.25,
+      "updatedAt": "2026-12-04T03:56:21.943Z",
       "bbox": [
         128.2,
         37.05,
@@ -168,8 +168,8 @@
       "coreFile": "pyeongchang_core.geojson",
       "totalCount": 37332,
       "coreCount": 35000,
-      "fileSizeMb": 25.32,
-      "updatedAt": "2026-11-25T13:23:09.983Z",
+      "fileSizeMb": 25.33,
+      "updatedAt": "2026-12-04T03:56:22.233Z",
       "bbox": [
         128.2,
         37.3,
@@ -185,7 +185,7 @@
       "totalCount": 27560,
       "coreCount": 27560,
       "fileSizeMb": 18.74,
-      "updatedAt": "2026-11-25T13:23:10.270Z",
+      "updatedAt": "2026-12-04T03:56:22.396Z",
       "bbox": [
         128.5,
         37.15,
@@ -201,7 +201,7 @@
       "totalCount": 32715,
       "coreCount": 32715,
       "fileSizeMb": 22.66,
-      "updatedAt": "2026-11-25T13:23:10.586Z",
+      "updatedAt": "2026-12-04T03:56:22.577Z",
       "bbox": [
         127.1,
         38.05,
@@ -217,7 +217,7 @@
       "totalCount": 26899,
       "coreCount": 26899,
       "fileSizeMb": 18.63,
-      "updatedAt": "2026-11-25T13:23:10.882Z",
+      "updatedAt": "2026-12-04T03:56:22.777Z",
       "bbox": [
         127.5,
         38,
@@ -233,7 +233,7 @@
       "totalCount": 22085,
       "coreCount": 22085,
       "fileSizeMb": 15.36,
-      "updatedAt": "2026-11-25T13:23:11.097Z",
+      "updatedAt": "2026-12-04T03:56:22.898Z",
       "bbox": [
         127.85,
         38,
@@ -249,7 +249,7 @@
       "totalCount": 22307,
       "coreCount": 22307,
       "fileSizeMb": 16.18,
-      "updatedAt": "2026-11-25T13:23:11.301Z",
+      "updatedAt": "2026-12-04T03:56:23.025Z",
       "bbox": [
         128.05,
         37.9,
@@ -264,8 +264,8 @@
       "coreFile": "goseong_core.geojson",
       "totalCount": 27986,
       "coreCount": 27986,
-      "fileSizeMb": 19.73,
-      "updatedAt": "2026-11-25T13:23:11.563Z",
+      "fileSizeMb": 19.74,
+      "updatedAt": "2026-12-04T03:56:23.195Z",
       "bbox": [
         128.3,
         38.2,
@@ -281,7 +281,7 @@
       "totalCount": 34137,
       "coreCount": 34137,
       "fileSizeMb": 23.88,
-      "updatedAt": "2026-11-25T13:23:11.869Z",
+      "updatedAt": "2026-12-04T03:56:23.390Z",
       "bbox": [
         128.45,
         37.9,

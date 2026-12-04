@@ -236,6 +236,8 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
   // [3단계 고성능 엔진] 3ms 타임슬라이싱 및 사전할당 Float32Array 버퍼
   private builtBuildingKeys: Set<string> = new Set();
   private temporaryElevationBuildingKeys: Set<string> = new Set();
+  /** 임시 건물을 지을 때 쓴 중심 표고(정밀 DEM과의 차이로 재빌드 필요 여부 판단) */
+  private temporaryElevationUsed: Map<string, number> = new Map();
   private reanchorDebounceTimer: any = null;
   // [4중 안전 필터링 - 중복 필터]: 반경 4m 이내 동일 위치 중복 중심점 1개만 유지하는 공간 그리드
   private centroidSpatialGrid: Map<string, [number, number][]> = new Map();
@@ -345,6 +347,7 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
       this.lastPhotorealCovered = 0;
       this.builtBuildingKeys.clear();
       this.temporaryElevationBuildingKeys.clear();
+      this.temporaryElevationUsed.clear();
       this.centroidSpatialGrid.clear();
       this.resetAccumulatedBuffers();
       if (this.masterMesh && this.scene) {
@@ -813,22 +816,28 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
    */
   private lastReanchorAt = 0;
 
-  private countTemporaryWithPreciseDem(): { ready: number; sampled: number } {
-    if (!this.map) return { ready: 0, sampled: 0 };
-    let ready = 0;
+  /** 정밀 DEM이 올라온 임시 건물 중 실제로 4m 넘게 어긋난 건물 수 */
+  private countMisplacedTemporaryBuildings(): { misplaced: number; sampled: number } {
+    if (!this.map) return { misplaced: 0, sampled: 0 };
+    let misplaced = 0;
     let sampled = 0;
     for (const key of this.temporaryElevationBuildingKeys) {
-      if (sampled >= 200) break;
+      if (sampled >= 300) break;
       const f = this.persistentBuildingMap.get(key);
       if (!f || !f.geometry) continue;
       const ring = (f.geometry.type === 'Polygon' ? f.geometry.coordinates[0] : f.geometry.coordinates[0]?.[0]) as number[][] | undefined;
       if (!ring || ring.length === 0) continue;
+      // 건물 루프와 같은 중심(닫는 점 제외)
+      const n = ring.length > 3 && ring[0][0] === ring[ring.length - 1][0] && ring[0][1] === ring[ring.length - 1][1] ? ring.length - 1 : ring.length;
       let x = 0, y = 0;
-      for (const q of ring) { x += q[0]; y += q[1]; }
+      for (let i = 0; i < n; i++) { x += ring[i][0]; y += ring[i][1]; }
+      const q = elevationCache.getFromMapChecked(this.map, [x / n, y / n]);
+      if (!q.precise) continue;
       sampled++;
-      if (elevationCache.hasPreciseDem(this.map, [x / ring.length, y / ring.length])) ready++;
+      const used = this.temporaryElevationUsed.get(key) ?? 0;
+      if (Math.abs(q.elevation - used) > 4) misplaced++;
     }
-    return { ready, sampled };
+    return { misplaced, sampled };
   }
 
   public reanchorTemporaryElevationBuildings(): void {
@@ -838,12 +847,19 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
     this.reanchorDebounceTimer = setTimeout(() => {
       this.reanchorDebounceTimer = null;
       if (!this.map || this.isMoving || this.isBuildingGeometry || this.temporaryElevationBuildingKeys.size === 0) return;
-      const { ready, sampled } = this.countTemporaryWithPreciseDem();
-      if (sampled === 0 || ready < Math.min(20, sampled) && ready < sampled * 0.25) {
-        return; // 정밀 DEM이 아직 거의 없으면 다시 지어도 그대로라 생략
+      const { misplaced, sampled } = this.countMisplacedTemporaryBuildings();
+      if (sampled === 0) return; // 정밀 DEM이 아직 없으면 다시 지어도 그대로라 생략
+      if (misplaced === 0) {
+        // 평지처럼 임시 표고가 거의 맞으면 전체 재빌드(채움 중 건물 수가 줄었다 다시 차는 현상) 없이 확정 처리
+        if (sampled >= this.temporaryElevationBuildingKeys.size) {
+          this.temporaryElevationBuildingKeys.clear();
+          this.temporaryElevationUsed.clear();
+        }
+        return;
       }
       this.lastReanchorAt = performance.now();
       this.temporaryElevationBuildingKeys.clear();
+      this.temporaryElevationUsed.clear();
       this.lastPhotorealCovered = 0;
       this.resetAccumulatedBuffers();
       this.buildRealisticCityMesh(Array.from(this.persistentBuildingMap.values()));
@@ -1706,7 +1722,7 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
     map: maplibregl.Map,
     cachedCenter?: { lng: number; lat: number },
     cachedCenterElev?: number
-  ): { built: boolean; isPrecise: boolean } {
+  ): { built: boolean; isPrecise: boolean; usedElev?: number } {
     if (!feat.geometry) return { built: false, isPrecise: false };
 
     interface PolyData {
@@ -1740,6 +1756,7 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
     if (polyList.length === 0) return { built: false, isPrecise: false };
     let anyBuilt = false;
     let allPrecise = true;
+    let lastUsedElev = 0;
 
     for (let r = 0; r < polyList.length; r++) {
       const polyItem = polyList[r];
@@ -2057,6 +2074,7 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
       }
       if (!hasPreciseElev) {
         allPrecise = false;
+        lastUsedElev = rawElev;
       }
 
       let minCornerElev = rawElev;
@@ -2194,7 +2212,7 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
       anyBuilt = true;
     }
 
-    return { built: anyBuilt, isPrecise: allPrecise };
+    return { built: anyBuilt, isPrecise: allPrecise, usedElev: lastUsedElev };
   }
 
   /**
@@ -2348,6 +2366,7 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
             this.builtBuildingKeys.add(key);
             if (!bldgResult.isPrecise) {
               this.temporaryElevationBuildingKeys.add(key);
+              this.temporaryElevationUsed.set(key, bldgResult.usedElev ?? 0);
             }
             newlyAddedCount++;
           }
