@@ -193,17 +193,19 @@ export function classifyBuildingStyle(
   } else if (reaStyle.category === 'public') {
     facadeSlot = publicFacadeSlot; // 10..11
     podiumSlot = 10;
-    // 학교·관공서는 대부분 도장 벽(크림·흰색)이나 화강석이고 유리 커튼월은 드물다.
-    // 커튼월은 이름·용도로 알 수 없는 큰 공공 건물에만 남긴다.
-    const pubText = `${featProps.name || featProps.buld_nm || ''} ${featProps.main_purps_cd_nm || featProps.main_purps_nm || ''}`;
-    if (/학교|교육연구|유치원|어린이집|노유자|주민센터|행정복지|파출소|지구대|우체국|도서관|청사/.test(pubText)) {
-      facadeSlot = absSeed % 3 === 0 ? 5 : 13; // 화강석 1/3, 스타코 2/3
-      podiumSlot = facadeSlot;
-    }
+
   } else {
     facadeSlot = villaFacadeSlot; // 12..13
     // 1층도 같은 외벽재로(예전엔 항상 적벽돌이라 1~2층 주택 대부분이 벽돌로 보였다)
     podiumSlot = villaFacadeSlot;
+  }
+
+  // 학교·관공서는 대부분 도장 벽(크림·흰색)이나 화강석이고 유리 커튼월·상가 창호는 드물다.
+  // 데이터 분류가 상업(commercial)으로 잘못 붙은 교사동도 있어 분류와 무관하게 이름·용도로 판단한다(아파트 제외).
+  const pubText = `${featProps.name || featProps.buld_nm || ''} ${featProps.main_purps_cd_nm || featProps.main_purps_nm || ''}`;
+  if (reaStyle.category !== 'apartment' && /학교|교육연구|유치원|어린이집|노유자|주민센터|행정복지|파출소|지구대|우체국|도서관|청사/.test(pubText)) {
+    facadeSlot = absSeed % 3 === 0 ? 5 : 13; // 화강석 1/3, 스타코 2/3
+    podiumSlot = facadeSlot;
   }
 
   // [craft-anything 기반 건물별 고유 외벽 파스텔/스톤 틴트 팔레트]
