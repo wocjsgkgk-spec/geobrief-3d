@@ -87,7 +87,29 @@ export class MilitarySiteVisualizer {
   private attachedMarkerIds = new Set<string>();
 
   /** 지형·타일이 다 그려진 뒤(idle) 가림 여부를 한 번 더 판정한다. moveend 시점에는 지형이 덜 로드돼 오판할 수 있다. */
+  private lastOcclusionAt = 0;
+  private occlusionTrailTimer: ReturnType<typeof setTimeout> | null = null;
+  private lastOcclusionCamera = '';
   private refreshMarkerOcclusion = (): void => {
+    // idle은 건물 채움·타일 로드 중 계속 발생한다. 마커마다 깊이 버퍼를 readPixels로 읽어 첫 로딩에 4초 넘게 멈췄으므로
+    // 카메라가 그대로면 다시 판정하지 않고, 판정도 2초에 한 번만 한다.
+    if (!this.map || this.attachedMarkerIds.size === 0) return;
+    const c = this.map.getCenter();
+    const camera = `${c.lng.toFixed(5)},${c.lat.toFixed(5)},${this.map.getZoom().toFixed(2)},${this.map.getPitch().toFixed(1)},${this.map.getBearing().toFixed(1)}`;
+    const now = performance.now();
+    if (camera === this.lastOcclusionCamera && now - this.lastOcclusionAt < 10000) return;
+    if (now - this.lastOcclusionAt < 2000) {
+      // 마지막 idle이 버려지면 가림 상태가 남으므로 제한이 풀리는 시점에 한 번 더 판정
+      if (!this.occlusionTrailTimer) {
+        this.occlusionTrailTimer = setTimeout(() => {
+          this.occlusionTrailTimer = null;
+          this.refreshMarkerOcclusion();
+        }, 2000 - (now - this.lastOcclusionAt));
+      }
+      return;
+    }
+    this.lastOcclusionAt = now;
+    this.lastOcclusionCamera = camera;
     this.attachedMarkerIds.forEach((id) => {
       (this.markers.get(id) as any)?._updateOpacity?.(true);
     });
@@ -101,6 +123,8 @@ export class MilitarySiteVisualizer {
     if (!this.map) return;
     this.map.off('moveend', this.cullMarkers);
     this.map.off('idle', this.refreshMarkerOcclusion);
+    if (this.occlusionTrailTimer) clearTimeout(this.occlusionTrailTimer);
+    this.occlusionTrailTimer = null;
 
     const layerIds = [
       'selected-military-site-dash',

@@ -56,7 +56,8 @@ async function isMaskedTile(data: ArrayBuffer): Promise<boolean> {
     const bm = await createImageBitmap(new Blob([data]));
     const w = bm.width, h = bm.height;
     const c = new OffscreenCanvas(w, h);
-    const g = c.getContext('2d');
+    // CPU 메모리 캔버스로 만들어 픽셀 읽기가 GPU 왕복을 기다리지 않게 한다(첫 로딩에 수 초 멈추던 원인)
+    const g = c.getContext('2d', { willReadFrequently: true }) as OffscreenCanvasRenderingContext2D | null;
     if (!g) return false;
     g.drawImage(bm, 0, 0);
     bm.close();
