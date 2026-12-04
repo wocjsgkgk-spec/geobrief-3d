@@ -609,6 +609,166 @@ export function safeSetTerrain(
   }
 }
 
+
+function ringOf(f: any): number[][] | undefined {
+  const g = f?.geometry;
+  return g?.type === 'Polygon' ? g.coordinates?.[0] : g?.coordinates?.[0]?.[0];
+}
+
+function pointInRing(ring: number[][], x: number, y: number): boolean {
+  let c = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const xi = ring[i][0], yi = ring[i][1], xj = ring[j][0], yj = ring[j][1];
+    if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) c = !c;
+  }
+  return c;
+}
+
+/**
+ * 로컬 건물과 겹치지 않는 실시간 건물만 고른다.
+ * 겹침 = 실시간 중심점이 로컬 폴리곤 안에 있거나, 로컬 중심점이 실시간 폴리곤 안에 있음.
+ */
+function liveNotOverlappingLocal(localFeats: any[], live: any[]): any[] {
+  const CELL = 0.0005;
+  const polys = new Map<string, { ring: number[][]; minX: number; minY: number; maxX: number; maxY: number }[]>();
+  const cents = new Map<string, [number, number][]>();
+  for (const f of localFeats) {
+    const ring = ringOf(f);
+    if (!ring || ring.length < 3) continue;
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity, sx = 0, sy = 0;
+    for (const q of ring) {
+      sx += q[0]; sy += q[1];
+      if (q[0] < minX) minX = q[0];
+      if (q[0] > maxX) maxX = q[0];
+      if (q[1] < minY) minY = q[1];
+      if (q[1] > maxY) maxY = q[1];
+    }
+    const e = { ring, minX, minY, maxX, maxY };
+    for (let gx = Math.floor(minX / CELL); gx <= Math.floor(maxX / CELL); gx++) {
+      for (let gy = Math.floor(minY / CELL); gy <= Math.floor(maxY / CELL); gy++) {
+        const k = `${gx}:${gy}`;
+        const l = polys.get(k);
+        if (l) l.push(e); else polys.set(k, [e]);
+      }
+    }
+    const cx = sx / ring.length, cy = sy / ring.length;
+    const ck = `${Math.floor(cx / CELL)}:${Math.floor(cy / CELL)}`;
+    const cl = cents.get(ck);
+    if (cl) cl.push([cx, cy]); else cents.set(ck, [[cx, cy]]);
+  }
+
+  return live.filter((f) => {
+    const ring = ringOf(f);
+    if (!ring || ring.length < 3) return false;
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity, sx = 0, sy = 0;
+    for (const q of ring) {
+      sx += q[0]; sy += q[1];
+      if (q[0] < minX) minX = q[0];
+      if (q[0] > maxX) maxX = q[0];
+      if (q[1] < minY) minY = q[1];
+      if (q[1] > maxY) maxY = q[1];
+    }
+    const cx = sx / ring.length, cy = sy / ring.length;
+    const hitPoly = polys.get(`${Math.floor(cx / CELL)}:${Math.floor(cy / CELL)}`)
+      ?.some((e) => cx >= e.minX && cx <= e.maxX && cy >= e.minY && cy <= e.maxY && pointInRing(e.ring, cx, cy));
+    if (hitPoly) return false;
+    for (let gx = Math.floor(minX / CELL); gx <= Math.floor(maxX / CELL); gx++) {
+      for (let gy = Math.floor(minY / CELL); gy <= Math.floor(maxY / CELL); gy++) {
+        const cl = cents.get(`${gx}:${gy}`);
+        if (cl?.some(([px, py]) => px >= minX && px <= maxX && py >= minY && py <= maxY && pointInRing(ring, px, py))) return false;
+      }
+    }
+    return true;
+  });
+}
+
+/**
+ * 로컬 건물 중심점이 들어가는 실시간(LT_C_SPBD) 건물이 있으면 실제 지상층수·주용도로 덮어쓴다.
+ * 실시간 쪽 gro_flo_co가 국토부 원본 값이고, 로컬 변환본의 grnd_flr/levels/height는 추정치다.
+ */
+function applyLiveFloorCounts(localFeats: any[], live: any[]): any[] {
+  const CELL = 0.0005;
+  const grid = new Map<string, { ring: number[][]; minX: number; minY: number; maxX: number; maxY: number; p: any }[]>();
+  for (const f of live) {
+    const g = f?.geometry;
+    const ring: number[][] | undefined = g?.type === 'Polygon' ? g.coordinates?.[0] : g?.coordinates?.[0]?.[0];
+    const floors = Number(f?.properties?.gro_flo_co);
+    if (!ring || ring.length < 3 || !(floors > 0)) continue;
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    for (const q of ring) {
+      if (q[0] < minX) minX = q[0];
+      if (q[0] > maxX) maxX = q[0];
+      if (q[1] < minY) minY = q[1];
+      if (q[1] > maxY) maxY = q[1];
+    }
+    const entry = { ring, minX, minY, maxX, maxY, p: f.properties };
+    for (let gx = Math.floor(minX / CELL); gx <= Math.floor(maxX / CELL); gx++) {
+      for (let gy = Math.floor(minY / CELL); gy <= Math.floor(maxY / CELL); gy++) {
+        const k = `${gx}:${gy}`;
+        const list = grid.get(k);
+        if (list) list.push(entry);
+        else grid.set(k, [entry]);
+      }
+    }
+  }
+  if (grid.size === 0) return localFeats;
+
+  const inside = (ring: number[][], x: number, y: number) => {
+    let c = false;
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+      const xi = ring[i][0], yi = ring[i][1], xj = ring[j][0], yj = ring[j][1];
+      if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) c = !c;
+    }
+    return c;
+  };
+
+  return localFeats.map((f) => {
+    const g = f?.geometry;
+    const ring: number[][] | undefined = g?.type === 'Polygon' ? g.coordinates?.[0] : g?.coordinates?.[0]?.[0];
+    if (!ring || ring.length < 3) return f;
+    let x = 0, y = 0;
+    for (const q of ring) { x += q[0]; y += q[1]; }
+    x /= ring.length;
+    y /= ring.length;
+    const cands = grid.get(`${Math.floor(x / CELL)}:${Math.floor(y / CELL)}`);
+    const hit = cands?.find((e) => x >= e.minX && x <= e.maxX && y >= e.minY && y <= e.maxY && inside(e.ring, x, y));
+    if (!hit) {
+      // 실시간 짝이 없는 연립·다세대·빌라: 주택법상 주택 층수 4개 이하이므로 추정 층수(18층 등)를 4층으로 묶는다
+      const fp = f.properties || {};
+      const nm = String(fp.name || fp.buildingName || '');
+      const est = Number(fp.grnd_flr || fp.levels || 0);
+      if (est > 4 && /연립|다세대|빌라/.test(nm) && !nm.includes('아파트')) {
+        const props = { ...fp, grnd_flr: 4, levels: 4, usageType: 'residential', bld_category: 'residential' };
+        delete props.height;
+        return { ...f, properties: props };
+      }
+      return f;
+    }
+    const lp = hit.p;
+    const floors = Number(lp.gro_flo_co);
+    const purpose = String(lp.main_purps_nm || lp.main_purps_cd_nm || '');
+    const props = { ...(f.properties || {}) };
+    props.gro_flo_co = floors;
+    props.grnd_flr = floors;
+    props.levels = floors;
+    delete props.height; // 추정 높이 대신 층수로 다시 계산
+    if (purpose) props.main_purps_nm = purpose;
+    if (purpose.includes('아파트')) {
+      props.usageType = 'apartment';
+      props.bld_category = 'apartment';
+    } else if (purpose.includes('단독') || purpose.includes('연립') || purpose.includes('다세대')) {
+      props.usageType = 'residential';
+      props.bld_category = 'residential';
+    } else if (props.usageType === 'apartment') {
+      props.usageType = 'general';
+      props.bld_category = 'general';
+    }
+    if (lp.buld_nm && !props.buld_nm) props.buld_nm = lp.buld_nm;
+    props.floorsFromLive = true;
+    return { ...f, properties: props };
+  });
+}
+
 export const MapViewer: React.FC = () => {
   console.log('ACTIVE_RENDERER_MOUNTED:', 'src/components/Map/MapViewer.tsx');
   const mapContainerRef = useRef<HTMLDivElement>(null);
@@ -1079,14 +1239,12 @@ export const MapViewer: React.FC = () => {
               if (features.length === 0) {
                 features = live as any;
               } else {
-                // 로컬 건물이 이미 있는 약 200m 격자 칸에는 실시간 건물을 넣지 않아 이중 건물을 막는다
-                const cellOf = (f: any) => {
-                  const g = f?.geometry;
-                  const p = g?.type === 'Polygon' ? g.coordinates?.[0]?.[0] : g?.coordinates?.[0]?.[0]?.[0];
-                  return p ? `${Math.floor(p[0] / 0.0022)}:${Math.floor(p[1] / 0.0018)}` : '';
-                };
-                const localCells = new Set(features.map(cellOf).filter(Boolean));
-                features = features.concat(live.filter((f) => !localCells.has(cellOf(f)))) as any;
+                // 로컬 변환본의 층수는 변환 스크립트가 용도별로 부풀린 추정치다(연립주택 3층 → 18층, 1층 상가 → 4층).
+                // 같은 건물의 실시간 데이터가 있으면 실제 층수·용도로 바로잡는다.
+                features = applyLiveFloorCounts(features as any[], live) as any;
+                // 로컬과 겹치지 않는 실시간 건물만 더한다. 예전에는 로컬 건물이 하나라도 있는 200m 칸 전체를 막아
+                // 로컬 변환 이후 지어진 신축(예: 태백 포레스트 애시앙 2단지 21~28층)이 통째로 빠졌다.
+                features = features.concat(liveNotOverlappingLocal(features as any[], live)) as any;
               }
             }
           } catch (wfsErr) {

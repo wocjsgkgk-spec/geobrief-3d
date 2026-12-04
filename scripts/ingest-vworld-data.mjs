@@ -90,9 +90,11 @@ function classifyBuilding(rawCode = '', rawName = '', rawBuldNm = '', levels = 1
   const combined = `${code} ${name} ${buldNm}`.toLowerCase();
 
   // 1) 한국형 대단지 아파트 (02000 공동주택 또는 명칭에 아파트/apt)
+  // 공동주택(02) 중 연립(02002)·다세대(02003)는 저층이므로 아파트로 보지 않는다
+  const isRowOrMultiUnit = code === '02002' || code === '02003' || combined.includes('연립') || combined.includes('다세대');
   if (
+    !isRowOrMultiUnit && (
     code.startsWith('02') ||
-    code === '02000' ||
     combined.includes('공동주택') ||
     combined.includes('아파트') ||
     combined.includes('apt') ||
@@ -101,7 +103,7 @@ function classifyBuilding(rawCode = '', rawName = '', rawBuldNm = '', levels = 1
     combined.includes('한신') ||
     combined.includes('주공') ||
     combined.includes('푸르지오') ||
-    combined.includes('자이')
+    combined.includes('자이'))
   ) {
     const finalLevels = levels >= 8 ? levels : Math.max(15, Math.round(height / 3.3) || 18);
     const finalHeight = height >= 35 ? height : finalLevels * 3.3;
@@ -454,9 +456,10 @@ export async function convertVworldShp(shpPath, dbfPath, shxPath, prjPath, optio
           dongName: buldNmDc,
           address,
           pnu,
-          levels: classified.levels,
-          height: classified.height,
-          grnd_flr: classified.levels,
+          // 원본 지상층수가 있으면 그대로 쓴다(예전에는 용도별 추정치로 덮어써 연립 3층이 18층이 됐다)
+          levels: grndFlr > 0 ? grndFlr : classified.levels,
+          height: grndFlr > 0 ? (rawHei > 0 ? rawHei : Math.round((grndFlr * 3.0 + 0.8) * 10) / 10) : classified.height,
+          grnd_flr: grndFlr > 0 ? grndFlr : 0,
           ugrnd_flr: ugrndFlr,
           bdtyp_cd: bdtypCd,
           main_purps_cd_nm: bdtypNm,
@@ -728,9 +731,10 @@ export async function convertAllGangwonRegions(shpPath, dbfPath, shxPath, prjPat
           dongName: buldNmDc,
           address,
           pnu,
-          levels: classified.levels,
-          height: classified.height,
-          grnd_flr: classified.levels,
+          // 원본 지상층수가 있으면 그대로 쓴다(예전에는 용도별 추정치로 덮어써 연립 3층이 18층이 됐다)
+          levels: grndFlr > 0 ? grndFlr : classified.levels,
+          height: grndFlr > 0 ? (rawHei > 0 ? rawHei : Math.round((grndFlr * 3.0 + 0.8) * 10) / 10) : classified.height,
+          grnd_flr: grndFlr > 0 ? grndFlr : 0,
           ugrnd_flr: ugrndFlr,
           bdtyp_cd: bdtypCd,
           main_purps_cd_nm: bdtypNm,
