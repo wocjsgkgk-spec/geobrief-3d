@@ -463,7 +463,14 @@ export const GANGWON_STADIUM_PITCH_EXCLUSION_ZONES: Array<{
  */
 export function isPointInStadiumPitch(lng: number, lat: number, featProps: Record<string, any> = {}): boolean {
   // 1. 강원 전역 경기장 트랙/필드 공간 좌표 검사
-  for (let i = 0; i < GANGWON_STADIUM_PITCH_EXCLUSION_ZONES.length; i++) {
+  //    사각형이 실제 필드보다 넓은 곳이 있어(동해 운동장 사각형이 천곡동 도심·동해시청을 덮음),
+  //    건축물대장에 등록된 실측 건물은 좌표 사각형으로 지우지 않는다.
+  const registered =
+    Boolean(featProps.bd_mgt_sn) ||
+    featProps.source === 'vworld_local' ||
+    featProps.source === 'LT_C_SPBD' ||
+    featProps.is_real_measured === true;
+  for (let i = 0; !registered && i < GANGWON_STADIUM_PITCH_EXCLUSION_ZONES.length; i++) {
     const z = GANGWON_STADIUM_PITCH_EXCLUSION_ZONES[i];
     if (lng >= z.minLng && lng <= z.maxLng && lat >= z.minLat && lat <= z.maxLat) {
       return true;
