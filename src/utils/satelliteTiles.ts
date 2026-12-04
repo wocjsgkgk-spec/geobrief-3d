@@ -33,7 +33,7 @@ export function registerSatelliteProtocol(): void {
     if (primary?.ok) {
       const data = await primary.arrayBuffer();
       // 접경 보안 구역(철원 북부 등)은 404 대신 일부러 흐리게 만든 타일을 200으로 준다. 그런 타일만 대체 영상으로 바꾼다.
-      if (z >= 16 && data.byteLength < 12000 && (await isMaskedTile(data))) {
+      if (z >= 16 && data.byteLength < 14000 && (await isMaskedTile(data))) {
         const alt = await fetch(fallbackSatelliteUrl(z, x, y), { signal }).catch(() => null);
         if (alt?.ok) return { data: await alt.arrayBuffer() };
       }
@@ -46,8 +46,10 @@ export function registerSatelliteProtocol(): void {
 }
 
 /**
- * 흐림 처리된 보안 타일 판정: 이웃 픽셀 간 녹색 채널 차이의 평균.
- * 실측(2026-12): 보안 타일 z16 이상 0.3~1.9, 실제 영상은 호수·논까지 3.5 이상.
+ * 흐림 처리된 보안 타일 판정(실측 2026-12, 강원 12개 지점 z16~18).
+ * - 타일 전체가 흐림: 이웃 픽셀 차 평균이 보안 타일 0.3~1.9, 실제 영상은 호수·논까지 3.5 이상.
+ * - 일부만 흐림(보안 구역 경계 타일): 32px 구역 중 "변화는 거의 없는데(차 평균 < 1.5) 색 폭은 큰(표준편차 > 12)"
+ *   구역의 비율. 실제 영상은 0~0.02(물·숲은 색 폭도 작다), 경계 타일은 0.05 이상.
  */
 async function isMaskedTile(data: ArrayBuffer): Promise<boolean> {
   try {
@@ -59,15 +61,32 @@ async function isMaskedTile(data: ArrayBuffer): Promise<boolean> {
     g.drawImage(bm, 0, 0);
     bm.close();
     const d = g.getImageData(0, 0, w, h).data;
-    let sum = 0, n = 0;
-    for (let y = 0; y < h - 1; y += 2) {
-      for (let x = 0; x < w - 1; x += 2) {
-        const i = (y * w + x) * 4 + 1;
-        sum += Math.abs(d[i + 4] - d[i]) + Math.abs(d[i + w * 4] - d[i]);
-        n += 2;
+    const B = 32;
+    let gradAll = 0, nAll = 0, blocks = 0, blurred = 0;
+    for (let by = 0; by + B <= h; by += B) {
+      for (let bx = 0; bx + B <= w; bx += B) {
+        let gs = 0, n = 0, s = 0, s2 = 0;
+        for (let y = by; y < by + B - 1; y++) {
+          for (let x = bx; x < bx + B - 1; x++) {
+            const i = (y * w + x) * 4 + 1; // 녹색 채널
+            const v = d[i];
+            gs += Math.abs(d[i + 4] - v) + Math.abs(d[i + w * 4] - v);
+            n += 2;
+            s += v;
+            s2 += v * v;
+          }
+        }
+        const m = n / 2;
+        const mean = s / m;
+        const sd = Math.sqrt(Math.max(0, s2 / m - mean * mean));
+        gradAll += gs;
+        nAll += n;
+        blocks++;
+        if (gs / n < 1.5 && sd > 12) blurred++;
       }
     }
-    return sum / n < 2.2;
+    if (nAll === 0) return false;
+    return gradAll / nAll < 2.2 || blurred / blocks >= 0.06;
   } catch {
     return false;
   }
