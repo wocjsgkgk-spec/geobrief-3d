@@ -188,7 +188,8 @@ export function classifyBuildingStyle(
     podiumSlot = 10;
   } else {
     facadeSlot = villaFacadeSlot; // 12..13
-    podiumSlot = 12;
+    // 1층도 같은 외벽재로(예전엔 항상 적벽돌이라 1~2층 주택 대부분이 벽돌로 보였다)
+    podiumSlot = villaFacadeSlot;
   }
 
   // [craft-anything 기반 건물별 고유 외벽 파스텔/스톤 틴트 팔레트]
