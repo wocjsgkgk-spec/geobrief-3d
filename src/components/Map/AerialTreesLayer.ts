@@ -352,7 +352,7 @@ export class AerialTreesLayer implements maplibregl.CustomLayerInterface {
       return false;
     };
 
-    // 숲 블록: 블록 칸의 60% 이상이 나무면 연속된 산림. 건물이 없는 숲 블록은 항공사진만으로 충분하다.
+    // 숲 블록: 블록 칸의 40% 이상이 나무면 연속된 산림(그늘진 산비탈은 나무 칸이 덜 잡혀 60%로는 걸러지지 않았다). 건물이 없는 숲 블록은 항공사진만으로 충분하다.
     const blockTrees = new Uint16Array(blocks * blocks);
     for (let i = 0; i < GRID; i++)
       for (let j = 0; j < GRID; j++) {
@@ -364,7 +364,7 @@ export class AerialTreesLayer implements maplibregl.CustomLayerInterface {
           blockTrees[by * blocks + bx]++;
         }
       }
-    const forestLimit = URBAN_BLOCK * URBAN_BLOCK * 0.6;
+    const forestLimit = URBAN_BLOCK * URBAN_BLOCK * 0.4;
     const isForest = (cx: number, cy: number) => {
       const b = Math.floor(cy / URBAN_BLOCK) * blocks + Math.floor(cx / URBAN_BLOCK);
       return !blockHas[b] && blockTrees[b] >= forestLimit;
