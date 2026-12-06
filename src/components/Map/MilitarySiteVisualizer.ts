@@ -113,9 +113,37 @@ export class MilitarySiteVisualizer {
     this.lastOcclusionAt = now;
     this.lastOcclusionCamera = camera;
     this.attachedMarkerIds.forEach((id) => {
-      (this.markers.get(id) as any)?._updateOpacity?.(true);
+      const marker = this.markers.get(id);
+      if (marker) marker.getElement().style.opacity = this.isOccludedByTerrain(marker.getLngLat()) ? '0.2' : '1';
     });
   };
+
+  /**
+   * 카메라→마커 시선이 지형에 막히는지 CPU로 판정한다(MapLibre 기본 판정과 같은 결과, 2026-12 4개 시점 비교).
+   * MapLibre는 마커마다 깊이 버퍼를 readPixels로 읽어 GPU가 프레임을 끝낼 때까지 멈췄다
+   * (춘천 실사 화면 40초 프로파일에서 메인 스레드의 23%). 지형 높이 표본은 이미 받은 DEM에서 읽으므로 GPU를 기다리지 않는다.
+   */
+  private isOccludedByTerrain(target: maplibregl.LngLat): boolean {
+    const map = this.map;
+    if (!map || !map.getTerrain()) return false;
+    const tr = (map as any).transform;
+    const cam = tr?.getCameraLngLat?.();
+    const camAlt = tr?.getCameraAltitude?.();
+    if (!cam || typeof camAlt !== 'number') return false;
+    const groundH = map.queryTerrainElevation(target) ?? 0;
+    const cos = Math.cos((target.lat * Math.PI) / 180);
+    const distM = Math.hypot((target.lng - cam.lng) * 111320 * cos, (target.lat - cam.lat) * 110570);
+    if (distM < 60) return false;
+    const N = 48;
+    const tMax = 1 - 50 / distM; // 마커 바로 옆 지면은 자기 자신이라 제외
+    for (let i = 1; i < N; i++) {
+      const t = (i / N) * tMax;
+      const h = camAlt + (groundH - camAlt) * t;
+      const th = map.queryTerrainElevation([cam.lng + (target.lng - cam.lng) * t, cam.lat + (target.lat - cam.lat) * t]);
+      if (th != null && th > h - 3) return true;
+    }
+    return false;
+  }
 
   /**
    * 지도에서 레이어 및 마커 안전 해제
@@ -522,15 +550,10 @@ export class MilitarySiteVisualizer {
         anchor: 'bottom',
       })
         .setLngLat(site.center);
-      // MapLibre는 지형이 켜져 있으면 이동 중 매 프레임(마커당 100ms마다) 깊이 버퍼를 readPixels로 읽어
-      // 산 뒤에 가려졌는지 판정한다. GPU 동기 대기라 화면이 끊기므로 이동이 끝났을 때(moveend)만 판정한다.
-      // (_updateOpacity는 MapLibre 내부 메서드: maplibre-gl v5 Marker._update에서 moveend일 때 true로 호출)
-      const updateOpacity = (marker as any)._updateOpacity?.bind(marker);
-      if (updateOpacity) {
-        (marker as any)._updateOpacity = (force = false) => {
-          if (force) updateOpacity(true);
-        };
-      }
+      // MapLibre는 지형이 켜져 있으면 마커마다 깊이 버퍼를 readPixels(GPU 동기 대기)로 읽어 가림을 판정한다.
+      // 그 판정은 끄고 refreshMarkerOcclusion의 CPU 지형 판정으로 대신한다.
+      // (_updateOpacity는 MapLibre 내부 메서드: maplibre-gl v5 Marker._update에서 호출)
+      (marker as any)._updateOpacity = () => {};
 
       this.markers.set(site.id, marker);
     }
