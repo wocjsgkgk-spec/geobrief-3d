@@ -125,6 +125,23 @@ export class AerialTreesLayer implements maplibregl.CustomLayerInterface {
   /** [활엽수, 침엽수] */
   private geometries = [createTreeGeometry(), createConiferGeometry()];
   private material = new THREE.MeshLambertMaterial({ vertexColors: true });
+  /** 나무 밑 바닥 그림자: 건물 바닥 그림자와 같은 색·농도, 해 반대쪽(남동→북서 조명 기준 동남쪽)으로 살짝 밀어 둔다 */
+  private shadowGeometry = (() => {
+    const g = new THREE.CircleGeometry(2.6, 14);
+    g.rotateX(-Math.PI / 2);
+    g.translate(0.9, 0.8, -0.6); // 지도 지형면이 DEM 샘플보다 1m 안팎 높을 수 있어 묻히지 않게
+    return g;
+  })();
+  private shadowMaterial = new THREE.MeshBasicMaterial({
+    color: 0x0b1220,
+    transparent: true,
+    opacity: 0.22,
+    depthWrite: false,
+    polygonOffset: true,
+    polygonOffsetFactor: -1,
+    polygonOffsetUnits: -1,
+    side: THREE.DoubleSide,
+  });
   private tileCache = new Map<string, TileCells | null>();
   private center: [number, number] | null = null;
   private origin = { x: 0, y: 0, s: 1 };
@@ -166,6 +183,8 @@ export class AerialTreesLayer implements maplibregl.CustomLayerInterface {
     this.generation++;
     this.disposeMesh();
     this.geometries.forEach((g) => g.dispose());
+    this.shadowGeometry.dispose();
+    this.shadowMaterial.dispose();
     this.material.dispose();
     this.map = null;
   }
@@ -388,6 +407,16 @@ export class AerialTreesLayer implements maplibregl.CustomLayerInterface {
     const up = new THREE.Vector3(0, 1, 0);
     const pos = new THREE.Vector3();
     const scl = new THREE.Vector3();
+    const shadows = new THREE.InstancedMesh(this.shadowGeometry, this.shadowMaterial, trees.length);
+    trees.forEach((t, idx) => {
+      pos.set(t.x, t.y, t.z);
+      scl.setScalar(t.s);
+      shadows.setMatrixAt(idx, mat.compose(pos, q.identity(), scl));
+    });
+    shadows.frustumCulled = false;
+    shadows.renderOrder = -1;
+    this.meshes.push(shadows);
+    this.scene.add(shadows);
     for (let kind = 0; kind < this.geometries.length; kind++) {
       const list = trees.filter((t) => t.kind === kind);
       if (!list.length) continue;
