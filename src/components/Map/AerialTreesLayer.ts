@@ -312,6 +312,24 @@ export class AerialTreesLayer implements maplibregl.CustomLayerInterface {
       return false;
     };
 
+    // 숲 블록: 블록 칸의 60% 이상이 나무면 연속된 산림. 건물이 없는 숲 블록은 항공사진만으로 충분하다.
+    const blockTrees = new Uint16Array(blocks * blocks);
+    for (let i = 0; i < GRID; i++)
+      for (let j = 0; j < GRID; j++) {
+        const cells = this.tileCache.get(`${x0 + i}/${y0 + j}`);
+        if (!cells) continue;
+        for (let k = 0; k < cells.length; k += 5) {
+          const bx = Math.floor((i * CELLS_PER_TILE + cells[k]) / URBAN_BLOCK);
+          const by = Math.floor((j * CELLS_PER_TILE + cells[k + 1]) / URBAN_BLOCK);
+          blockTrees[by * blocks + bx]++;
+        }
+      }
+    const forestLimit = URBAN_BLOCK * URBAN_BLOCK * 0.6;
+    const isForest = (cx: number, cy: number) => {
+      const b = Math.floor(cy / URBAN_BLOCK) * blocks + Math.floor(cx / URBAN_BLOCK);
+      return !blockHas[b] && blockTrees[b] >= forestLimit;
+    };
+
     // 3. 나무 배치
     const o = maplibregl.MercatorCoordinate.fromLngLat(center);
     this.origin = { x: o.x, y: o.y, s: o.meterInMercatorCoordinateUnits() };
@@ -333,7 +351,7 @@ export class AerialTreesLayer implements maplibregl.CustomLayerInterface {
           const cx = i * CELLS_PER_TILE + cells[k];
           const cy = j * CELLS_PER_TILE + cells[k + 1];
           const keep = rnd();
-          if (inside[cy * SIDE + cx] || !urban(cx, cy) || keep > 0.75) continue;
+          if (inside[cy * SIDE + cx] || !urban(cx, cy) || isForest(cx, cy) || keep > 0.75) continue;
           const gx = x0 + i + (cells[k] + 0.2 + rnd() * 0.6) / CELLS_PER_TILE;
           const gy = y0 + j + (cells[k + 1] + 0.2 + rnd() * 0.6) / CELLS_PER_TILE;
           const ll = pixToLngLat(gx, gy);
