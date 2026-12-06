@@ -15,6 +15,7 @@ import {
   Train,
   Milestone,
   RotateCcw,
+  X,
 } from 'lucide-react';
 import { useShallow } from 'zustand/react/shallow';
 
@@ -120,6 +121,15 @@ export const AccessibilityTableOverlay: React.FC = () => {
         {/* 헤더 바 */}
         <div className="flex items-center justify-between px-3.5 py-2.5 bg-[#101923] border-b border-[#1f2f42]">
           <div className="flex items-center space-x-1.5">
+            {/* 오른쪽 버튼이 다른 창(측정 HUD 등)에 가려도 닫을 수 있게 제목 앞에 둔다 */}
+            <button
+              type="button"
+              onClick={toggleAccessibilityTable}
+              className="p-0.5 rounded hover:bg-slate-800 text-slate-400 hover:text-rose-400 transition-colors"
+              title="요약 카드 닫기"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
             <span className="text-emerald-400 font-black text-xs">■</span>
             <span className="text-xs font-bold text-slate-100 tracking-tight">
               대상지 입지 및 교통 접근성 요약

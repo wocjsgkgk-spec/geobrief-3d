@@ -34,6 +34,8 @@ export class MilitarySiteVisualizer {
   private markers: Map<string, maplibregl.Marker> = new Map();
   private currentMode: MilitarySiteDisplayMode = 'future_masterplan';
   private selectedSiteId: string = 'wj-1st-logistics';
+  /** 사용자가 X로 닫은 부지 배지. 해당 부지를 다시 선택하면 다시 보인다. */
+  private dismissedSiteIds = new Set<string>();
   private options: MilitarySiteVisualizerOptions;
   private isVisible = true;
 
@@ -181,6 +183,7 @@ export class MilitarySiteVisualizer {
     const site = getGangwon18MilitarySiteById(siteId);
     if (!site) return;
     this.selectedSiteId = site.id;
+    if (this.dismissedSiteIds.delete(site.id)) this.updateHologramBadges();
     this.cullMarkers();
 
     if (this.map) {
@@ -374,6 +377,7 @@ export class MilitarySiteVisualizer {
     this.clearMarkers();
 
     for (const site of GANGWON_18_MILITARY_SITES) {
+      if (this.dismissedSiteIds.has(site.id)) continue;
       const isSelected = this.selectedSiteId === site.id || site.aliasIds.includes(this.selectedSiteId);
 
       const el = document.createElement('div');
@@ -438,6 +442,12 @@ export class MilitarySiteVisualizer {
             ">
               ${site.regionName}
             </span>
+            <button
+              type="button"
+              id="btn-close-${site.id}"
+              title="이 배지 닫기 (부지를 다시 선택하면 보입니다)"
+              style="background: transparent; border: none; color: #94a3b8; font-size: 15px; line-height: 1; cursor: pointer; padding: 0 2px; flex-shrink: 0;"
+            >×</button>
           </div>
 
           <!-- 2. 현황 및 계획 세부 정보 -->
@@ -487,6 +497,14 @@ export class MilitarySiteVisualizer {
       // 클릭 시 해당 부지 선택 및 모드 전환
       el.addEventListener('click', (e) => {
         const target = e.target as HTMLElement;
+        if (target && target.id === `btn-close-${site.id}`) {
+          e.stopPropagation();
+          this.dismissedSiteIds.add(site.id);
+          this.markers.get(site.id)?.remove();
+          this.markers.delete(site.id);
+          this.attachedMarkerIds.delete(site.id);
+          return;
+        }
         if (target && target.id === `btn-toggle-${site.id}`) {
           e.stopPropagation();
           const nextMode: MilitarySiteDisplayMode =
