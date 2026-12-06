@@ -50,6 +50,8 @@ export class AerialRoofAtlas {
     this.texture = new THREE.CanvasTexture(this.canvas);
     this.texture.colorSpace = THREE.SRGBColorSpace;
     this.texture.anisotropy = 4;
+    this.texture.generateMipmaps = true;
+    this.texture.minFilter = THREE.LinearMipmapLinearFilter;
     this.uniforms.uAtlas.value = this.texture;
 
     this.material = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, toneMapped: false });
@@ -62,13 +64,17 @@ export class AerialRoofAtlas {
           `#include <common>
 uniform vec2 uAtlasOffset;
 uniform float uScaleTiles;
-varying vec2 vAtlasUv;`
+varying vec2 vAtlasUv;
+varying vec3 vRoofN;
+varying float vRoofY;`
         )
         .replace(
           '#include <begin_vertex>',
           `#include <begin_vertex>
 vec2 atlasTile = uAtlasOffset + vec2(position.x, position.z) * uScaleTiles;
-vAtlasUv = vec2(atlasTile.x / ${GRID.toFixed(1)}, 1.0 - atlasTile.y / ${GRID.toFixed(1)});`
+vAtlasUv = vec2(atlasTile.x / ${GRID.toFixed(1)}, 1.0 - atlasTile.y / ${GRID.toFixed(1)});
+vRoofN = normal;
+vRoofY = position.y;`
         );
       shader.fragmentShader = shader.fragmentShader
         .replace(
@@ -76,17 +82,30 @@ vAtlasUv = vec2(atlasTile.x / ${GRID.toFixed(1)}, 1.0 - atlasTile.y / ${GRID.toF
           `#include <common>
 uniform sampler2D uAtlas;
 uniform float uReady;
-varying vec2 vAtlasUv;`
+varying vec2 vAtlasUv;
+varying vec3 vRoofN;
+varying float vRoofY;`
         )
         .replace(
           '#include <map_fragment>',
           `#include <map_fragment>
 bool atlasInside = all(greaterThan(vAtlasUv, vec2(0.0005))) && all(lessThan(vAtlasUv, vec2(0.9995)));
 // 아틀라스 밖이거나 아직 못 받았으면 콘크리트 톤 지붕
-diffuseColor.rgb *= (atlasInside && uReady > 0.5) ? texture2D(uAtlas, vAtlasUv).rgb : vec3(0.26, 0.26, 0.25);`
+vec3 roofPhoto = texture2D(uAtlas, vAtlasUv).rgb;
+// 경사 지붕(박공): 모형 용마루가 사진과 어긋나면 이웃 지붕·땅이 섞여 번지므로
+// 사진은 약 2m 평균 색만 쓰고, 처마와 나란한 기와·슁글 줄(0.32m)을 얹는다
+if (abs(vRoofN.y) < 0.97) {
+  roofPhoto = texture2D(uAtlas, vAtlasUv, 2.5).rgb;
+  float course = fract(vRoofY / 0.32);
+  roofPhoto *= mix(0.78, 1.0, smoothstep(0.0, 0.3, course));
+  // 해를 받는 면은 밝게, 반대 면은 어둡게(나무 레이어와 같은 해 방향)
+  float sunTerm = dot(normalize(vRoofN), normalize(vec3(-0.4, 1.0, 0.5)));
+  roofPhoto *= mix(0.72, 1.12, clamp(sunTerm, 0.0, 1.0));
+}
+diffuseColor.rgb *= (atlasInside && uReady > 0.5) ? roofPhoto : vec3(0.26, 0.26, 0.25);`
         );
     };
-    this.material.customProgramCacheKey = () => 'aerial-roof-v1';
+    this.material.customProgramCacheKey = () => 'aerial-roof-v2';
   }
 
   /** 지도 줌에 맞는 아틀라스 줌. 경계(17.5) 근처를 오갈 때 144장을 반복해 받지 않도록 ±0.3 여유를 둔다. */

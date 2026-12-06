@@ -107,6 +107,20 @@ export class PrecisionBuildingBuilder {
   /**
    * Builds a watertight oriented gable roof from the polygon's major axis ridge.
    */
+  /** 삼각형 실제 면 법선(위쪽을 향하게). 경사 지붕 명암·재질 판정에 쓴다. */
+  private static upwardFaceNormal(
+    a: [number, number, number],
+    b: [number, number, number],
+    c: [number, number, number]
+  ): [number, number, number] {
+    const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2];
+    const vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
+    let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+    const len = Math.hypot(nx, ny, nz) || 1;
+    if (ny < 0) { nx = -nx; ny = -ny; nz = -nz; }
+    return [nx / len, ny / len, nz / len];
+  }
+
   private static buildOrientedGableRoof(
     pts2D: Point2D[],
     cx: number,
@@ -129,11 +143,14 @@ export class PrecisionBuildingBuilder {
       const d0 = (midX - r0[0]) * (midX - r0[0]) + (midZ - r0[2]) * (midZ - r0[2]);
       const d1 = (midX - r1[0]) * (midX - r1[0]) + (midZ - r1[2]) * (midZ - r1[2]);
       edgeTargets[i] = d0 <= d1 ? 0 : 1;
+      const ta: [number, number, number] = [pts2D[i].x, topElev, pts2D[i].z];
+      const tb: [number, number, number] = [pts2D[j].x, topElev, pts2D[j].z];
+      const tc = edgeTargets[i] === 0 ? r0 : r1;
       addRooftopTriangle(
-        [pts2D[i].x, topElev, pts2D[i].z],
-        [pts2D[j].x, topElev, pts2D[j].z],
-        edgeTargets[i] === 0 ? r0 : r1,
-        [0, 1, 0],
+        ta,
+        tb,
+        tc,
+        PrecisionBuildingBuilder.upwardFaceNormal(ta, tb, tc),
         [0, 0],
         [1, 0],
         [0.5, 1],
@@ -146,11 +163,12 @@ export class PrecisionBuildingBuilder {
       if (edgeTargets[prev] !== edgeTargets[i]) {
         const first = edgeTargets[prev] === 0 ? r0 : r1;
         const second = edgeTargets[prev] === 0 ? r1 : r0;
+        const sa: [number, number, number] = [pts2D[i].x, topElev, pts2D[i].z];
         addRooftopTriangle(
-          [pts2D[i].x, topElev, pts2D[i].z],
+          sa,
           first,
           second,
-          [0, 1, 0],
+          PrecisionBuildingBuilder.upwardFaceNormal(sa, first, second),
           [0, 0],
           [0.5, 1],
           [1, 1],
