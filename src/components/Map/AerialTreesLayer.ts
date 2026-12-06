@@ -71,19 +71,47 @@ async function loadTile(x: number, y: number): Promise<ImageBitmap | null> {
   return null;
 }
 
+/**
+ * 색·법선 정리 공통: uv 제거 → 정점 병합(매끈한 음영) → 정점색.
+ * 수관은 아래가 어둡고 위가 밝게(잎 그늘), 정점마다 약간씩 달라 잎 뭉치처럼 보이게 한다.
+ */
+function finishPart(geo: THREE.BufferGeometry, base: readonly number[], foliage: boolean, lump = 0): THREE.BufferGeometry {
+  geo.deleteAttribute('uv');
+  geo.deleteAttribute('normal');
+  const g = BufferGeometryUtils.mergeVertices(geo);
+  const pos = g.attributes.position as THREE.BufferAttribute;
+  let minY = Infinity, maxY = -Infinity;
+  for (let i = 0; i < pos.count; i++) { minY = Math.min(minY, pos.getY(i)); maxY = Math.max(maxY, pos.getY(i)); }
+  const cols = new Float32Array(pos.count * 3);
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+    const h = (Math.sin(x * 12.9898 + y * 78.233 + z * 37.719) * 43758.5453) % 1;
+    const rnd = h - Math.floor(h);
+    if (lump > 0) {
+      const k = 1 + (rnd - 0.5) * lump;
+      pos.setXYZ(i, x * k, y + (rnd - 0.5) * lump * 0.6, z * k);
+    }
+    let shade = 1;
+    if (foliage) {
+      const t = (y - minY) / Math.max(0.001, maxY - minY);
+      shade = 0.62 + 0.5 * t + (rnd - 0.5) * 0.22;
+    }
+    cols[i * 3] = base[0] * shade; cols[i * 3 + 1] = base[1] * shade; cols[i * 3 + 2] = base[2] * shade;
+  }
+  g.setAttribute('color', new THREE.BufferAttribute(cols, 3));
+  return g;
+}
+
 function createTreeGeometry(): THREE.BufferGeometry {
-  const trunk = new THREE.CylinderGeometry(0.16, 0.24, 3.0, 5).toNonIndexed();
+  const trunk = new THREE.CylinderGeometry(0.16, 0.24, 3.0, 6);
   trunk.translate(0, 1.5, 0);
-  const crown = new THREE.IcosahedronGeometry(1, 1).toNonIndexed();
+  const crown = new THREE.IcosahedronGeometry(1, 2);
   crown.scale(2.5, 2.3, 2.5);
   crown.translate(0, 4.6, 0);
-  for (const [geo, c] of [[trunk, [0.55, 0.42, 0.34]], [crown, [1, 1, 1]]] as const) {
-    geo.deleteAttribute('uv');
-    const cols = new Float32Array(geo.attributes.position.count * 3);
-    for (let i = 0; i < cols.length; i += 3) cols.set(c, i);
-    geo.setAttribute('color', new THREE.BufferAttribute(cols, 3));
-  }
-  const merged = BufferGeometryUtils.mergeGeometries([trunk, crown])!;
+  const merged = BufferGeometryUtils.mergeGeometries([
+    finishPart(trunk, [0.55, 0.42, 0.34], false),
+    finishPart(crown, [1, 1, 1], true, 0.28),
+  ])!;
   merged.computeVertexNormals();
   return merged;
 }
@@ -91,22 +119,15 @@ function createTreeGeometry(): THREE.BufferGeometry {
 /** 소나무·잣나무류: 가는 줄기 + 층층이 좁아지는 원뿔 수관 */
 function createConiferGeometry(): THREE.BufferGeometry {
   const parts: THREE.BufferGeometry[] = [];
-  const trunk = new THREE.CylinderGeometry(0.14, 0.22, 2.4, 5).toNonIndexed();
+  const trunk = new THREE.CylinderGeometry(0.14, 0.22, 2.4, 6);
   trunk.translate(0, 1.2, 0);
-  parts.push(trunk);
+  parts.push(finishPart(trunk, [0.5, 0.38, 0.3], false));
   const tiers: [number, number, number][] = [[2.1, 3.0, 3.4], [1.6, 2.6, 5.0], [1.0, 2.2, 6.5]];
   for (const [r, h, y] of tiers) {
-    const cone = new THREE.ConeGeometry(r, h, 7).toNonIndexed();
+    const cone = new THREE.ConeGeometry(r, h, 9, 2);
     cone.translate(0, y, 0);
-    parts.push(cone);
+    parts.push(finishPart(cone, [1, 1, 1], true, 0.12));
   }
-  parts.forEach((geo, idx) => {
-    geo.deleteAttribute('uv');
-    const c = idx === 0 ? [0.5, 0.38, 0.3] : [1, 1, 1];
-    const cols = new Float32Array(geo.attributes.position.count * 3);
-    for (let i = 0; i < cols.length; i += 3) cols.set(c, i);
-    geo.setAttribute('color', new THREE.BufferAttribute(cols, 3));
-  });
   const merged = BufferGeometryUtils.mergeGeometries(parts)!;
   merged.computeVertexNormals();
   return merged;
