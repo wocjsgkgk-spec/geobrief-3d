@@ -253,6 +253,18 @@ const PBR_FRAGMENT_DIFFUSE = /* glsl */ `
   float cloudMask = smoothstep(0.18, 0.78, cloudWave) * (1.0 - uNightFactor);
   skyReflectionColor = mix(skyReflectionColor, vec3(0.96, 0.98, 1.0), cloudMask * 0.42);
 
+  // [창별 변화] 실제 건물은 창마다 커튼·블라인드·실내 밝기가 달라 같은 색으로 반복되지 않는다.
+  // 외벽 질감의 창 유리는 아주 어두운 픽셀(밝기 0.2 미만, 벽돌은 약 0.32)이라 색으로 고른다(RMA 판정은 이 질감과 맞지 않음).
+  // 창 하나 ≈ 가로 3m × 층고 3m 칸마다 밝기를 다르게 하고, 일부 칸에는 커튼(베이지·흰색)이나 블라인드(회색) 톤을 섞는다.
+  if (isVerticalWall && uNightFactor < 0.5 && dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114)) < 0.2) {
+    vec2 paneCell = floor(vec2((vWorldPositionVec.x + vWorldPositionVec.z) / 3.0, vWorldPositionVec.y / 3.0));
+    float paneRand = fract(sin(dot(paneCell, vec2(41.37, 289.11))) * 43758.5453);
+    float paneRand2 = fract(paneRand * 13.71);
+    // 유리는 거의 검정이라 곱하기로는 티가 안 난다: 하늘빛 반사를 칸마다 다른 세기로 더하고, 약 40% 칸엔 커튼 색을 섞는다
+    diffuseColor.rgb += vec3(0.05, 0.07, 0.10) * paneRand;
+    vec3 curtain = paneRand2 < 0.5 ? vec3(0.62, 0.56, 0.47) : (paneRand2 < 0.8 ? vec3(0.72, 0.72, 0.70) : vec3(0.38, 0.39, 0.42));
+    diffuseColor.rgb = mix(diffuseColor.rgb, curtain, step(0.6, paneRand) * 0.55);
+  }
   // 3. 유리창과 콘크리트 벽체의 물리적 색상 결합
   float glassFactor = (1.0 - pbrRoughness) * pbrMetalness;
   if (glassFactor > 0.1 || isWindowPixel) {
