@@ -871,7 +871,7 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
       this.temporaryElevationUsed.clear();
       this.lastPhotorealCovered = 0;
       // 고도가 틀린 건물(떠 있거나 기둥이 길게 드러난 건물)은 빨리 바로잡는다: 일반 재빌드 간격(12초) 대신 4초
-      this.requestFullRebuild(4000);
+      this.requestFullRebuild(4000, false);
     }, wait);
   }
 
@@ -1455,7 +1455,7 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
    * 실사 타일 유입·정밀 지형 재배치·줌 변화가 몇 초 간격으로 겹치면, 3천 동을 다 짓기 전에 매번
    * 처음부터 다시 시작해 화면이 수백 동에서 멈춰 있었다(원주 첫 로딩 66초 후 515동).
    */
-  private requestFullRebuild(minGapMs = RealisticKoreanCityLayer.MIN_FULL_REBUILD_GAP_MS): void {
+  private requestFullRebuild(minGapMs = RealisticKoreanCityLayer.MIN_FULL_REBUILD_GAP_MS, keepVisible = true): void {
     const wait = this.lastFullRebuildAt + minGapMs - performance.now();
     if (this.pendingRebuildTimer) {
       // 이미 예약돼 있어도 더 급한 요청(임시 고도 보정)이면 앞당긴다
@@ -1464,20 +1464,21 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
       this.pendingRebuildTimer = null;
     }
     if (wait <= 0) {
-      this.rebuildKeepingVisibleMesh();
+      this.rebuildKeepingVisibleMesh(keepVisible);
       return;
     }
     this.pendingRebuildTimer = setTimeout(() => {
       this.pendingRebuildTimer = null;
-      if (this.map) this.rebuildKeepingVisibleMesh();
+      if (this.map) this.rebuildKeepingVisibleMesh(keepVisible);
     }, wait);
   }
 
-  private rebuildKeepingVisibleMesh(): void {
+  private rebuildKeepingVisibleMesh(keepVisible = true): void {
     this.lastFullRebuildAt = performance.now();
     // 화면 메시가 아직 일부만 채워진 상태(초기 채움 중)라면 붙잡지 않고 평소처럼 점진 커밋한다.
     // (실사 지역은 상당수 건물이 실사로 대체돼 '받은 건물 수' 대비 비율로는 판단할 수 없다)
-    this.deferCommitUntilDone = this.lastCommittedBuildingCount >= 300;
+    // 고도 보정 재빌드(keepVisible=false)는 기존 메시가 틀린 고도라(산지에서 떠 있음) 붙잡지 않고 가까운 건물부터 다시 채운다
+    this.deferCommitUntilDone = keepVisible && this.lastCommittedBuildingCount >= 300;
     this.resetAccumulatedBuffers();
     this.buildRealisticCityMesh(Array.from(this.persistentBuildingMap.values()));
   }
