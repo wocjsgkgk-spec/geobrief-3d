@@ -63,7 +63,7 @@ async function isMaskedTile(data: ArrayBuffer): Promise<boolean> {
     bm.close();
     const d = g.getImageData(0, 0, w, h).data;
     const B = 32;
-    let gradAll = 0, nAll = 0, blocks = 0, blurred = 0;
+    let gradAll = 0, nAll = 0, blocks = 0, blurred = 0, gSum = 0, gN = 0;
     for (let by = 0; by + B <= h; by += B) {
       for (let bx = 0; bx + B <= w; bx += B) {
         let gs = 0, n = 0, s = 0, s2 = 0;
@@ -80,6 +80,7 @@ async function isMaskedTile(data: ArrayBuffer): Promise<boolean> {
         const m = n / 2;
         const mean = s / m;
         const sd = Math.sqrt(Math.max(0, s2 / m - mean * mean));
+        gSum += s; gN += m;
         gradAll += gs;
         nAll += n;
         blocks++;
@@ -87,6 +88,9 @@ async function isMaskedTile(data: ArrayBuffer): Promise<boolean> {
       }
     }
     if (nAll === 0) return false;
+    // 잔잔한 바다(속초 앞바다, 녹색 평균 약 45)도 변화가 적어 흐림으로 오판되어 남색 Google 타일로 바뀌었다.
+    // 흐림 보안 타일은 밝게 번진 지형(평균 90 이상)이므로 어두운 수면은 제외한다.
+    if (gSum / gN < 70) return false;
     return gradAll / nAll < 2.2 || blurred / blocks >= 0.06;
   } catch {
     return false;
