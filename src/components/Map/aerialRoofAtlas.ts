@@ -9,8 +9,11 @@
 import * as THREE from 'three';
 import { fallbackSatelliteUrl, vworldSatelliteUrl } from '@/utils/satelliteTiles';
 
-const ZOOM = 18;
-const GRID = 12; // 12×12장 = 3072px(약 0.5m/px), 강원 위도에서 약 ±0.7km
+// 근접 화면(지도 줌 17.5 이상)은 z19(약 0.24m/px, 차량·태양광 패널이 보임), 그 밖은 z18(약 0.5m/px)
+const NEAR_ZOOM = 19;
+const FAR_ZOOM = 18;
+const NEAR_MAP_ZOOM = 17.5;
+const GRID = 12; // 12×12장 = 3072px. z18이면 강원 위도에서 약 ±0.7km, z19면 ±0.35km
 const TILE_PX = 256;
 const SIZE = GRID * TILE_PX;
 const CONCURRENCY = 6;
@@ -18,7 +21,6 @@ const UPLOAD_BATCH_MS = 500;
 /** 아틀라스 중심에서 이만큼(m) 벗어나면 다시 잡는다. */
 export const AERIAL_RECENTER_M = 350;
 
-const tileUrl = (x: number, y: number) => vworldSatelliteUrl(ZOOM, x, y);
 
 export class AerialRoofAtlas {
   readonly material: THREE.MeshBasicMaterial;
@@ -30,6 +32,7 @@ export class AerialRoofAtlas {
   private center: [number, number] | null = null;
   private origin = { x: 0, y: 0, scale: 0 };
   private generation = 0;
+  private zoom = FAR_ZOOM;
   private uploadTimer: ReturnType<typeof setTimeout> | null = null;
   private disposed = false;
   private uniforms = {
@@ -86,11 +89,19 @@ diffuseColor.rgb *= (atlasInside && uReady > 0.5) ? texture2D(uAtlas, vAtlasUv).
     this.material.customProgramCacheKey = () => 'aerial-roof-v1';
   }
 
-  needsRecenter(lng: number, lat: number): boolean {
+  /** 지도 줌에 맞는 아틀라스 줌. 경계(17.5) 근처를 오갈 때 144장을 반복해 받지 않도록 ±0.3 여유를 둔다. */
+  private zoomFor(mapZoom: number): number {
+    if (this.zoom === NEAR_ZOOM) return mapZoom < NEAR_MAP_ZOOM - 0.3 ? FAR_ZOOM : NEAR_ZOOM;
+    return mapZoom >= NEAR_MAP_ZOOM + 0.3 ? NEAR_ZOOM : FAR_ZOOM;
+  }
+
+  needsRecenter(lng: number, lat: number, mapZoom = 0): boolean {
     if (!this.center) return true;
+    if (this.zoomFor(mapZoom) !== this.zoom) return true;
     const dx = (lng - this.center[0]) * 111320 * Math.cos((lat * Math.PI) / 180);
     const dy = (lat - this.center[1]) * 110574;
-    return Math.hypot(dx, dy) > AERIAL_RECENTER_M;
+    // z19는 덮는 범위가 절반이라 절반 거리에서 다시 잡는다
+    return Math.hypot(dx, dy) > AERIAL_RECENTER_M / 2 ** (this.zoom - FAR_ZOOM);
   }
 
   /** 지붕 정점 좌표계(레이어 원점 기준 미터)를 알려 준다. 원점이 바뀔 때마다 호출. */
@@ -100,17 +111,20 @@ diffuseColor.rgb *= (atlasInside && uReady > 0.5) ? texture2D(uAtlas, vAtlasUv).
   }
 
   private updateUniforms() {
-    const n = 2 ** ZOOM;
+    const n = 2 ** this.zoom;
     // 큰 값끼리의 뺄셈은 JS(배정밀도)에서 끝내 GPU 정밀도 손실을 막는다
     this.uniforms.uAtlasOffset.value.set(this.origin.x * n - this.x0, this.origin.y * n - this.y0);
     this.uniforms.uScaleTiles.value = this.origin.scale * n;
   }
 
-  setCenter(lng: number, lat: number) {
+  setCenter(lng: number, lat: number, mapZoom = 0) {
     if (this.disposed) return;
     this.center = [lng, lat];
     const gen = ++this.generation;
-    const n = 2 ** ZOOM;
+    const zoom = this.zoomFor(mapZoom);
+    const zoomChanged = zoom !== this.zoom;
+    this.zoom = zoom;
+    const n = 2 ** zoom;
     const fx = ((lng + 180) / 360) * n;
     const latRad = (lat * Math.PI) / 180;
     const fy = ((1 - Math.log(Math.tan(latRad) + 1 / Math.cos(latRad)) / Math.PI) / 2) * n;
@@ -120,7 +134,7 @@ diffuseColor.rgb *= (atlasInside && uReady > 0.5) ? texture2D(uAtlas, vAtlasUv).
     // 이전 아틀라스와 겹치는 부분은 캔버스에서 옮겨 재사용(다시 받지 않음)
     const dxT = nx0 - this.x0;
     const dyT = ny0 - this.y0;
-    const reuse = this.uniforms.uReady.value > 0.5 && Math.abs(dxT) < GRID && Math.abs(dyT) < GRID;
+    const reuse = !zoomChanged && this.uniforms.uReady.value > 0.5 && Math.abs(dxT) < GRID && Math.abs(dyT) < GRID;
     const have = new Set<string>();
     if (reuse) {
       const copy = document.createElement('canvas');
@@ -171,12 +185,12 @@ diffuseColor.rgb *= (atlasInside && uReady > 0.5) ? texture2D(uAtlas, vAtlasUv).
       img.onerror = () => {
         if (!triedFallback && gen === this.generation && !this.disposed) {
           triedFallback = true;
-          img.src = fallbackSatelliteUrl(ZOOM, this.x0 + i, this.y0 + j);
+          img.src = fallbackSatelliteUrl(zoom, this.x0 + i, this.y0 + j);
           return;
         }
         next();
       };
-      img.src = tileUrl(this.x0 + i, this.y0 + j);
+      img.src = vworldSatelliteUrl(zoom, this.x0 + i, this.y0 + j);
     };
     for (let k = 0; k < CONCURRENCY; k++) next();
   }

@@ -1740,7 +1740,8 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
       this.aerialRoof = new AerialRoofAtlas(() => this.map?.triggerRepaint());
       this.aerialRoof.setFrame(this.originMercator.x, this.originMercator.y, this.originMeterScale);
     }
-    if (this.aerialRoof.needsRecenter(lng, lat)) this.aerialRoof.setCenter(lng, lat);
+    const mapZoom = this.map.getZoom();
+    if (this.aerialRoof.needsRecenter(lng, lat, mapZoom)) this.aerialRoof.setCenter(lng, lat, mapZoom);
   }
 
   private addRooftopTriangle = (
