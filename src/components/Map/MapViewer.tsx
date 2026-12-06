@@ -41,6 +41,7 @@ import { setupVworldPoiLayer, updateVworldPoisWithBuildings, VWORLD_POI_LAYER_ID
 import { setupBridgeLabelsLayer } from '@/utils/authenticBridgeBuilder';
 import { SmartCityComplex3DLayer } from './SmartCityComplex3D';
 import { ProceduralTrees3DLayer } from './ProceduralTrees3D';
+import { AerialTreesLayer } from './AerialTreesLayer';
 import { photorealCoverageDebug, PhotorealTilesLayer } from './PhotorealTilesLayer';
 import { MilitarySiteVisualizer } from './MilitarySiteVisualizer';
 import { jiangshanCameraCoalescer } from '@/lib/vendor/jiangshanCameraCoalescer';
@@ -3544,6 +3545,13 @@ export const MapViewer: React.FC = () => {
           map.addLayer(realisticLayer, VWORLD_POI_LAYER_ID);
           realisticKoreanCityLayerRef.current = realisticLayer;
           (window as any).__realisticKoreanCityLayer = realisticLayer;
+        }
+
+        // 항공사진에서 찾은 실제 나무 자리에 입체 나무(시가지 한정)
+        if (!map.getLayer('aerial-trees-layer')) {
+          const treesLayer = new AerialTreesLayer(() => realisticKoreanCityLayerRef.current);
+          map.addLayer(treesLayer, VWORLD_POI_LAYER_ID);
+          (window as any).__aerialTreesLayer = treesLayer;
         }
 
         // [V-World 실사 3D Tiles] 타일이 있는 곳은 실사, 없는 곳은 위 facade 레이어가 채움

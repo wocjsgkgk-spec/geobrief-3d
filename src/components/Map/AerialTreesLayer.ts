@@ -1,0 +1,384 @@
+/**
+ * AerialTreesLayer
+ *
+ * 항공사진에서 실제 나무가 있는 자리를 찾아 그 자리에만 입체 나무를 세운다(시가지 한정).
+ * - 화면 중심 주변 z18 항공 타일을 약 3.8m 칸으로 나눠, 짙은 녹색이고 무늬가 거친 칸을 나무로 본다
+ *   (잔디·논밭은 밝고 매끈해서, 물은 녹색이 우세하지 않아서 걸러진다).
+ * - 건물 외곽선 안쪽(녹색 우레탄 옥상)은 빼고, 건물에서 먼 산림은 항공사진만으로 충분하므로 세우지 않는다.
+ * - 나무 색은 그 칸의 실제 사진 색을 써서 계절·수종 톤을 맞춘다.
+ * - 실사 3D 모델이 덮은 구역은 이미 나무가 있으므로 건너뛴다.
+ */
+import maplibregl from 'maplibre-gl';
+import * as THREE from 'three';
+import * as BufferGeometryUtils from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { extractCustomLayerMatrix } from '@/utils/customLayerMatrix';
+import { elevationCache } from '@/utils/elevationCache';
+import { photorealCoverage } from '@/utils/photorealCoverage';
+import { fallbackSatelliteUrl, vworldSatelliteUrl } from '@/utils/satelliteTiles';
+
+type Footprint = GeoJSON.Feature<GeoJSON.Polygon | GeoJSON.MultiPolygon>;
+export interface TreeSourceLayer {
+  getBuildingFootprints(): Iterable<Footprint>;
+  getVisible(): boolean;
+}
+
+const Z = 18;
+const GRID = 8; // 8×8장, 강원 위도에서 약 ±480m
+const CELL_PX = 8; // 약 3.8m
+const CELLS_PER_TILE = 256 / CELL_PX;
+const SIDE = GRID * CELLS_PER_TILE; // 칸 단위 한 변
+const URBAN_BLOCK = 8; // 약 30m 블록. 건물이 있는 블록과 그 이웃 블록만 '시가지'
+const MIN_MAP_ZOOM = 15.5;
+const RECENTER_M = 300;
+const MAX_TREES = 9000;
+
+/** 타일 한 장에서 나무로 판정된 칸: [cx, cy, r, g, b] 반복 */
+type TileCells = Float32Array;
+
+function isTreeCell(d: Uint8ClampedArray, px: number, py: number): [number, number, number] | null {
+  let r = 0, g = 0, b = 0, l2 = 0;
+  const n = CELL_PX * CELL_PX;
+  for (let y = 0; y < CELL_PX; y++) {
+    for (let x = 0; x < CELL_PX; x++) {
+      const i = ((py + y) * 256 + px + x) * 4;
+      r += d[i]; g += d[i + 1]; b += d[i + 2];
+      const l = (d[i] + d[i + 1] + d[i + 2]) / 3;
+      l2 += l * l;
+    }
+  }
+  r /= n; g /= n; b /= n;
+  const lum = (r + g + b) / 3;
+  const sd = Math.sqrt(Math.max(0, l2 / n - lum * lum));
+  // 녹색 우세 + 어두운 편(수관 그늘) + 거친 무늬(잎사귀). 잔디는 밝고 sd가 작다.
+  // 아스팔트·차량 그늘(회색)을 거르려면 녹색이 뚜렷이 우세해야 한다
+  if (g < r + 7 || g < b + 6) return null;
+  if ((g - Math.min(r, b)) / Math.max(1, g) < 0.12) return null;
+  if (lum < 22 || lum > 120) return null;
+  if (sd < 9) return null;
+  return [r, g, b];
+}
+
+async function loadTile(x: number, y: number): Promise<ImageBitmap | null> {
+  for (const url of [vworldSatelliteUrl(Z, x, y), fallbackSatelliteUrl(Z, x, y)]) {
+    try {
+      const res = await fetch(url);
+      if (!res.ok) continue;
+      return await createImageBitmap(await res.blob());
+    } catch {
+      /* 다음 공급원 */
+    }
+  }
+  return null;
+}
+
+function createTreeGeometry(): THREE.BufferGeometry {
+  const trunk = new THREE.CylinderGeometry(0.16, 0.24, 3.0, 5).toNonIndexed();
+  trunk.translate(0, 1.5, 0);
+  const crown = new THREE.IcosahedronGeometry(1, 1).toNonIndexed();
+  crown.scale(2.5, 2.3, 2.5);
+  crown.translate(0, 4.6, 0);
+  for (const [geo, c] of [[trunk, [0.55, 0.42, 0.34]], [crown, [1, 1, 1]]] as const) {
+    geo.deleteAttribute('uv');
+    const cols = new Float32Array(geo.attributes.position.count * 3);
+    for (let i = 0; i < cols.length; i += 3) cols.set(c, i);
+    geo.setAttribute('color', new THREE.BufferAttribute(cols, 3));
+  }
+  const merged = BufferGeometryUtils.mergeGeometries([trunk, crown])!;
+  merged.computeVertexNormals();
+  return merged;
+}
+
+export class AerialTreesLayer implements maplibregl.CustomLayerInterface {
+  readonly id = 'aerial-trees-layer';
+  readonly type = 'custom' as const;
+  readonly renderingMode = '3d' as const;
+
+  private map: maplibregl.Map | null = null;
+  private renderer: THREE.WebGLRenderer | null = null;
+  private scene = new THREE.Scene();
+  private camera = new THREE.Camera();
+  private mesh: THREE.InstancedMesh | null = null;
+  private geometry = createTreeGeometry();
+  private material = new THREE.MeshLambertMaterial({ vertexColors: true });
+  private tileCache = new Map<string, TileCells | null>();
+  private center: [number, number] | null = null;
+  private origin = { x: 0, y: 0, s: 1 };
+  private generation = 0;
+  private builtFootprints = 0;
+  private hasImpreciseElevation = false;
+  private lastIdleFix = 0;
+  private visible = true;
+  private renderMatrix = new THREE.Matrix4();
+  private localMatrix = new THREE.Matrix4();
+  private readonly rotX = new THREE.Matrix4().makeRotationX(Math.PI / 2);
+
+  constructor(private getSource: () => TreeSourceLayer | null) {
+    this.scene.add(new THREE.HemisphereLight(0xf2f6ff, 0x5a5a48, 1.15));
+    const sun = new THREE.DirectionalLight(0xfff6e6, 1.1);
+    sun.position.set(-0.4, 1, 0.5);
+    this.scene.add(sun);
+  }
+
+  setVisible(v: boolean) {
+    this.visible = v;
+    this.map?.triggerRepaint();
+  }
+
+  onAdd(map: maplibregl.Map, gl: WebGLRenderingContext | WebGL2RenderingContext) {
+    this.map = map;
+    this.camera.matrixAutoUpdate = false;
+    this.renderer = new THREE.WebGLRenderer({ canvas: map.getCanvas(), context: gl, antialias: true });
+    this.renderer.autoClear = false;
+    this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+    map.on('moveend', this.handleMoveEnd);
+    map.on('idle', this.handleIdle);
+    this.handleMoveEnd();
+  }
+
+  onRemove(map: maplibregl.Map) {
+    map.off('moveend', this.handleMoveEnd);
+    map.off('idle', this.handleIdle);
+    this.generation++;
+    this.disposeMesh();
+    this.geometry.dispose();
+    this.material.dispose();
+    this.map = null;
+  }
+
+  private handleMoveEnd = () => {
+    const map = this.map;
+    if (!map || map.getZoom() < MIN_MAP_ZOOM) return;
+    const c = map.getCenter();
+    if (this.center) {
+      const dx = (c.lng - this.center[0]) * 111320 * Math.cos((c.lat * Math.PI) / 180);
+      const dy = (c.lat - this.center[1]) * 110574;
+      if (Math.hypot(dx, dy) < RECENTER_M) return;
+    }
+    void this.rebuild([c.lng, c.lat]);
+  };
+
+  /** 건물이 더 들어왔거나(첫 로딩) 정밀 지형이 늦게 도착하면 캐시된 판정으로 다시 배치(타일 재다운로드 없음) */
+  private handleIdle = () => {
+    if (!this.center || !this.map) return;
+    const now = performance.now();
+    if (now - this.lastIdleFix < 4000) return;
+    const count = this.countFootprintsNear(this.center);
+    if (this.hasImpreciseElevation || count > this.builtFootprints * 1.25 + 30) {
+      this.lastIdleFix = now;
+      void this.rebuild(this.center);
+    }
+  };
+
+  /** 나무 격자 범위(약 ±480m) 안 건물 수. 지역을 옮긴 직후엔 이전 지역 건물만 있어 시가지 판정이 비므로 비교 기준으로 쓴다. */
+  private countFootprintsNear(center: [number, number]): number {
+    const src = this.getSource();
+    if (!src) return 0;
+    const dLat = 480 / 110574;
+    const dLng = 480 / (111320 * Math.cos((center[1] * Math.PI) / 180));
+    let n = 0;
+    for (const f of src.getBuildingFootprints()) {
+      const g = f.geometry;
+      const p = g.type === 'Polygon' ? g.coordinates[0]?.[0] : g.coordinates[0]?.[0]?.[0];
+      if (p && Math.abs(p[0] - center[0]) < dLng && Math.abs(p[1] - center[1]) < dLat) n++;
+    }
+    return n;
+  }
+
+  private async rebuild(center: [number, number]) {
+    const map = this.map;
+    if (!map) return;
+    const gen = ++this.generation;
+    this.center = center;
+    const n = 2 ** Z;
+    const fx = ((center[0] + 180) / 360) * n;
+    const latRad = (center[1] * Math.PI) / 180;
+    const fy = ((1 - Math.log(Math.tan(latRad) + 1 / Math.cos(latRad)) / Math.PI) / 2) * n;
+    const x0 = Math.floor(fx) - GRID / 2;
+    const y0 = Math.floor(fy) - GRID / 2;
+
+    // 1. 타일별 나무 칸 판정(캐시)
+    const jobs: Promise<void>[] = [];
+    for (let i = 0; i < GRID; i++) {
+      for (let j = 0; j < GRID; j++) {
+        const key = `${x0 + i}/${y0 + j}`;
+        if (this.tileCache.has(key)) continue;
+        jobs.push(
+          loadTile(x0 + i, y0 + j).then((bm) => {
+            if (!bm) return void this.tileCache.set(key, null);
+            const cv = new OffscreenCanvas(256, 256);
+            const ctx = cv.getContext('2d', { willReadFrequently: true })!;
+            ctx.drawImage(bm, 0, 0, 256, 256);
+            bm.close();
+            const d = ctx.getImageData(0, 0, 256, 256).data;
+            const out: number[] = [];
+            for (let cy = 0; cy < CELLS_PER_TILE; cy++)
+              for (let cx = 0; cx < CELLS_PER_TILE; cx++) {
+                const t = isTreeCell(d, cx * CELL_PX, cy * CELL_PX);
+                if (t) out.push(cx, cy, t[0], t[1], t[2]);
+              }
+            this.tileCache.set(key, new Float32Array(out));
+          })
+        );
+      }
+    }
+    await Promise.all(jobs);
+    if (gen !== this.generation || !this.map) return;
+    if (this.tileCache.size > 400) {
+      // 오래된 타일 판정 정리(현재 격자는 다시 계산되므로 단순히 비워도 된다)
+      for (const k of [...this.tileCache.keys()].slice(0, this.tileCache.size - 200)) this.tileCache.delete(k);
+    }
+
+    // 2. 건물 마스크(칸 단위) + 시가지 블록
+    const inside = new Uint8Array(SIDE * SIDE);
+    const blocks = SIDE / URBAN_BLOCK;
+    const blockHas = new Uint8Array(blocks * blocks);
+    const toCell = (lng: number, lat: number): [number, number] => {
+      const gx = ((lng + 180) / 360) * n;
+      const lr = (lat * Math.PI) / 180;
+      const gy = ((1 - Math.log(Math.tan(lr) + 1 / Math.cos(lr)) / Math.PI) / 2) * n;
+      return [(gx - x0) * CELLS_PER_TILE, (gy - y0) * CELLS_PER_TILE];
+    };
+    const src = this.getSource();
+    if (src) {
+      for (const f of src.getBuildingFootprints()) {
+        const g = f.geometry;
+        const polys = g.type === 'Polygon' ? [g.coordinates] : g.coordinates;
+        for (const poly of polys) {
+          const ring = poly[0]?.map((p) => toCell(p[0], p[1]));
+          if (!ring || ring.length < 3) continue;
+          let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+          for (const [x, y] of ring) {
+            minX = Math.min(minX, x); maxX = Math.max(maxX, x);
+            minY = Math.min(minY, y); maxY = Math.max(maxY, y);
+          }
+          if (maxX < 0 || maxY < 0 || minX >= SIDE || minY >= SIDE) continue;
+          const bx = Math.floor((minX + maxX) / 2 / URBAN_BLOCK);
+          const by = Math.floor((minY + maxY) / 2 / URBAN_BLOCK);
+          if (bx >= 0 && by >= 0 && bx < blocks && by < blocks) blockHas[by * blocks + bx] = 1;
+          // 외곽선 안쪽 칸 + 벽에 붙은 한 칸(나무가 벽을 뚫지 않게)
+          for (let cy = Math.max(0, Math.floor(minY) - 1); cy <= Math.min(SIDE - 1, Math.ceil(maxY)); cy++) {
+            for (let cx = Math.max(0, Math.floor(minX) - 1); cx <= Math.min(SIDE - 1, Math.ceil(maxX)); cx++) {
+              const px = cx + 0.5, py = cy + 0.5;
+              let inPoly = false;
+              for (let a = 0, b = ring.length - 1; a < ring.length; b = a++) {
+                const [xa, ya] = ring[a];
+                const [xb, yb] = ring[b];
+                if (ya > py !== yb > py && px < ((xb - xa) * (py - ya)) / (yb - ya) + xa) inPoly = !inPoly;
+              }
+              if (inPoly) {
+                for (let dy = -1; dy <= 1; dy++)
+                  for (let dx = -1; dx <= 1; dx++) {
+                    const ix = cx + dx, iy = cy + dy;
+                    if (ix >= 0 && iy >= 0 && ix < SIDE && iy < SIDE) inside[iy * SIDE + ix] = 1;
+                  }
+              }
+            }
+          }
+        }
+      }
+    }
+    const urban = (cx: number, cy: number) => {
+      const bx = Math.floor(cx / URBAN_BLOCK), by = Math.floor(cy / URBAN_BLOCK);
+      for (let dy = -1; dy <= 1; dy++)
+        for (let dx = -1; dx <= 1; dx++) {
+          const x = bx + dx, y = by + dy;
+          if (x >= 0 && y >= 0 && x < blocks && y < blocks && blockHas[y * blocks + x]) return true;
+        }
+      return false;
+    };
+
+    // 3. 나무 배치
+    const o = maplibregl.MercatorCoordinate.fromLngLat(center);
+    this.origin = { x: o.x, y: o.y, s: o.meterInMercatorCoordinateUnits() };
+    const pixToLngLat = (gx: number, gy: number): [number, number] => [
+      (gx / n) * 360 - 180,
+      (Math.atan(Math.sinh(Math.PI * (1 - (2 * gy) / n))) * 180) / Math.PI,
+    ];
+    let seed = 1;
+    const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    const trees: { x: number; z: number; y: number; s: number; rot: number; c: THREE.Color }[] = [];
+    let imprecise = false;
+    for (let i = 0; i < GRID && trees.length < MAX_TREES; i++) {
+      for (let j = 0; j < GRID; j++) {
+        const cells = this.tileCache.get(`${x0 + i}/${y0 + j}`);
+        if (!cells) continue;
+        seed = ((x0 + i) * 73856093) ^ ((y0 + j) * 19349663);
+        seed = (Math.abs(seed) % 2147483646) + 1;
+        for (let k = 0; k < cells.length && trees.length < MAX_TREES; k += 5) {
+          const cx = i * CELLS_PER_TILE + cells[k];
+          const cy = j * CELLS_PER_TILE + cells[k + 1];
+          const keep = rnd();
+          if (inside[cy * SIDE + cx] || !urban(cx, cy) || keep > 0.75) continue;
+          const gx = x0 + i + (cells[k] + 0.2 + rnd() * 0.6) / CELLS_PER_TILE;
+          const gy = y0 + j + (cells[k + 1] + 0.2 + rnd() * 0.6) / CELLS_PER_TILE;
+          const ll = pixToLngLat(gx, gy);
+          if (photorealCoverage.isCovered(ll[0], ll[1])) continue;
+          const el = elevationCache.getFromMapChecked(map, ll);
+          if (!el.precise) imprecise = true;
+          const m = maplibregl.MercatorCoordinate.fromLngLat(ll);
+          // 사진 색은 그늘이 섞여 어둡고 탁하므로 밝히고 채도를 올려 잎 색에 가깝게
+          const c = new THREE.Color().setRGB(cells[k + 2] / 255, cells[k + 3] / 255, cells[k + 4] / 255, THREE.SRGBColorSpace);
+          c.offsetHSL(0, 0.18, 0.04).multiplyScalar(1.2);
+          trees.push({
+            x: (m.x - o.x) / this.origin.s,
+            z: (m.y - o.y) / this.origin.s,
+            y: el.elevation,
+            s: 0.75 + rnd() * 0.6,
+            rot: rnd() * Math.PI * 2,
+            c,
+          });
+        }
+      }
+    }
+    this.hasImpreciseElevation = imprecise;
+    this.builtFootprints = this.countFootprintsNear(center);
+
+    // 4. 인스턴스 메시 교체
+    this.disposeMesh();
+    if (!trees.length) return;
+    const mesh = new THREE.InstancedMesh(this.geometry, this.material, trees.length);
+    const mat = new THREE.Matrix4();
+    const q = new THREE.Quaternion();
+    const up = new THREE.Vector3(0, 1, 0);
+    const pos = new THREE.Vector3();
+    const scl = new THREE.Vector3();
+    trees.forEach((t, idx) => {
+      q.setFromAxisAngle(up, t.rot);
+      pos.set(t.x, t.y - 0.3, t.z);
+      scl.set(t.s, t.s * (0.9 + (idx % 5) * 0.06), t.s);
+      mesh.setMatrixAt(idx, mat.compose(pos, q, scl));
+      mesh.setColorAt(idx, t.c);
+    });
+    mesh.frustumCulled = false;
+    this.mesh = mesh;
+    this.scene.add(mesh);
+    this.map.triggerRepaint();
+  }
+
+  private disposeMesh() {
+    if (!this.mesh) return;
+    this.scene.remove(this.mesh);
+    this.mesh.dispose();
+    this.mesh = null;
+  }
+
+  render(gl: WebGLRenderingContext | WebGL2RenderingContext, options: any) {
+    const map = this.map;
+    if (!map || !this.renderer || !this.mesh || !this.visible) return;
+    if (map.getZoom() < MIN_MAP_ZOOM - 0.5) return;
+    const src = this.getSource();
+    if (src && !src.getVisible()) return;
+    const raw = extractCustomLayerMatrix(options, map);
+    if (!raw) return;
+    this.renderMatrix.fromArray(raw as any);
+    this.localMatrix
+      .makeTranslation(this.origin.x, this.origin.y, 0)
+      .scale(new THREE.Vector3(this.origin.s, -this.origin.s, this.origin.s))
+      .multiply(this.rotX);
+    this.camera.projectionMatrix.copy(this.renderMatrix).multiply(this.localMatrix);
+    const prevFbo = options?.defaultFramebuffer ?? null;
+    this.renderer.resetState();
+    this.renderer.render(this.scene, this.camera);
+    (gl as any).bindFramebuffer?.(gl.FRAMEBUFFER, prevFbo);
+  }
+}

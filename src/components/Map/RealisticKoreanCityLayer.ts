@@ -379,6 +379,11 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
     }
   }
 
+  /** 항공사진 나무 레이어가 건물 안쪽(녹색 옥상)을 나무로 오인하지 않도록 외곽선을 넘긴다. */
+  public getBuildingFootprints(): Iterable<GeoJSON.Feature<GeoJSON.Polygon | GeoJSON.MultiPolygon>> {
+    return this.persistentBuildingMap.values();
+  }
+
   public setVisible(visible: boolean): void {
     this.isVisible = visible;
     if (this.masterMesh) {
