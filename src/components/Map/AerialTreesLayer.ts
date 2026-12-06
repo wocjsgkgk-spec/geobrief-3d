@@ -88,6 +88,30 @@ function createTreeGeometry(): THREE.BufferGeometry {
   return merged;
 }
 
+/** 소나무·잣나무류: 가는 줄기 + 층층이 좁아지는 원뿔 수관 */
+function createConiferGeometry(): THREE.BufferGeometry {
+  const parts: THREE.BufferGeometry[] = [];
+  const trunk = new THREE.CylinderGeometry(0.14, 0.22, 2.4, 5).toNonIndexed();
+  trunk.translate(0, 1.2, 0);
+  parts.push(trunk);
+  const tiers: [number, number, number][] = [[2.1, 3.0, 3.4], [1.6, 2.6, 5.0], [1.0, 2.2, 6.5]];
+  for (const [r, h, y] of tiers) {
+    const cone = new THREE.ConeGeometry(r, h, 7).toNonIndexed();
+    cone.translate(0, y, 0);
+    parts.push(cone);
+  }
+  parts.forEach((geo, idx) => {
+    geo.deleteAttribute('uv');
+    const c = idx === 0 ? [0.5, 0.38, 0.3] : [1, 1, 1];
+    const cols = new Float32Array(geo.attributes.position.count * 3);
+    for (let i = 0; i < cols.length; i += 3) cols.set(c, i);
+    geo.setAttribute('color', new THREE.BufferAttribute(cols, 3));
+  });
+  const merged = BufferGeometryUtils.mergeGeometries(parts)!;
+  merged.computeVertexNormals();
+  return merged;
+}
+
 export class AerialTreesLayer implements maplibregl.CustomLayerInterface {
   readonly id = 'aerial-trees-layer';
   readonly type = 'custom' as const;
@@ -97,8 +121,9 @@ export class AerialTreesLayer implements maplibregl.CustomLayerInterface {
   private renderer: THREE.WebGLRenderer | null = null;
   private scene = new THREE.Scene();
   private camera = new THREE.Camera();
-  private mesh: THREE.InstancedMesh | null = null;
-  private geometry = createTreeGeometry();
+  private meshes: THREE.InstancedMesh[] = [];
+  /** [활엽수, 침엽수] */
+  private geometries = [createTreeGeometry(), createConiferGeometry()];
   private material = new THREE.MeshLambertMaterial({ vertexColors: true });
   private tileCache = new Map<string, TileCells | null>();
   private center: [number, number] | null = null;
@@ -140,7 +165,7 @@ export class AerialTreesLayer implements maplibregl.CustomLayerInterface {
     map.off('idle', this.handleIdle);
     this.generation++;
     this.disposeMesh();
-    this.geometry.dispose();
+    this.geometries.forEach((g) => g.dispose());
     this.material.dispose();
     this.map = null;
   }
@@ -296,7 +321,7 @@ export class AerialTreesLayer implements maplibregl.CustomLayerInterface {
     ];
     let seed = 1;
     const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-    const trees: { x: number; z: number; y: number; s: number; rot: number; c: THREE.Color }[] = [];
+    const trees: { x: number; z: number; y: number; s: number; rot: number; c: THREE.Color; kind: number }[] = [];
     let imprecise = false;
     for (let i = 0; i < GRID && trees.length < MAX_TREES; i++) {
       for (let j = 0; j < GRID; j++) {
@@ -318,6 +343,9 @@ export class AerialTreesLayer implements maplibregl.CustomLayerInterface {
           const m = maplibregl.MercatorCoordinate.fromLngLat(ll);
           // 사진 색은 그늘이 섞여 어둡고 탁하므로 밝히고 채도를 올려 잎 색에 가깝게
           const c = new THREE.Color().setRGB(cells[k + 2] / 255, cells[k + 3] / 255, cells[k + 4] / 255, THREE.SRGBColorSpace);
+          // 사진에서 아주 짙은 수관은 상록 침엽수(소나무·잣나무)일 가능성이 높다
+          const lum = (cells[k + 2] + cells[k + 3] + cells[k + 4]) / 3;
+          const kind = lum < 58 ? 1 : 0;
           c.offsetHSL(0, 0.18, 0.04).multiplyScalar(1.2);
           trees.push({
             x: (m.x - o.x) / this.origin.s,
@@ -326,6 +354,7 @@ export class AerialTreesLayer implements maplibregl.CustomLayerInterface {
             s: 0.75 + rnd() * 0.6,
             rot: rnd() * Math.PI * 2,
             c,
+            kind,
           });
         }
       }
@@ -336,35 +365,43 @@ export class AerialTreesLayer implements maplibregl.CustomLayerInterface {
     // 4. 인스턴스 메시 교체
     this.disposeMesh();
     if (!trees.length) return;
-    const mesh = new THREE.InstancedMesh(this.geometry, this.material, trees.length);
     const mat = new THREE.Matrix4();
     const q = new THREE.Quaternion();
     const up = new THREE.Vector3(0, 1, 0);
     const pos = new THREE.Vector3();
     const scl = new THREE.Vector3();
-    trees.forEach((t, idx) => {
-      q.setFromAxisAngle(up, t.rot);
-      pos.set(t.x, t.y - 0.3, t.z);
-      scl.set(t.s, t.s * (0.9 + (idx % 5) * 0.06), t.s);
-      mesh.setMatrixAt(idx, mat.compose(pos, q, scl));
-      mesh.setColorAt(idx, t.c);
-    });
-    mesh.frustumCulled = false;
-    this.mesh = mesh;
-    this.scene.add(mesh);
+    for (let kind = 0; kind < this.geometries.length; kind++) {
+      const list = trees.filter((t) => t.kind === kind);
+      if (!list.length) continue;
+      const mesh = new THREE.InstancedMesh(this.geometries[kind], this.material, list.length);
+      list.forEach((t, idx) => {
+        q.setFromAxisAngle(up, t.rot);
+        pos.set(t.x, t.y - 0.3, t.z);
+        // 수관 폭·높이 비율을 나무마다 달리해 같은 모양이 반복돼 보이지 않게(둥근 나무 ~ 키 큰 타원형)
+        const h = 0.8 + ((Math.sin(t.rot * 7.3) + 1) / 2) * 0.55;
+        const w = 0.85 + ((Math.cos(t.rot * 5.1) + 1) / 2) * 0.35;
+        scl.set(t.s * w, t.s * h, t.s * w);
+        mesh.setMatrixAt(idx, mat.compose(pos, q, scl));
+        mesh.setColorAt(idx, t.c);
+      });
+      mesh.frustumCulled = false;
+      this.meshes.push(mesh);
+      this.scene.add(mesh);
+    }
     this.map.triggerRepaint();
   }
 
   private disposeMesh() {
-    if (!this.mesh) return;
-    this.scene.remove(this.mesh);
-    this.mesh.dispose();
-    this.mesh = null;
+    for (const m of this.meshes) {
+      this.scene.remove(m);
+      m.dispose();
+    }
+    this.meshes = [];
   }
 
   render(gl: WebGLRenderingContext | WebGL2RenderingContext, options: any) {
     const map = this.map;
-    if (!map || !this.renderer || !this.mesh || !this.visible) return;
+    if (!map || !this.renderer || !this.meshes.length || !this.visible) return;
     if (map.getZoom() < MIN_MAP_ZOOM - 0.5) return;
     const src = this.getSource();
     if (src && !src.getVisible()) return;
