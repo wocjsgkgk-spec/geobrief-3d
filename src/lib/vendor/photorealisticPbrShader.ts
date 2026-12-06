@@ -265,6 +265,13 @@ const PBR_FRAGMENT_DIFFUSE = /* glsl */ `
     vec3 curtain = paneRand2 < 0.5 ? vec3(0.62, 0.56, 0.47) : (paneRand2 < 0.8 ? vec3(0.72, 0.72, 0.70) : vec3(0.38, 0.39, 0.42));
     diffuseColor.rgb = mix(diffuseColor.rgb, curtain, step(0.6, paneRand) * 0.55);
   }
+  // [층 슬래브 띠] 실제 건물은 층마다 바닥 슬래브가 벽에 얇은 띠로 드러난다(외벽 질감은 층고 3.0m = 한 줄).
+  // vHeight는 건물 바닥 기준 그 지점 높이(m). 2층 바닥(3m)부터, 유리를 뺀 벽에 약 0.24m 띠를 어둡게 넣는다.
+  if (isVerticalWall && vHeight > 2.0 && dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114)) >= 0.2) {
+    float floorPos = fract(vHeight / 3.0);
+    // 부드러운 경계로 만들면 진한 폭이 0.15m(1픽셀)뿐이라 안 보였다: 0.24m 띠로 또렷하게
+    diffuseColor.rgb *= floorPos < 0.08 ? 0.74 : 1.0;
+  }
   // 3. 유리창과 콘크리트 벽체의 물리적 색상 결합
   float glassFactor = (1.0 - pbrRoughness) * pbrMetalness;
   if (glassFactor > 0.1 || isWindowPixel) {
