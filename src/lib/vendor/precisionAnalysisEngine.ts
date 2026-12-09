@@ -986,36 +986,18 @@ export class PrecisionAnalysisEngine {
   // ---------------------------------------------------------------------------
   // [기능 8: 고해상도 브리핑 도면 저장 (CAD 표제란·범례·통계 합성 PNG/PDF)]
   // ---------------------------------------------------------------------------
-  public static generateBriefingReportCanvas(
-    map: MapLibreMap,
-    metadata: {
-      title?: string;
-      department?: string;
-      author?: string;
-      date?: string;
-      securityLevel?: string;
-      sheetNo?: string;
-      scale?: string;
-      siteName?: string;
-      siteAreaPyeong?: number;
-      targetElevation?: number;
-      cutVolume?: number;
-      fillVolume?: number;
-    } = {}
-  ): string {
-    try {
-      const canvas = map.getCanvas();
-      const outCanvas = document.createElement('canvas');
-      outCanvas.width = canvas.width;
-      outCanvas.height = canvas.height;
-      const ctx = outCanvas.getContext('2d');
-      if (!ctx) return '';
-
-      // 1. 3D 뷰포트 화면 렌더링
-      ctx.drawImage(canvas, 0, 0);
-
+  /**
+   * 표제란·지표 카드를 (width × height) 좌표계에 그린다.
+   * 4K 내보내기는 잘라 낸 최종 캔버스에 배율을 걸고 이 함수를 부른다(원본 캔버스에 그리면 작게 그려지고 가장자리가 잘렸다).
+   */
+  public static drawBriefingOverlays(
+    ctx: CanvasRenderingContext2D,
+    width: number,
+    height: number,
+    metadata: Parameters<typeof PrecisionAnalysisEngine.generateBriefingReportCanvas>[1] = {}
+  ): void {
       // 2. CAD 도면 표제란(TitleBlock) 합성
-      drawCadTitleBlockOnCanvas(ctx, outCanvas.width, outCanvas.height, {
+      drawCadTitleBlockOnCanvas(ctx, width, height, {
         title: metadata.title || '강원특별자치도 군 유휴부지 3D 공간분석도',
         department: metadata.department || '강원특별자치도 기획조정실 / 국방협력관',
         author: metadata.author || 'GeoBrief 3D 엔진',
@@ -1044,6 +1026,37 @@ export class PrecisionAnalysisEngine {
       ctx.fillText(`• 기준 계획고: EL. ${metadata.targetElevation || 142} m`, 36, 92);
       ctx.fillText(`• 절토량: ${(metadata.cutVolume || 496000).toLocaleString()} ㎥ / 성토: ${(metadata.fillVolume || 341000).toLocaleString()} ㎥`, 36, 112);
       ctx.fillText(`• 법정 건폐율: 최대 60% / 용적률: 최대 250%`, 36, 132);
+  }
+
+  public static generateBriefingReportCanvas(
+    map: MapLibreMap,
+    metadata: {
+      title?: string;
+      department?: string;
+      author?: string;
+      date?: string;
+      securityLevel?: string;
+      sheetNo?: string;
+      scale?: string;
+      siteName?: string;
+      siteAreaPyeong?: number;
+      targetElevation?: number;
+      cutVolume?: number;
+      fillVolume?: number;
+    } = {}
+  ): string {
+    try {
+      const canvas = map.getCanvas();
+      const outCanvas = document.createElement('canvas');
+      outCanvas.width = canvas.width;
+      outCanvas.height = canvas.height;
+      const ctx = outCanvas.getContext('2d');
+      if (!ctx) return '';
+
+      // 1. 3D 뷰포트 화면 렌더링
+      ctx.drawImage(canvas, 0, 0);
+
+      PrecisionAnalysisEngine.drawBriefingOverlays(ctx, outCanvas.width, outCanvas.height, metadata);
 
       return outCanvas.toDataURL('image/png');
     } catch (err) {

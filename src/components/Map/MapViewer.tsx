@@ -6138,24 +6138,28 @@ export const MapViewer: React.FC = () => {
   }, [isSunPlaying, setSunHour]);
 
   // 캔버스 Tainted/CORS 안전 방어 캡처 헬퍼 (CAD Title Block & 메트릭스 합성 탑재)
-  const captureCanvasImage = useCallback((mapInstance: maplibregl.Map, label: string): string => {
+  const buildReportOverlayMeta = useCallback((label: string) => {
+    const activeSite = getGangwon18MilitarySiteById(selectedIdleSiteId || 'wj-1st-logistics');
+    return {
+      title: metadata.title || `${label} 공간분석도`,
+      department: metadata.department,
+      author: metadata.author,
+      date: metadata.date,
+      securityLevel: metadata.securityLevel,
+      sheetNo: metadata.sheetNo || 'GB-2026-003',
+      scale: metadata.scale || '1:5,000',
+      siteName: activeSite?.name,
+      siteAreaPyeong: Math.round((activeSite?.areaSqm || 310000) * 0.3025),
+      targetElevation: cutFill.targetElevation || 142,
+      cutVolume: cutFill.result?.totalCutVolumeM3,
+      fillVolume: cutFill.result?.totalFillVolumeM3,
+    };
+  }, [metadata, selectedIdleSiteId, cutFill]);
+
+  const captureCanvasImage = useCallback((mapInstance: maplibregl.Map, label: string, withOverlay = true): string => {
     try {
-      if (showTitleBlock) {
-        const activeSite = getGangwon18MilitarySiteById(selectedIdleSiteId || 'wj-1st-logistics');
-        const reportUrl = PrecisionAnalysisEngine.generateBriefingReportCanvas(mapInstance, {
-          title: metadata.title || `${label} 공간분석도`,
-          department: metadata.department,
-          author: metadata.author,
-          date: metadata.date,
-          securityLevel: metadata.securityLevel,
-          sheetNo: metadata.sheetNo || 'GB-2026-003',
-          scale: metadata.scale || '1:5,000',
-          siteName: activeSite?.name,
-          siteAreaPyeong: Math.round((activeSite?.areaSqm || 310000) * 0.3025),
-          targetElevation: cutFill.targetElevation || 142,
-          cutVolume: cutFill.result?.totalCutVolumeM3,
-          fillVolume: cutFill.result?.totalFillVolumeM3,
-        });
+      if (showTitleBlock && withOverlay) {
+        const reportUrl = PrecisionAnalysisEngine.generateBriefingReportCanvas(mapInstance, buildReportOverlayMeta(label));
         if (reportUrl && reportUrl.length > 100) {
           return reportUrl;
         }
@@ -6166,7 +6170,7 @@ export const MapViewer: React.FC = () => {
       console.warn('[MapViewer] Canvas capture warning:', err);
       return '';
     }
-  }, [showTitleBlock, metadata, selectedIdleSiteId, cutFill]);
+  }, [showTitleBlock, buildReportOverlayMeta]);
 
   // [신규] 고해상도 브리핑 보고서 이미지(PNG) & PDF 인쇄 이벤트 리스너
   useEffect(() => {
@@ -6197,7 +6201,7 @@ export const MapViewer: React.FC = () => {
           });
           map.triggerRepaint();
         });
-        source = captureCanvasImage(map, label);
+        source = captureCanvasImage(map, label, false);
       } finally {
         map.setPixelRatio(originalRatio);
       }
@@ -6221,6 +6225,13 @@ export const MapViewer: React.FC = () => {
       if (!ctx) return source;
       ctx.imageSmoothingQuality = 'high';
       ctx.drawImage(img, (img.width - sw) / 2, (img.height - sh) / 2, sw, sh, 0, 0, TARGET_W, TARGET_H);
+      // 표제란·지표 카드는 잘라 낸 최종 화면에 1920×1080 기준 2배로 그린다(원본에 그리면 작고 가장자리가 잘렸다)
+      if (showTitleBlock) {
+        ctx.save();
+        ctx.scale(TARGET_W / 1920, TARGET_H / 1080);
+        PrecisionAnalysisEngine.drawBriefingOverlays(ctx, 1920, 1080, buildReportOverlayMeta(label));
+        ctx.restore();
+      }
       return out.toDataURL('image/png');
     };
 
@@ -6255,7 +6266,7 @@ export const MapViewer: React.FC = () => {
       window.removeEventListener('geobrief-export-png', handleExportPng);
       window.removeEventListener('geobrief-export-pdf', handleExportPdf);
     };
-  }, [isMapLoaded, metadata, captureCanvasImage]);
+  }, [isMapLoaded, metadata, captureCanvasImage, showTitleBlock, buildReportOverlayMeta]);
 
   // [다각형 부지 정밀 측정 HUD 메트릭 산출]
   const polygonPerimeterM = useMemo(() => {
