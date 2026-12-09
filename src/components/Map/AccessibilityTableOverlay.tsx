@@ -49,8 +49,19 @@ export const AccessibilityTableOverlay: React.FC = () => {
   const [editingRowId, setEditingRowId] = useState<string | null>(null);
   const [editRowValue, setEditRowValue] = useState<string>('');
 
-  if (!showAccessibilityTable) return null;
   if (!completedPolygon) return null;
+  // 닫은 요약 카드를 지도 위에서 바로 다시 열 수 있게 한다(예전에는 좌측 패널 토글로만 열렸다)
+  if (!showAccessibilityTable) {
+    return (
+      <button
+        onClick={toggleAccessibilityTable}
+        className="absolute bottom-16 left-[14rem] z-20 bg-[#0b1310]/95 backdrop-blur-md border border-emerald-500/60 hover:border-emerald-400 px-3 py-1.5 rounded-xl shadow-xl text-xs font-bold text-emerald-300 hover:text-white whitespace-nowrap"
+        title="입지 및 교통 접근성 요약 다시 열기"
+      >
+        접근성 요약 열기
+      </button>
+    );
+  }
 
   // Turf.js 연산 기반 데이터 선별
   const infraRows = accessibilityResult?.rows || [];

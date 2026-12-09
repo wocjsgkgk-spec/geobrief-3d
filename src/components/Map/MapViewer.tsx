@@ -1703,6 +1703,7 @@ export const MapViewer: React.FC = () => {
     radiusMeters: number;
   } | null>(null);
   const [showPolygonHUD, setShowPolygonHUD] = useState<boolean>(true);
+  const [showPolygonLabel, setShowPolygonLabel] = useState<boolean>(true);
 
   const handleCloseCadastralReport = useCallback(() => {
     setCadastralReport(null);
@@ -8017,7 +8018,7 @@ export const MapViewer: React.FC = () => {
           )}
 
         {/* 폴리곤 중심 실시간 3D 정량 면적 라벨 콜아웃 [🛡️ 부지명 | 총면적 ㎡ (평) | 용도지역] */}
-        {completedPolygon && polygonArea && labelScreenPos && (
+        {completedPolygon && polygonArea && labelScreenPos && showPolygonLabel && (
           <div
             id="polygon-center-label-wrap"
             className="absolute pointer-events-none transform -translate-x-1/2 -translate-y-full mb-4 z-20 transition-transform duration-75 select-none"
@@ -8031,7 +8032,14 @@ export const MapViewer: React.FC = () => {
               const siteName = activeSite?.name || '군 유휴부지 산출구역';
               const zoningName = activeSite?.zoning || '준주거지역 (개발구상구역)';
               return (
-                <div className="bg-[#0b1410]/95 backdrop-blur-xl border-2 border-emerald-400/90 px-3.5 py-2.5 rounded-xl shadow-[0_0_25px_rgba(16,185,129,0.35)] text-center flex flex-col items-center min-w-[200px] ring-1 ring-emerald-500/50">
+                <div className="bg-[#0b1410]/95 backdrop-blur-xl border-2 border-emerald-400/90 px-3.5 py-2.5 rounded-xl shadow-[0_0_25px_rgba(16,185,129,0.35)] text-center flex flex-col items-center min-w-[200px] ring-1 ring-emerald-500/50 relative">
+                  <button
+                    onClick={() => setShowPolygonLabel(false)}
+                    className="pointer-events-auto absolute top-1 right-1.5 text-slate-400 hover:text-rose-400 text-sm leading-none"
+                    title="부지 면적 라벨 닫기"
+                  >
+                    ×
+                  </button>
                   <div className="flex items-center space-x-1 text-xs text-emerald-300 font-extrabold mb-1">
                     <span>🛡️ {siteName}</span>
                   </div>
@@ -8101,6 +8109,25 @@ export const MapViewer: React.FC = () => {
             onClose={() => setShowPolygonHUD(false)}
             onOpenCutFillModal={toggleCutFill}
           />
+        )}
+        {/* 닫은 측정 HUD를 다시 여는 버튼 */}
+        {completedPolygon && !showPolygonHUD && (
+          <button
+            onClick={() => setShowPolygonHUD(true)}
+            className="absolute top-[140px] left-1/2 -translate-x-1/2 z-20 bg-[#0b1310]/95 backdrop-blur-md border border-emerald-500/60 hover:border-emerald-400 px-3 py-1.5 rounded-xl shadow-xl text-xs font-bold text-emerald-300 hover:text-white whitespace-nowrap"
+            title="다각형 부지 정밀 측정 HUD 다시 열기"
+          >
+            부지 측정 HUD 열기
+          </button>
+        )}
+        {completedPolygon && !showPolygonLabel && (
+          <button
+            onClick={() => setShowPolygonLabel(true)}
+            className="absolute top-[176px] left-1/2 -translate-x-1/2 z-20 bg-[#0b1310]/95 backdrop-blur-md border border-emerald-500/60 hover:border-emerald-400 px-3 py-1.5 rounded-xl shadow-xl text-xs font-bold text-emerald-300 hover:text-white whitespace-nowrap"
+            title="부지 면적 라벨 다시 열기"
+          >
+            부지 면적 라벨 열기
+          </button>
         )}
 
         {/* 지형 단면 분석 플로팅 퀵 버튼 */}

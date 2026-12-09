@@ -107,7 +107,8 @@ export const TitleBlock: React.FC<TitleBlockProps> = ({ siteName }) => {
               {collapsed ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
             </button>
             <button
-              onClick={toggleTitleBlock}
+              // 범례만 켜져 있을 때 표제란 토글만 하면 오히려 표제란이 켜져 닫히지 않았다 → 둘 다 끈다
+              onClick={() => useMapStore.setState({ showTitleBlock: false, showLegendBox: false })}
               className="p-1 text-slate-400 hover:text-rose-400 rounded hover:bg-rose-950/40 transition-colors"
               title="닫기"
             >
