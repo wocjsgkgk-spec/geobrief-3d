@@ -1213,8 +1213,10 @@ export const MapViewer: React.FC = () => {
         const bounds = targetMap.getBounds();
         const pad = 0.035;
         // 기울인 시점에서는 화면 경계가 지평선까지 늘어나므로, 3D에 실제로 쓰는 반경(약 2.1km, 가까운 3,000동이 들어가는 범위)으로 자른다
-        const R_LNG = 0.024;
-        const R_LAT = 0.019;
+        // 넓게 내려다보는 시점(줌 15.8 미만)에서는 2km 밖 시가지가 평평하게 끊겨 보였다 → 반경을 약 1.8배(약 3.8km)로 넓힌다
+        const wideView = zoom < 15.8;
+        const R_LNG = wideView ? 0.043 : 0.024;
+        const R_LAT = wideView ? 0.034 : 0.019;
         const bbox: [number, number, number, number] = [
           Math.max(bounds.getWest() - pad, center.lng - R_LNG),
           Math.max(bounds.getSouth() - pad, center.lat - R_LAT),
@@ -1358,7 +1360,7 @@ export const MapViewer: React.FC = () => {
 
           // V-World REA 표준: 뷰포트 내 실제 시가지 고밀도 3,000동 합성 (근경 전수 + 중경 1,500동 + 원경 800동으로 60fps 무지연 보장)
           // 중경·원경은 데이터 순서가 아니라 가까운 순으로 채운다(임의 순서로 자르면 가까운 공단·동네가 통째로 빠짐)
-          const MAX_TOTAL_BUILDINGS = 3000;
+          const MAX_TOTAL_BUILDINGS = wideView ? 4500 : 3000;
           const distSq = (f: (typeof filteredFeatures)[number]) => {
             const g: any = f.geometry;
             const pt = g.type === 'Polygon' ? g.coordinates[0]?.[0] : g.coordinates[0]?.[0]?.[0];
@@ -1370,11 +1372,35 @@ export const MapViewer: React.FC = () => {
             arr.map((f) => ({ f, d: distSq(f) })).sort((a, b) => a.d - b.d).map((x) => x.f);
           // 근경도 정렬한다: 밀집 도심(강릉 등)은 900m 안에만 3,000동이 넘어서,
           // 데이터 순서대로 자르면 화면 바로 앞 동네가 통째로 빠졌다.
-          const viewportFeatures = [
-            ...(bucketNear.length > MAX_TOTAL_BUILDINGS - 600 ? byDistance(bucketNear) : bucketNear),
-            ...byDistance(bucketMid).slice(0, 1500),
-            ...byDistance(bucketFar).slice(0, 800),
-          ].slice(0, MAX_TOTAL_BUILDINGS);
+          let viewportFeatures: typeof filteredFeatures;
+          if (!wideView) {
+            viewportFeatures = [
+              ...(bucketNear.length > MAX_TOTAL_BUILDINGS - 600 ? byDistance(bucketNear) : bucketNear),
+              ...byDistance(bucketMid).slice(0, 1500),
+              ...byDistance(bucketFar).slice(0, 800),
+            ].slice(0, MAX_TOTAL_BUILDINGS);
+          } else {
+            // 넓은 시점: 밀집 도심(동해 등)은 가까운 순으로만 채우면 상한이 1.7km 안에서 다 차서 그 밖이 평평했다.
+            // 가까운 건물을 먼저 채운 뒤 남는 몫(최소 1,500동)은 멀리서도 보이는 큰 건물(아파트·공장)부터 채운다.
+            const footprint = (f: (typeof filteredFeatures)[number]) => {
+              const g: any = f.geometry;
+              const ring: number[][] = g.type === 'Polygon' ? g.coordinates[0] : g.coordinates[0]?.[0] || [];
+              let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+              for (const pt of ring) {
+                if (pt[0] < minX) minX = pt[0];
+                if (pt[0] > maxX) maxX = pt[0];
+                if (pt[1] < minY) minY = pt[1];
+                if (pt[1] > maxY) maxY = pt[1];
+              }
+              return (maxX - minX) * cosLat * (maxY - minY);
+            };
+            const FAR_SHARE = 1500;
+            const close = [...byDistance(bucketNear), ...byDistance(bucketMid)];
+            const closeTaken = close.slice(0, MAX_TOTAL_BUILDINGS - FAR_SHARE);
+            const rest = close.slice(MAX_TOTAL_BUILDINGS - FAR_SHARE).concat(bucketFar);
+            const largeFirst = rest.map((f) => ({ f, a: footprint(f) })).sort((a, b) => b.a - a.a).map((x) => x.f);
+            viewportFeatures = closeTaken.concat(largeFirst.slice(0, MAX_TOTAL_BUILDINGS - closeTaken.length));
+          }
 
           // [60fps 단일 렌더러 분리]: 모드 1(facade)과 모드 2(native) 데이터 파이프라인 단일화
           const curMode = useMapStore.getState().renderMode3D || 'facade';
