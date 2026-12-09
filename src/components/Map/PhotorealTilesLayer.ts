@@ -17,8 +17,11 @@ import { photorealCoverage } from '@/utils/photorealCoverage';
 
 /** 강원권 지오이드고(m): 타일의 타원체고를 DEM과 같은 정표고로 내린다. */
 const GEOID_OFFSET_M = 26.8;
-/** 화면 공간 허용 오차(px). 작을수록 정밀하고 무겁다. */
-const ERROR_TARGET = 8;
+/**
+ * 화면 공간 허용 오차(px). 작을수록 정밀하고 무겁다.
+ * 춘천 근경(줌 17.5·19.2)에서 8과 14의 화면 차이가 없었고, 14가 타일을 12~22% 덜 받아 로딩이 약 30% 빨랐다.
+ */
+const ERROR_TARGET = 14;
 
 /**
  * V-World LoD4(TG9ENA) 실사 텍스처 모델이 있는 강원 시·군 (2026-12 cdn.vworld.kr 확인).
