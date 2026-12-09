@@ -113,6 +113,18 @@ export const ROOF_COLORS = {
 /**
  * 건물 속성 및 해시를 기반으로 16개 스타일 중 최적 스타일 배분 (VWorldReaRenderer 마스터 동기화)
  */
+function apartmentComplexHash(featProps: Record<string, any>, centerLngLat: [number, number] | undefined, fallback: number): number {
+  const name = String(featProps.buld_nm || featProps.bldNm || featProps.name || '')
+    .replace(/\s*(제?\s*\d+\s*동|[가-하]동)\s*$/, '')
+    .trim();
+  let key = name.length >= 2 && !/^\d+$/.test(name) ? name : '';
+  if (!key && centerLngLat) key = `${Math.floor(centerLngLat[0] / 0.0017)}_${Math.floor(centerLngLat[1] / 0.00135)}`;
+  if (!key) return fallback;
+  let h = 2166136261;
+  for (let i = 0; i < key.length; i++) h = Math.imul(h ^ key.charCodeAt(i), 16777619);
+  return Math.abs(h);
+}
+
 export function classifyBuildingStyle(
   featProps: Record<string, any> = {},
   seed: number,
@@ -178,7 +190,9 @@ export function classifyBuildingStyle(
   let podiumSlot = 0;
 
   if (reaStyle.category === 'apartment') {
-    facadeSlot = absSeed % 4; // 0..3 (발코니 샤시)
+    // 한 단지는 같은 외벽을 쓴다: 동마다 무작위로 고르면 단지 안 동들이 제각각이었다.
+    // 단지명(동 번호 제외) 또는 약 150m 격자로 단지를 묶어 외벽을 고른다(0..3 발코니 샤시).
+    facadeSlot = apartmentComplexHash(featProps, centerLngLat, absSeed) % 4;
     podiumSlot = facadeSlot;
   } else if (reaStyle.category === 'commercial') {
     // 높이별 외벽재: 저층 상가는 스타코가 흔하고, 20m 이상 업무 빌딩은 유리 커튼월이 많다
