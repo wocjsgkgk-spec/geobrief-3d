@@ -404,7 +404,9 @@ export class AerialTreesLayer implements maplibregl.CustomLayerInterface {
           // 사진에서 아주 짙은 수관은 상록 침엽수(소나무·잣나무)일 가능성이 높다
           const lum = (cells[k + 2] + cells[k + 3] + cells[k + 4]) / 3;
           const kind = lum < 58 ? 1 : 0;
-          c.offsetHSL(0, 0.18, 0.04).multiplyScalar(1.2);
+          // 사진 녹색은 푸른 기가 돌아 채도만 올리면 청록 플라스틱처럼 보였다 → 노란 쪽으로 살짝 돌리고 나무마다 색·밝기를 흩뜨린다
+          const jitter = rnd() - 0.5;
+          c.offsetHSL(-0.04 + jitter * 0.05, 0.16, 0.05 + jitter * 0.06).multiplyScalar(1.2);
           trees.push({
             x: (m.x - o.x) / this.origin.s,
             z: (m.y - o.y) / this.origin.s,
