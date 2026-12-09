@@ -7321,7 +7321,9 @@ export const MapViewer: React.FC = () => {
           cinematicStartTimeRef.current = performance.now();
           progress = 0;
         } else {
-          // 비행 완료
+          // 비행 완료: 프레임이 느리면 마지막 구간을 건너뛰어 끝 경유점에 못 미친 채 멈췄다 → 끝 경유점에 정확히 맞춘다
+          const last = cinematicFlight.waypoints[cinematicFlight.waypoints.length - 1];
+          map.jumpTo({ center: [last.longitude, last.latitude], zoom: last.zoom, pitch: last.pitch, bearing: last.bearing });
           setCinematicProgress(1.0, cinematicFlight.durationSec);
           setCinematicPlaying(false);
           if (cinematicFlight.isRecording) {
