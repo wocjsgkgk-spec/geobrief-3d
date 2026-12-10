@@ -211,7 +211,12 @@ export function classifyBuildingStyle(
   } else {
     facadeSlot = villaFacadeSlot; // 12..13
     // 1층도 같은 외벽재로(예전엔 항상 적벽돌이라 1~2층 주택 대부분이 벽돌로 보였다)
-    podiumSlot = villaFacadeSlot;
+    // 단, 건축물대장상 근린생활시설(1·2종, 03000·04000)은 데이터 분류가 '주거'로 붙어 있어도(삼척 시내 58%)
+    // 실제로는 1층이 가게이므로 쇼윈도·간판 1층을 쓴다.
+    const bdtyp = String(featProps.bdtyp_cd || '');
+    const purps = `${featProps.main_purps_cd_nm || ''} ${featProps.main_purps_nm || ''}`;
+    const isNeighborhoodShop = bdtyp === '03000' || bdtyp === '04000' || purps.includes('근린생활');
+    podiumSlot = isNeighborhoodShop ? commercialPodiumSlot : villaFacadeSlot;
   }
 
   // 학교·관공서는 대부분 도장 벽(크림·흰색)이나 화강석이고 유리 커튼월·상가 창호는 드물다.
