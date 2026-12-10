@@ -33,7 +33,7 @@ export function registerSatelliteProtocol(): void {
     if (primary?.ok) {
       const data = await primary.arrayBuffer();
       // 접경 보안 구역(철원 북부 등)은 404 대신 일부러 흐리게 만든 타일을 200으로 준다. 그런 타일만 대체 영상으로 바꾼다.
-      if (z >= 16 && data.byteLength < 14000 && (await isMaskedTile(data))) {
+      if (z >= 16 && data.byteLength < 14000 && (await isMaskedTile(data, z))) {
         const alt = await fetch(fallbackSatelliteUrl(z, x, y), { signal }).catch(() => null);
         if (alt?.ok) return { data: await alt.arrayBuffer() };
       }
@@ -51,7 +51,7 @@ export function registerSatelliteProtocol(): void {
  * - 일부만 흐림(보안 구역 경계 타일): 32px 구역 중 "변화는 거의 없는데(차 평균 < 1.5) 색 폭은 큰(표준편차 > 12)"
  *   구역의 비율. 실제 영상은 0~0.02(물·숲은 색 폭도 작다), 경계 타일은 0.05 이상.
  */
-async function isMaskedTile(data: ArrayBuffer): Promise<boolean> {
+async function isMaskedTile(data: ArrayBuffer, z: number): Promise<boolean> {
   try {
     const bm = await createImageBitmap(new Blob([data]));
     const w = bm.width, h = bm.height;
@@ -91,7 +91,10 @@ async function isMaskedTile(data: ArrayBuffer): Promise<boolean> {
     // 잔잔한 바다(속초 앞바다, 녹색 평균 약 45)도 변화가 적어 흐림으로 오판되어 남색 Google 타일로 바뀌었다.
     // 흐림 보안 타일은 밝게 번진 지형(평균 90 이상)이므로 어두운 수면은 제외한다.
     if (gSum / gN < 70) return false;
-    return gradAll / nAll < 2.2 || blurred / blocks >= 0.06;
+    // z19는 V-World가 z18을 확대해 만든 타일이라 정상 영상도 매끄럽다(태백 시내 실측 2.11).
+    // 2.2 기준을 그대로 쓰면 정상 타일이 다른 날짜의 구글 영상 조각으로 바뀌어 네모난 얼룩이 생겼다.
+    const gradLimit = z >= 19 ? 1.0 : 2.2;
+    return gradAll / nAll < gradLimit || blurred / blocks >= 0.06;
   } catch {
     return false;
   }
