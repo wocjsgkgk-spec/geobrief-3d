@@ -1282,7 +1282,8 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
       if (typeof colorOrFog === 'string') actualFogColor = colorOrFog;
     }
 
-    this.sunLight.color.set(actualSunColor);
+    // 아침·저녁 앰버색을 그대로 쓰면 흰 아파트가 갈색으로 물들었다: 흰빛과 반반 섞는다
+    this.sunLight.color.set(actualSunColor).lerp(new THREE.Color(1, 1, 1), 0.55);
     this.sunLight.intensity = Math.max(0.28, Math.min(1.72, intensity * 1.15));
 
     // [mrdoob/three.js Sky.js (MIT)] 태양 고도각 기반 Preetham 하늘 산란 색조 동기화
