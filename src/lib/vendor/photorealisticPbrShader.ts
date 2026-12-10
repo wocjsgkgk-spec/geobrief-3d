@@ -279,6 +279,14 @@ const PBR_FRAGMENT_DIFFUSE = /* glsl */ `
     vec3 windowSurface = mix(diffuseColor.rgb, skyReflectionColor, glassFactor * (0.38 + fresnel * 0.52));
     diffuseColor.rgb = windowSurface + sunSpecularGlint * glassFactor * (1.0 - uNightFactor * 0.7);
 
+    // [낮 시간 세대별 창 밝기 차이] UV 한 칸 = 3.2m 베이 × 한 층이라 칸마다 커튼·블라인드·반사가 다르게 보이도록
+    // 밝기를 0.62~1.2배로 흔든다(모든 창이 같은 밝기라 고층 아파트가 바코드처럼 보였다). 건물마다 무늬가 달라지게 위치를 섞는다.
+    if (isVerticalWall) {
+      vec2 dayCell = floor(vPbrUv) + floor(vWorldPositionVec.xz * 0.05);
+      float dayRand = fract(sin(dot(dayCell, vec2(27.619, 57.583))) * 43758.5453);
+      diffuseColor.rgb *= mix(0.62 + dayRand * 0.58, 1.0, uNightFactor);
+    }
+
     // [야간 실내 점등 효과] 저녁·야간 시뮬레이션 시 창문 셀별 따뜻한 실내 조명 발광
     if (uNightFactor > 0.01) {
       vec2 winCell = floor(vPbrUv * vec2(2.0, 1.0) + vWorldPositionVec.xz * 0.15);
