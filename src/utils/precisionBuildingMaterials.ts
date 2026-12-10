@@ -226,10 +226,11 @@ export function classifyBuildingStyle(
   // 동일 슬롯 내에서도 건물마다 색온도와 명도가 자연스럽게 달라져 획일화된 박스군 해소
   const APT_TINTS: [number, number, number][] = [
     [1.00, 0.99, 0.97], // 크림 화이트
-    [0.95, 0.96, 0.98], // 쿨 실버
-    [0.98, 0.94, 0.89], // 웜 베이지
-    [0.91, 0.95, 0.96], // 스카이 민트 그레이
-    [0.96, 0.94, 0.92], // 라이트 샌드스톤
+    [0.93, 0.95, 0.98], // 쿨 실버
+    [0.98, 0.92, 0.85], // 웜 베이지
+    [0.89, 0.94, 0.95], // 스카이 민트 그레이
+    [0.96, 0.93, 0.89], // 라이트 샌드스톤
+    [0.97, 0.90, 0.84], // 연살구(90년대 주공·저층 단지)
   ];
   const COM_TINTS: [number, number, number][] = [
     [1.00, 0.98, 0.95], // 아이보리 화강석
@@ -257,7 +258,9 @@ export function classifyBuildingStyle(
       : reaStyle.category === 'public'
       ? PUB_TINTS
       : VILLA_TINTS;
-  const wallColorRgb = wallTintPool[absSeed % wallTintPool.length];
+  // 아파트 색조도 단지 단위로 고른다(외벽 슬롯과 다른 해시 비트를 써서 조합이 다양해지게)
+  const tintSeed = reaStyle.category === 'apartment' ? Math.floor(apartmentComplexHash(featProps, centerLngLat, absSeed) / 4) : absSeed;
+  const wallColorRgb = wallTintPool[tintSeed % wallTintPool.length];
 
   return {
     category: reaStyle.category === 'apartment' ? 'apartment' : reaStyle.category === 'commercial' ? 'commercial' : reaStyle.category === 'public' ? 'public' : 'villa',
