@@ -370,15 +370,36 @@ function drawCommercialPodiumFacade(ctx: CanvasRenderingContext2D, w: number, h:
   const signX = 40;
 
   ctx.save();
-  if (variant === 0) {
-    // 차분한 V-World 실사 상가 기단부 간판 바 (원색 2D 스티커 제거)
-    const signColors = ['#4a5563', '#5c544d', '#3f4b45', '#6b5b4a', '#4b4f5c', '#7a6f63'];
-    ctx.fillStyle = signColors[Math.floor(cellRand(5) * signColors.length)];
-    ctx.fillRect(signX, signY, signW, signH);
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
-    ctx.fillRect(signX, signY, signW, 12);
-    ctx.fillStyle = '#e2e8f0';
-    ctx.fillRect(signX + 36, signY + signH * 0.42, signW * 0.45, 18);
+  // 한국 상가 1층 가로 간판: 예전엔 변형 0만 회갈색 띠를 그려 거리에서 간판이 거의 안 보였다.
+  // 변형마다 다른 색 계열의 간판판 + 흰/밝은 글자 블록(한글 상호 느낌)을 그린다. 원색보다 한 톤 낮춘 색.
+  const palettes = [
+    ['#1f4e8c', '#2563a8', '#0f5d6b'], // 청색·청록 (은행·약국·병원 계열)
+    ['#a3322a', '#b4532a', '#8c2f4a'], // 적색·주황·와인 (식당·치킨·분식 계열)
+    ['#2f6b3a', '#c99a1e', '#3d4a5c'], // 녹색·황색·감청 (편의점·카페·학원 계열)
+  ];
+  const pal = palettes[variant % 3];
+  ctx.fillStyle = pal[Math.floor(cellRand(5 + variant) * pal.length)];
+  ctx.fillRect(signX, signY, signW, signH);
+  // 간판 테두리 프레임
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.18)';
+  ctx.fillRect(signX, signY, signW, 10);
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.25)';
+  ctx.fillRect(signX, signY + signH - 10, signW, 10);
+  // 상호 글자 블록(굵은 한글 음절처럼 네모 블록 3~4개)
+  const glyphs = 3 + Math.floor(cellRand(11 + variant) * 2);
+  const gH = signH * 0.5;
+  const gW = gH * 0.9;
+  const gap = gW * 0.25;
+  const totalW = glyphs * gW + (glyphs - 1) * gap;
+  let gx = signX + (signW - totalW) * (0.25 + cellRand(13 + variant) * 0.3);
+  const gy = signY + (signH - gH) / 2;
+  ctx.fillStyle = '#f5f5f0';
+  for (let g = 0; g < glyphs; g++) {
+    // 음절 하나를 획 3개로: 가로획·세로획 조합
+    ctx.fillRect(gx, gy, gW * 0.45, gH * 0.18);
+    ctx.fillRect(gx + gW * 0.55, gy, gW * 0.18, gH);
+    ctx.fillRect(gx, gy + gH * 0.62, gW * 0.5, gH * 0.38);
+    gx += gW + gap;
   }
   ctx.restore();
 
