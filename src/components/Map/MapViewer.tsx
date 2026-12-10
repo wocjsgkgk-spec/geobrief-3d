@@ -1880,12 +1880,13 @@ export const MapViewer: React.FC = () => {
       version: 8,
       sky: {
         // 한국 한낮의 옅은 연무 하늘(짙은 네이비는 해질녘처럼 보여 교체)
+        // 안개는 푸른 회색으로, 지면에는 먼 곳에서만 걸리게(흰 안개가 2~5km 산을 눈 덮인 듯 하얗게 바래게 했다)
         'sky-color': '#5d93cf',
         'horizon-color': '#c9dcec',
-        'fog-color': '#dce6ee',
+        'fog-color': '#a7bccb',
         'sky-horizon-blend': 0.6,
         'horizon-fog-blend': 0.7,
-        'fog-ground-blend': 0.75,
+        'fog-ground-blend': 0.86,
         'atmosphere-blend': 0.8,
       },
       light: {
@@ -3062,10 +3063,10 @@ export const MapViewer: React.FC = () => {
             // 한국 한낮의 옅은 연무 하늘(짙은 네이비는 해질녘처럼 보여 교체)
             'sky-color': '#5d93cf',
             'horizon-color': '#c9dcec',
-            'fog-color': '#dce6ee',
+            'fog-color': '#a7bccb',
             'sky-horizon-blend': 0.6,
             'horizon-fog-blend': 0.7,
-            'fog-ground-blend': 0.75,
+            'fog-ground-blend': 0.86,
             'atmosphere-blend': 0.8,
           });
         }
