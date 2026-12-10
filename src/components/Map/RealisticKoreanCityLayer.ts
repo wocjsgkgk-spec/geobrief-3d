@@ -1334,6 +1334,8 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
   public setNightFactor(val: number): void {
     const clamped = Math.max(0, Math.min(1, Number.isFinite(val) ? val : 0));
     SHARED_PBR_UNIFORMS.uNightFactor.value = clamped;
+    // 항공사진 지붕은 조명을 받지 않는 재질이라 밤에도 낮처럼 밝았다: 땅과 같은 비율로 어둡게
+    this.aerialRoof?.material.color.setScalar(0.96 * (1 - 0.68 * clamped));
     if (this.groundShadowMaterial) {
       this.groundShadowMaterial.opacity = Math.max(0.03, 0.24 * (1.0 - clamped * 0.8));
     }

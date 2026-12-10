@@ -6508,6 +6508,13 @@ export const MapViewer: React.FC = () => {
       }
       if (realisticKoreanCityLayerRef.current) {
         realisticKoreanCityLayerRef.current.setNightFactor(nightFactor);
+      }
+      (window as any).__aerialTreesLayer?.setNightFactor?.(nightFactor);
+      // 밤에는 땅(항공사진 등 래스터)도 어둡게: 건물만 어두워지고 바닥은 한낮처럼 밝았다
+      for (const l of map.getStyle()?.layers ?? []) {
+        if (l.type === 'raster') map.setPaintProperty(l.id, 'raster-brightness-max', 1 - 0.68 * nightFactor);
+      }
+      if (realisticKoreanCityLayerRef.current) {
         realisticKoreanCityLayerRef.current.updateSunLight(
           sunConfig.altitudeDeg,
           sunConfig.azimuthDeg,

@@ -146,6 +146,12 @@ export class AerialTreesLayer implements maplibregl.CustomLayerInterface {
   /** [활엽수, 침엽수] */
   private geometries = [createTreeGeometry(), createConiferGeometry()];
   private material = new THREE.MeshLambertMaterial({ vertexColors: true });
+
+  /** 밤(0~1)에는 나무도 어둡게: 건물만 어두워지고 나무는 한낮처럼 밝아 어색했다 */
+  public setNightFactor(f: number): void {
+    this.material.color.setScalar(1 - 0.72 * Math.max(0, Math.min(1, f)));
+    this.map?.triggerRepaint();
+  }
   /** 나무 밑 바닥 그림자: 건물 바닥 그림자와 같은 색·농도, 해 반대쪽(남동→북서 조명 기준 동남쪽)으로 살짝 밀어 둔다 */
   private shadowGeometry = (() => {
     const g = new THREE.CircleGeometry(2.6, 14);

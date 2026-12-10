@@ -180,6 +180,7 @@ const PBR_FRAGMENT_PARS = /* glsl */ `
 
 const PBR_FRAGMENT_DIFFUSE = /* glsl */ `
   // 1. [Streets-GL 벤더링] PBR 거칠기(Roughness) 및 금속성(Metalness) 판별
+  vec3 pbrNightGlow = vec3(0.0); // 조명 계산 뒤에 더하는 야간 창 불빛
   float pbrRoughness = 0.85; // 기본 콘크리트 무광 (roughness: 0.85)
   float pbrMetalness = 0.04;
   float pbrTextureAo = 1.0;
@@ -294,6 +295,8 @@ const PBR_FRAGMENT_DIFFUSE = /* glsl */ `
       float litMask = smoothstep(0.30, 0.72, cellRand);
       vec3 warmGlow = mix(vec3(1.0, 0.78, 0.42), vec3(0.95, 0.92, 0.75), fract(cellRand * 7.13));
       diffuseColor.rgb = mix(diffuseColor.rgb, warmGlow * 1.15, uNightFactor * litMask * 0.82);
+      // 밤엔 조명이 약해 위 색 섞기만으로는 창이 거의 안 보였다: 발광으로 더한다
+      pbrNightGlow = warmGlow * uNightFactor * litMask * 0.32;
     }
 
     // StreetsGL 15cm 창틀 인셋 드롭 섀도우 적용
@@ -383,6 +386,10 @@ export function attachSharedPbrShader(material: THREE.Material): void {
     shader.fragmentShader = shader.fragmentShader.replace(
       '#include <color_fragment>',
       `#include <color_fragment>\n${PBR_FRAGMENT_DIFFUSE}`
+    );
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <emissivemap_fragment>',
+      `#include <emissivemap_fragment>\ntotalEmissiveRadiance += pbrNightGlow;`
     );
     shader.fragmentShader = shader.fragmentShader.replace(
       '#include <roughnessmap_fragment>',
