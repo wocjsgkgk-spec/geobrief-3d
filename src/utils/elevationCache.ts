@@ -17,6 +17,28 @@ const PRECISE_DEM_ZOOM = 12;
  * (v5: terrain.tileManager.tileManager._inViewTiles, 이전: terrain.sourceCache.sourceCache._tiles).
  * 읽을 수 없으면 null.
  */
+/**
+ * map.queryTerrainElevation과 같은 값을 더 싸게 얻는다.
+ * MapLibre는 조회 한 번마다 화면 전체 커버링 타일을 다시 계산해 조회 줌을 정한다(프로파일상 건물·나무 배치 시간의 대부분).
+ * 그 줌(화면 최대 타일 줌 = floor(zoom), DEM 최대 줌으로 제한)을 250ms 동안 재사용하고 해당 줌 DEM에서 바로 읽는다.
+ */
+let fastZoomStamp = 0;
+let fastZoom = 0;
+function fastTerrainElevation(map: maplibregl.Map, coord: [number, number]): number | null {
+  const terrain = (map as any).terrain;
+  const tm = terrain?.tileManager ?? terrain?.sourceCache;
+  if (!terrain || typeof terrain.getElevationForLngLatZoom !== 'function' || !tm || typeof tm.maxzoom !== 'number') {
+    return map.queryTerrainElevation(coord as any);
+  }
+  const now = performance.now();
+  if (now - fastZoomStamp > 250) {
+    fastZoomStamp = now;
+    fastZoom = Math.max(0, Math.min(tm.maxzoom, Math.floor(map.getZoom())));
+  }
+  const ll = { lng: coord[0], lat: coord[1], wrap() { return this; } };
+  return terrain.getElevationForLngLatZoom(ll, fastZoom);
+}
+
 function listDemTiles(map: maplibregl.Map): any[] | null {
   const terrain = (map as any).terrain;
   const outer = terrain?.tileManager ?? terrain?.sourceCache;
@@ -126,7 +148,7 @@ export class ElevationCache {
     if (cached !== undefined) return { elevation: cached, precise: true };
     if (this.isInteractionLocked || typeof map.queryTerrainElevation !== 'function') return { elevation: 0, precise: false };
 
-    const q = map.queryTerrainElevation(coord as any);
+    const q = fastTerrainElevation(map, coord);
     if (q === null || q === undefined || !Number.isFinite(q)) return { elevation: 0, precise: false };
     const elevation = Math.round(q * 10) / 10;
     if (elevation <= 0) return { elevation, precise: false };

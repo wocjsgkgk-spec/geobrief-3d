@@ -147,6 +147,7 @@ export class PhotorealTilesLayer implements maplibregl.CustomLayerInterface {
   readonly renderingMode = '3d' as const;
 
   private map: maplibregl.Map | null = null;
+  private maxAnisotropy = -1;
   private renderer: THREE.WebGLRenderer | null = null;
   private scene = new THREE.Scene();
   private camera = new THREE.PerspectiveCamera();
@@ -285,7 +286,9 @@ export class PhotorealTilesLayer implements maplibregl.CustomLayerInterface {
           mat.side = THREE.DoubleSide;
           if (mat.map) {
             mat.map.colorSpace = THREE.NoColorSpace;
-            mat.map.anisotropy = Math.min(8, this.renderer?.capabilities.getMaxAnisotropy() ?? 1);
+            // 최대 이방성 값은 한 번만 읽는다(타일마다 GPU 질의하면 로딩 중 수백 ms가 쌓였다)
+            if (this.maxAnisotropy < 0) this.maxAnisotropy = Math.min(8, this.renderer?.capabilities.getMaxAnisotropy() ?? 1);
+            mat.map.anisotropy = this.maxAnisotropy;
             mat.map.needsUpdate = true;
           }
         }
