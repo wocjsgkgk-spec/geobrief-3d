@@ -93,8 +93,10 @@ async function isMaskedTile(data: ArrayBuffer, z: number): Promise<boolean> {
     if (gSum / gN < 70) return false;
     // z19는 V-World가 z18을 확대해 만든 타일이라 정상 영상도 매끄럽다(태백 시내 실측 2.11).
     // 2.2 기준을 그대로 쓰면 정상 타일이 다른 날짜의 구글 영상 조각으로 바뀌어 네모난 얼룩이 생겼다.
-    const gradLimit = z >= 19 ? 1.0 : 2.2;
-    return gradAll / nAll < gradLimit || blurred / blocks >= 0.06;
+    // 같은 이유로 z19는 부분 흐림 비율도 정상 타일에서 0.06이 나왔다(삼척 시내). 철원 보안 타일은 z19에서
+    // 전체 변화량이 0.2~0.4라 전체 기준만으로 걸러진다.
+    if (z >= 19) return gradAll / nAll < 1.0;
+    return gradAll / nAll < 2.2 || blurred / blocks >= 0.06;
   } catch {
     return false;
   }
