@@ -1194,8 +1194,9 @@ export function classifyVWorldReaStyle(
       roofType = 'urethane';
       roofMaterialIndex = 0; // Mat 16 에메랄드 우레탄
     } else {
-      roofType = 'zinc';
-      roofMaterialIndex = 3; // Mat 19 코발트/징크 강판
+      // 파란 강판은 실제 아파트 옥상(항공사진: 회색 콘크리트·녹색 방수)과 어긋나 콘크리트로 대체
+      roofType = 'concrete';
+      roofMaterialIndex = 1;
     }
     if (computedHeight < 45.0) {
       computedHeight = 48.0 + (Math.abs(seed) % 28) * 1.0; // 48m ~ 75m

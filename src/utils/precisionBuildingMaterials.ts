@@ -269,7 +269,8 @@ export function classifyBuildingStyle(
     podiumSlot,
     signboardSlot: commercialPodiumSlot,
     porchSlot: 0,
-    roofType: reaStyle.roofType,
+    // 아파트 옥상은 실제로 회색 콘크리트·녹색 우레탄 방수가 대부분이다. 파란 강판은 항공사진과 어긋나 콘크리트로 바꾼다.
+    roofType: reaStyle.category === 'apartment' && reaStyle.roofType === 'zinc' ? 'concrete' : reaStyle.roofType,
     wallColorRgb,
     roofColorRgb,
     parapetColorRgb: [0.98, 0.99, 1.0],
