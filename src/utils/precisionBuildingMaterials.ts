@@ -221,7 +221,8 @@ export function classifyBuildingStyle(
     const bdtyp = String(featProps.bdtyp_cd || '');
     const purps = `${featProps.main_purps_cd_nm || ''} ${featProps.main_purps_nm || ''}`;
     const isNeighborhoodShop = bdtyp === '03000' || bdtyp === '04000' || purps.includes('근린생활');
-    podiumSlot = isNeighborhoodShop ? commercialPodiumSlot : villaFacadeSlot;
+    // 근생이 아니면 1층은 현관문이 있는 같은 외벽(24 적벽돌 / 25 스타코)
+    podiumSlot = isNeighborhoodShop ? commercialPodiumSlot : facadeSlot === 12 ? 24 : 25;
   }
 
   // 학교·관공서는 대부분 도장 벽(크림·흰색)이나 화강석이고 유리 커튼월·상가 창호는 드물다.

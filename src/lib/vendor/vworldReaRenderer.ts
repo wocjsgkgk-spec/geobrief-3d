@@ -310,6 +310,42 @@ function drawApartmentSideWall(ctx: CanvasRenderingContext2D, w: number, h: numb
   ctx.fillRect(0, h * 0.955, w, 3);
 }
 
+/** 실제 크기 적벽돌(0.19m × 0.065m, 한 켜 약 0.075m, 반 장 엇갈림) — 텍스처 한 장 = 폭 3.2m × 높이 3.0m */
+function paintBrickWall(ctx: CanvasRenderingContext2D, w: number, h: number, mortar: string, rgb: [number, number, number], rnd: () => number) {
+  ctx.fillStyle = mortar;
+  ctx.fillRect(0, 0, w, h);
+  const courseH = h / 40;
+  const brickW = (w / 3.2) * 0.2;
+  const joint = Math.max(2, courseH * 0.14);
+  for (let row = 0; row < 40; row++) {
+    const off = row % 2 ? brickW / 2 : 0;
+    for (let x = -off; x < w; x += brickW) {
+      const k = 0.82 + rnd() * 0.3;
+      ctx.fillStyle = `rgb(${Math.min(255, rgb[0] * k) | 0},${Math.min(255, rgb[1] * k * (0.95 + rnd() * 0.1)) | 0},${Math.min(255, rgb[2] * k) | 0})`;
+      ctx.fillRect(x + joint / 2, row * courseH + joint / 2, brickW - joint, courseH - joint);
+    }
+  }
+}
+
+/** 화강석 판석(약 0.6m × 0.3m) 붙임 — 판마다 밝기·결이 조금씩 다르다 */
+function paintStonePanels(ctx: CanvasRenderingContext2D, w: number, h: number, rgb: [number, number, number], rnd: () => number) {
+  ctx.fillStyle = 'rgba(60,60,60,1)';
+  ctx.fillRect(0, 0, w, h);
+  const pw = (w / 3.2) * 0.6, ph = h / 10;
+  for (let row = 0; row < 10; row++) {
+    const off = row % 2 ? pw / 2 : 0;
+    for (let x = -off; x < w; x += pw) {
+      const k = 0.9 + rnd() * 0.16;
+      ctx.fillStyle = `rgb(${Math.min(255, rgb[0] * k) | 0},${Math.min(255, rgb[1] * k) | 0},${Math.min(255, rgb[2] * k) | 0})`;
+      ctx.fillRect(x + 2, row * ph + 2, pw - 4, ph - 4);
+      for (let i = 0; i < 40; i++) {
+        ctx.fillStyle = rnd() < 0.5 ? 'rgba(255,255,255,0.10)' : 'rgba(0,0,0,0.08)';
+        ctx.fillRect(x + rnd() * pw, row * ph + rnd() * ph, 3, 3);
+      }
+    }
+  }
+}
+
 function drawCommercialUpperFacade(ctx: CanvasRenderingContext2D, w: number, h: number, variant: number) {
   const wallThemes = [
     { base: '#cfc6b8', stone: '#b8c0c8', frame: '#334155' }, // Warm Beige Limestone
@@ -317,24 +353,11 @@ function drawCommercialUpperFacade(ctx: CanvasRenderingContext2D, w: number, h: 
   ];
   const theme = wallThemes[variant % wallThemes.length];
 
-  ctx.fillStyle = theme.base;
-  ctx.fillRect(0, 0, w, h);
-
-  // 정갈한 석재 줄눈 (연한 명암)
-  ctx.strokeStyle = 'rgba(15, 23, 42, 0.14)';
-  ctx.lineWidth = 3;
-  for (let y = 0; y < h; y += 256) {
-    ctx.beginPath();
-    ctx.moveTo(0, y);
-    ctx.lineTo(w, y);
-    ctx.stroke();
-  }
-  for (let x = 0; x < w; x += 340) {
-    ctx.beginPath();
-    ctx.moveTo(x, 0);
-    ctx.lineTo(x, h);
-    ctx.stroke();
-  }
+  // 단색 + 줄눈 몇 줄이라 석재·벽돌로 보이지 않았다: 실제 판석·벽돌을 그린다
+  let seed = 11 + variant * 7919 + CELL_SEED * 104729;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  if (variant === 0) paintStonePanels(ctx, w, h, [207, 198, 184], rnd);
+  else paintBrickWall(ctx, w, h, '#cfc5b8', [155, 108, 92], rnd);
 
   // 상가/오피스 창문 (화사한 스카이 블루 반사 유리)
   const wx = 120;
@@ -624,21 +647,7 @@ function drawVillaResidentialFacade(ctx: CanvasRenderingContext2D, w: number, h:
   let seed = 1 + variant * 7919 + CELL_SEED * 104729; // 칸마다 무늬가 달라 반복이 덜 보이게
   const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
   if (variant === 0) {
-    // 적벽돌: 0.19m × 0.065m 벽돌(줄눈 포함 약 0.075m 한 켜), 켜마다 반 장씩 엇갈림, 벽돌마다 색 편차
-    ctx.fillStyle = theme.mortar;
-    ctx.fillRect(0, 0, w, h);
-    const courseH = h / 40;
-    const brickW = (w / 3.2) * 0.2;
-    const joint = Math.max(2, courseH * 0.14);
-    for (let row = 0; row < 40; row++) {
-      const off = row % 2 ? brickW / 2 : 0;
-      for (let x = -off; x < w; x += brickW) {
-        const k = 0.82 + rnd() * 0.3;
-        const r = Math.min(255, 164 * k), g = Math.min(255, 96 * k * (0.95 + rnd() * 0.1)), b = Math.min(255, 78 * k);
-        ctx.fillStyle = `rgb(${r | 0},${g | 0},${b | 0})`;
-        ctx.fillRect(x + joint / 2, row * courseH + joint / 2, brickW - joint, courseH - joint);
-      }
-    }
+    paintBrickWall(ctx, w, h, theme.mortar, [164, 96, 78], rnd);
   } else {
     // 스타코(뿜칠·도장 벽): 잔잔한 거친 입자와 얼룩
     ctx.fillStyle = theme.base;
@@ -1076,6 +1085,41 @@ export function getGlobalPenthouseMaterial(): THREE.MeshStandardMaterial {
  * - 20: 0.85m 테두리 난간(Parapet)
  * - 21: 3.0m 옥탑 권상기실(Penthouse)
  */
+let VILLA_ENTRANCE_MATERIALS: THREE.MeshStandardMaterial[] | null = null;
+/**
+ * 빌라·주택 1층(현관): 기준층과 같은 벽에, 4칸(약 12.8m)마다 한 번 창 대신 현관문·차양을 그린다.
+ * 예전엔 1층도 창만 반복돼 출입구 없는 상자처럼 보였다. [적벽돌, 스타코]
+ */
+export function getVillaEntranceMaterials(): THREE.MeshStandardMaterial[] {
+  if (VILLA_ENTRANCE_MATERIALS) return VILLA_ENTRANCE_MATERIALS;
+  VILLA_ENTRANCE_MATERIALS = [0, 1].map((variant) => {
+    const tex = createProceduralCanvasTexture((ctx, w, h) => {
+      drawVillaResidentialFacade(ctx, w, h, variant);
+      if ((CELL_SEED - 1) % 4 !== 1) return;
+      const m = w / 3.2; // 1m당 픽셀
+      const dw = 1.0 * m, dh = 2.2 * m, dx = w * 0.5 - dw / 2, dy = h - dh;
+      ctx.fillStyle = variant === 0 ? '#a46a56' : '#dfd8cc';
+      ctx.fillRect(dx - 0.5 * m, 0, dw + m, h); // 창 지우기
+      ctx.fillStyle = '#d8d4cc'; // 문틀
+      ctx.fillRect(dx - 0.08 * m, dy - 0.08 * m, dw + 0.16 * m, dh + 0.08 * m);
+      ctx.fillStyle = '#5b4636'; // 현관문(짙은 갈색 철문)
+      ctx.fillRect(dx, dy, dw, dh);
+      ctx.fillStyle = 'rgba(255,255,255,0.10)';
+      ctx.fillRect(dx + 0.08 * m, dy + 0.1 * m, dw - 0.16 * m, dh * 0.45);
+      ctx.fillStyle = '#c9b48a'; // 손잡이
+      ctx.fillRect(dx + dw * 0.8, dy + dh * 0.5, 0.06 * m, 0.14 * m);
+      ctx.fillStyle = '#8a9096'; // 차양
+      ctx.fillRect(dx - 0.35 * m, dy - 0.32 * m, dw + 0.7 * m, 0.12 * m);
+      ctx.fillStyle = 'rgba(0,0,0,0.28)';
+      ctx.fillRect(dx - 0.35 * m, dy - 0.2 * m, dw + 0.7 * m, 0.1 * m);
+    }, 4);
+    const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.55, metalness: 0.08, vertexColors: true, side: THREE.DoubleSide, color: 0xffffff });
+    attachSharedPbrShader(mat);
+    return mat;
+  });
+  return VILLA_ENTRANCE_MATERIALS;
+}
+
 export function getGlobalAllMaterialsArray(): THREE.MeshStandardMaterial[] {
   if (GLOBAL_ALL_VWORLD_REA_MATERIALS && GLOBAL_ALL_VWORLD_REA_MATERIALS.length === 22) {
     return GLOBAL_ALL_VWORLD_REA_MATERIALS;

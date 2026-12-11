@@ -69,6 +69,7 @@ import {
   GLOBAL_VWORLD_MATERIALS as VWORLD_REA_MATERIALS,
   getGlobalVWorldMaterials as getReaMaterials,
   getGlobalAllMaterialsArray as getReaAllMaterials,
+  getVillaEntranceMaterials,
 } from '@/lib/vendor/vworldReaRenderer';
 import {
   getPrecisionBuildingMaterials,
@@ -247,7 +248,7 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
 
   // [3단계: Multi-Material 22종 독립 슬롯 버퍼 (외벽 16종 + 옥상 4종 + 난간 1종 + 옥탑 1종, Draw Call <= 22 무결점 60fps)]
   /** 0..21: 외벽·지붕·난간·옥탑, 22: 항공사진 지붕 */
-  private static readonly NUM_SLOTS = 24;
+  private static readonly NUM_SLOTS = 26; // 24·25 = 빌라 1층 현관(적벽돌·스타코)
   private static readonly AERIAL_ROOF_SLOT = 22;
   /** 이 높이(m) 이상이면 항공사진 지붕 대신 절차적 옥상(기복 변위 때문). */
   private static readonly AERIAL_ROOF_MAX_H = 24;
@@ -2574,12 +2575,14 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
     const industrialMat = getIndustrialPanelMaterial();
     if (
       (this.buildingMaterials[RealisticKoreanCityLayer.AERIAL_ROOF_SLOT] as THREE.Material | undefined) !== aerialMat ||
-      (this.buildingMaterials[INDUSTRIAL_SLOT] as THREE.Material | undefined) !== industrialMat
+      (this.buildingMaterials[INDUSTRIAL_SLOT] as THREE.Material | undefined) !== industrialMat ||
+      !this.buildingMaterials[25]
     ) {
       const mats = this.buildingMaterials.slice(0, RealisticKoreanCityLayer.AERIAL_ROOF_SLOT);
       while (mats.length < RealisticKoreanCityLayer.AERIAL_ROOF_SLOT) mats.push(mats[mats.length - 1]);
       mats[RealisticKoreanCityLayer.AERIAL_ROOF_SLOT] = aerialMat as any;
       mats[INDUSTRIAL_SLOT] = industrialMat;
+      [mats[24], mats[25]] = getVillaEntranceMaterials() as any;
       this.buildingMaterials = mats;
       if (this.masterMesh) this.masterMesh.material = this.buildingMaterials;
     }
