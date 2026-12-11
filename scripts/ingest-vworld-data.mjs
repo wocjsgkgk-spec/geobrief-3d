@@ -472,6 +472,9 @@ export async function convertVworldShp(shpPath, dbfPath, shxPath, prjPath, optio
           grnd_flr: grndFlr > 0 ? grndFlr : 0,
           ugrnd_flr: ugrndFlr,
           bdtyp_cd: bdtypCd,
+          // 외벽 재질·노후도 표현용: 건물구조명(A11, 예 벽돌구조·철근콘크리트구조·경량철골구조), 사용승인연도(A13)
+          strct: rawProps.A11 || '',
+          useYear: Number(String(rawProps.A13 || '').slice(0, 4)) || 0,
           main_purps_cd_nm: bdtypNm,
           usageType: classified.usageType,
           bld_category: classified.category,
@@ -747,6 +750,9 @@ export async function convertAllGangwonRegions(shpPath, dbfPath, shxPath, prjPat
           grnd_flr: grndFlr > 0 ? grndFlr : 0,
           ugrnd_flr: ugrndFlr,
           bdtyp_cd: bdtypCd,
+          // 외벽 재질·노후도 표현용: 건물구조명(A11, 예 벽돌구조·철근콘크리트구조·경량철골구조), 사용승인연도(A13)
+          strct: rawProps.A11 || '',
+          useYear: Number(String(rawProps.A13 || '').slice(0, 4)) || 0,
           main_purps_cd_nm: bdtypNm,
           usageType: classified.usageType,
           bld_category: classified.category,

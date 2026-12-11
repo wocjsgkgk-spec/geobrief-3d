@@ -186,6 +186,11 @@ export function classifyBuildingStyle(
   // 빌라: 12(적벽돌), 13(스타코)
   const villaFacadeSlot = 12 + (absSeed % 2);
 
+  // 건물통합정보의 실제 구조(벽돌·조적·블록 / 철근콘크리트 / 목구조)로 외벽재를 고른다. 구조 미기재(약 44%)는 예전처럼 무작위.
+  const strct = String(featProps.strct || '');
+  const isMasonry = /벽돌|조적|블록/.test(strct);
+  const isConcrete = /콘크리트/.test(strct);
+  const isWood = /목구조|통나무/.test(strct);
   let facadeSlot = reaStyle.slot;
   let podiumSlot = 0;
 
@@ -199,7 +204,7 @@ export function classifyBuildingStyle(
     if (height >= 20) {
       facadeSlot = [5, 10, 11][absSeed % 3]; // 화강석 / 블루·에메랄드 커튼월
     } else if (height <= 10) {
-      facadeSlot = [5, 6, 13][absSeed % 3]; // 화강석 / 적벽돌 / 스타코
+      facadeSlot = isMasonry ? 6 : isConcrete ? [5, 13][absSeed % 2] : [5, 6, 13][absSeed % 3]; // 화강석 / 적벽돌 / 스타코
     } else {
       facadeSlot = commercialFacadeSlot; // 5..6 (오피스 창호)
     }
@@ -209,7 +214,7 @@ export function classifyBuildingStyle(
     podiumSlot = 10;
 
   } else {
-    facadeSlot = villaFacadeSlot; // 12..13
+    facadeSlot = isMasonry ? 12 : isConcrete || isWood ? 13 : villaFacadeSlot; // 12 적벽돌, 13 스타코
     // 1층도 같은 외벽재로(예전엔 항상 적벽돌이라 1~2층 주택 대부분이 벽돌로 보였다)
     // 단, 건축물대장상 근린생활시설(1·2종, 03000·04000)은 데이터 분류가 '주거'로 붙어 있어도(삼척 시내 58%)
     // 실제로는 1층이 가게이므로 쇼윈도·간판 1층을 쓴다.
@@ -270,7 +275,11 @@ export function classifyBuildingStyle(
       : VILLA_TINTS;
   // 아파트 색조도 단지 단위로 고른다(외벽 슬롯과 다른 해시 비트를 써서 조합이 다양해지게)
   const tintSeed = reaStyle.category === 'apartment' ? Math.floor(apartmentComplexHash(featProps, centerLngLat, absSeed) / 4) : absSeed;
-  const wallColorRgb = wallTintPool[tintSeed % wallTintPool.length];
+  const baseTint = wallTintPool[tintSeed % wallTintPool.length];
+  // 사용승인 1990년 이전 건물은 외벽이 바래고 때가 타 조금 어둡고 누렇게, 2010년 이후는 깨끗하게
+  const year = Number(featProps.useYear) || 0;
+  const age = year > 0 && year < 1990 ? [0.88, 0.86, 0.82] : year >= 2010 ? [1.02, 1.02, 1.02] : [1, 1, 1];
+  const wallColorRgb: [number, number, number] = [baseTint[0] * age[0], baseTint[1] * age[1], baseTint[2] * age[2]];
 
   return {
     category: reaStyle.category === 'apartment' ? 'apartment' : reaStyle.category === 'commercial' ? 'commercial' : reaStyle.category === 'public' ? 'public' : 'villa',
