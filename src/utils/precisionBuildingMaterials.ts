@@ -11,7 +11,7 @@
  */
 
 import * as THREE from 'three';
-import { INDUSTRIAL_SLOT, industrialTint, isIndustrialBuilding } from '@/components/Map/industrialFacade';
+import { INDUSTRIAL_SLOT, hasSteelPanelWalls, industrialTint, isIndustrialBuilding } from '@/components/Map/industrialFacade';
 import { matchVWorldPaletteOklab } from '@/lib/vendor/vworldOpenSourceSuite';
 
 export interface BuildingStyleAssignment {
@@ -133,7 +133,7 @@ export function classifyBuildingStyle(
   centerLngLat?: [number, number]
 ): BuildingStyleAssignment {
   // 공장·창고는 골강판 패널 외벽(간판·발코니 없음)
-  if (isIndustrialBuilding(featProps, areaSqm)) {
+  if (isIndustrialBuilding(featProps, areaSqm) || hasSteelPanelWalls(featProps)) {
     const tint = industrialTint(seed);
     return {
       category: 'industrial',
