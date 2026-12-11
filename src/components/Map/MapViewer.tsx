@@ -7543,7 +7543,7 @@ export const MapViewer: React.FC = () => {
         setSlidePackProgress({
           step: 1,
           percent: 25,
-          statusText: '컷 1/3 고해상도 렌더링 안정화 중 (1.5초 대기)...',
+          statusText: '컷 1/3 고해상도 렌더링 로딩 대기 중...',
         });
 
         // 캔버스 Tainted/CORS 안전 방어 캡처 헬퍼 (CAD Title Block 합성 탑재)
@@ -7650,7 +7650,7 @@ export const MapViewer: React.FC = () => {
         setSlidePackProgress({
           step: 2,
           percent: 50,
-          statusText: '컷 2/3 지적도 필지선 및 버퍼 안정화 중 (1.5초 대기)...',
+          statusText: '컷 2/3 지적도 필지선 및 버퍼 로딩 대기 중...',
         });
 
         await settleCamera();
@@ -7712,7 +7712,7 @@ export const MapViewer: React.FC = () => {
         setSlidePackProgress({
           step: 3,
           percent: 75,
-          statusText: '컷 3/3 3D DEM 입체 지형 및 조감도 안정화 중 (1.5초 대기)...',
+          statusText: '컷 3/3 3D DEM 입체 지형 및 조감도 로딩 대기 중...',
         });
 
         await settleCamera();
