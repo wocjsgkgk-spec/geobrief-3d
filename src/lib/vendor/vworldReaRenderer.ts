@@ -620,12 +620,35 @@ function drawVillaResidentialFacade(ctx: CanvasRenderingContext2D, w: number, h:
   ];
   const theme = brickThemes[variant % brickThemes.length];
 
-  ctx.fillStyle = theme.base;
-  ctx.fillRect(0, 0, w, h);
-  // 옅은 수평 마감선만 배치해 원경 노이즈 제거
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.18)';
-  for (let y = 0; y < h; y += 256) {
-    ctx.fillRect(0, y, w, 6);
+  // 단색으로 칠하면 '벽돌'·'스타코'가 그냥 색 판으로 보였다: 실제 재료 질감을 그린다(이 텍스처 한 장 = 폭 3.2m × 높이 3.0m)
+  let seed = 1 + variant * 7919 + CELL_SEED * 104729; // 칸마다 무늬가 달라 반복이 덜 보이게
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  if (variant === 0) {
+    // 적벽돌: 0.19m × 0.065m 벽돌(줄눈 포함 약 0.075m 한 켜), 켜마다 반 장씩 엇갈림, 벽돌마다 색 편차
+    ctx.fillStyle = theme.mortar;
+    ctx.fillRect(0, 0, w, h);
+    const courseH = h / 40;
+    const brickW = (w / 3.2) * 0.2;
+    const joint = Math.max(2, courseH * 0.14);
+    for (let row = 0; row < 40; row++) {
+      const off = row % 2 ? brickW / 2 : 0;
+      for (let x = -off; x < w; x += brickW) {
+        const k = 0.82 + rnd() * 0.3;
+        const r = Math.min(255, 164 * k), g = Math.min(255, 96 * k * (0.95 + rnd() * 0.1)), b = Math.min(255, 78 * k);
+        ctx.fillStyle = `rgb(${r | 0},${g | 0},${b | 0})`;
+        ctx.fillRect(x + joint / 2, row * courseH + joint / 2, brickW - joint, courseH - joint);
+      }
+    }
+  } else {
+    // 스타코(뿜칠·도장 벽): 잔잔한 거친 입자와 얼룩
+    ctx.fillStyle = theme.base;
+    ctx.fillRect(0, 0, w, h);
+    for (let i = 0; i < 9000; i++) {
+      const a = rnd() * 0.08;
+      ctx.fillStyle = rnd() < 0.5 ? `rgba(255,255,255,${a})` : `rgba(80,70,60,${a})`;
+      const sz = 2 + rnd() * 5;
+      ctx.fillRect(rnd() * w, rnd() * h, sz, sz);
+    }
   }
 
   // Residential Casement Window (x: 190 to 834, y: 170 to 830)
@@ -641,6 +664,14 @@ function drawVillaResidentialFacade(ctx: CanvasRenderingContext2D, w: number, h:
   ctx.strokeRect(wx - 16, wy - 16, ww + 32, wh + 32);
 
   paintGlass(ctx, wx, wy, ww, wh, 'neutral');
+
+  // 창 아래 콘크리트 창대·위 인방(그늘 한 줄): 창이 벽에 붙인 스티커처럼 보이지 않게
+  ctx.fillStyle = '#d8d4cc';
+  ctx.fillRect(wx - 40, wy + wh + 16, ww + 80, 30);
+  ctx.fillStyle = 'rgba(0,0,0,0.25)';
+  ctx.fillRect(wx - 40, wy + wh + 46, ww + 80, 10);
+  ctx.fillStyle = 'rgba(0,0,0,0.18)';
+  ctx.fillRect(wx - 16, wy - 16, ww + 32, 14);
 
   // White window sash division
   ctx.fillStyle = '#ffffff';
