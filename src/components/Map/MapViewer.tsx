@@ -5920,7 +5920,7 @@ export const MapViewer: React.FC = () => {
         grndFlr: levels,
         hei: Math.round(height * 10) / 10,
         usage: category,
-        strct: props.realStruct || props.strctCdNm,
+        strct: props.realStruct || props.strctCdNm || props.strct,
         roof: props.realRoof || props.roofCdNm,
         pnu: props.realPnu || props.pnu,
         address: props.realAddress || props.rd_nm || props.address,
