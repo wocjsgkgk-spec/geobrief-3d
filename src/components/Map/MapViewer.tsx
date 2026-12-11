@@ -7481,6 +7481,20 @@ export const MapViewer: React.FC = () => {
           : originalCenter;
 
         const regionName = currentRegion?.name || '강원권';
+        // 고정 1.5초 대기는 느린 GPU에서 이동이 끝나기 전에 찍혀 광역도가 근경으로 나왔다: 이동 종료 후 타일 로딩(idle)까지 기다린다
+        const settleCamera = async () => {
+          const wait = (ev: 'moveend' | 'idle', ms: number) =>
+            new Promise<void>((resolve) => {
+              const t = setTimeout(resolve, ms);
+              map.once(ev, () => {
+                clearTimeout(t);
+                resolve();
+              });
+            });
+          if (map.isMoving()) await wait('moveend', 5000);
+          map.triggerRepaint();
+          await wait('idle', 10000);
+        };
 
         // =====================================================================
         // 컷 1 [광역 입지 여건도]: 줌 10.5, 수직 뷰(pitch 0, bearing 0), 도로망 활성화
@@ -7595,7 +7609,7 @@ export const MapViewer: React.FC = () => {
         };
 
         // 1.5초 안정화 딜레이
-        await new Promise((resolve) => setTimeout(resolve, 1500));
+        await settleCamera();
         const cut1 = safelyCaptureCanvas(map, '광역 입지 여건도 (Zoom 10.5)');
 
         // =====================================================================
@@ -7639,7 +7653,7 @@ export const MapViewer: React.FC = () => {
           statusText: '컷 2/3 지적도 필지선 및 버퍼 안정화 중 (1.5초 대기)...',
         });
 
-        await new Promise((resolve) => setTimeout(resolve, 1500));
+        await settleCamera();
         const cut2 = safelyCaptureCanvas(map, '미시적 지적 현황도 (Zoom 15.8)');
 
         // =====================================================================
@@ -7701,7 +7715,7 @@ export const MapViewer: React.FC = () => {
           statusText: '컷 3/3 3D DEM 입체 지형 및 조감도 안정화 중 (1.5초 대기)...',
         });
 
-        await new Promise((resolve) => setTimeout(resolve, 1500));
+        await settleCamera();
         const cut3 = safelyCaptureCanvas(map, '3D 미래 조감도 (Zoom 13.5)');
 
         // =====================================================================
