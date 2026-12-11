@@ -147,7 +147,7 @@ export async function GET(req: NextRequest) {
       const pointUrl = assertSafeUpstreamUrl(
         `https://api.vworld.kr/req/data?service=data&request=GetFeature&data=LP_PA_CBND_BUBUN&key=${encodeURIComponent(
           vKey
-        )}&domain=${encodeURIComponent(getVworldDomain())}&geomFilter=POINT(${lng},${lat})&crs=EPSG:4326&size=5&geometry=true&attribute=true`
+        )}&domain=${encodeURIComponent(getVworldDomain())}&geomFilter=POINT(${lng}%20${lat})&crs=EPSG:4326&size=5&geometry=true&attribute=true`
       );
 
       const res = await fetch(pointUrl, { signal: controller.signal, cache: 'no-store' });
@@ -273,7 +273,7 @@ export async function GET(req: NextRequest) {
       const zUrl = assertSafeUpstreamUrl(
         `https://api.vworld.kr/req/data?service=data&request=GetFeature&data=LT_C_UQ111&key=${encodeURIComponent(
           vKey
-        )}&domain=${encodeURIComponent(getVworldDomain())}&geomFilter=POINT(${lng},${lat})&crs=EPSG:4326&size=1&geometry=false&attribute=true`
+        )}&domain=${encodeURIComponent(getVworldDomain())}&geomFilter=POINT(${lng}%20${lat})&crs=EPSG:4326&size=1&geometry=false&attribute=true`
       );
 
       const zRes = await fetch(zUrl, { signal: controller.signal, cache: 'no-store' });
@@ -282,7 +282,7 @@ export async function GET(req: NextRequest) {
       if (zRes.ok) {
         const zData = await zRes.json();
         const item = zData?.response?.result?.featureCollection?.features?.[0];
-        const rawZone = item?.properties?.uq111_nm || item?.properties?.UQ111_NM || item?.properties?.spfc_nm || '';
+        const rawZone = item?.properties?.uname || item?.properties?.uq111_nm || item?.properties?.UQ111_NM || item?.properties?.spfc_nm || '';
         if (rawZone) {
           zoningName = rawZone;
           for (const key of Object.keys(ZONING_REGULATION_RULES)) {
@@ -304,19 +304,20 @@ export async function GET(req: NextRequest) {
   let buildingInfo: any = null;
   try {
     const origin = req.nextUrl.origin || 'http://localhost:3110';
-    const bldUrl = `${origin}/api/molit-hub?service=building-register&sigunguCd=${region?.admCode || '51130'}`;
-    const bldRes = await fetch(bldUrl, { cache: 'no-store', signal: AbortSignal.timeout(8000) });
-    if (bldRes.ok) {
-      const bldData = await bldRes.json();
-      const bldList = bldData?.buildingRegisters || [];
-      // PNU 일치 또는 본번 정확 일치만 인정. 매칭이 없으면 무관한 건물(bldList[0])을 붙이지 않는다.
-      const mainLot = (jibun.match(/(\d+)/)?.[1] || '').replace(/^0+/, '');
-      buildingInfo =
-        bldList.find((b: any) => {
-          if (pnu && b.pnu) return b.pnu === pnu;
-          const bun = String(b.bun ?? '').replace(/^0+/, '');
-          return Boolean(mainLot && bun && bun === mainLot);
-        }) || null;
+    // PNU(시군구5·법정동5·대지구분1·본번4·부번4)로 그 필지의 표제부만 조회한다.
+    // 예전엔 시·군 코드만 보내 기본 법정동(11000) 목록에서 본번만 같으면 다른 동네 건물을 붙였다.
+    if (/^\d{19}$/.test(pnu)) {
+      const q = `sigunguCd=${pnu.slice(0, 5)}&bjdongCd=${pnu.slice(5, 10)}&bun=${pnu.slice(11, 15)}&ji=${pnu.slice(15, 19)}`;
+      const bldRes = await fetch(`${origin}/api/molit-hub?service=building-register&${q}`, { cache: 'no-store', signal: AbortSignal.timeout(8000) });
+      if (bldRes.ok) {
+        const bldData = await bldRes.json();
+        // 실시간 조회 결과만 인정(캐시 폴백 목록은 이 필지 건물이 아니다)
+        if (bldData?.sourceStatus?.buildingRegister === 'live_api') {
+          // 한 필지에 주건물과 부속건물(창고·화장실 등)이 함께 있다: 연면적이 가장 큰 주건물을 보여 준다
+          const list: any[] = bldData.buildingRegisters || [];
+          buildingInfo = list.reduce((a: any, b: any) => (Number(b?.totArea) || 0) > (Number(a?.totArea) || 0) ? b : a, list[0] || null);
+        }
+      }
     }
   } catch {
     // ignore
@@ -342,23 +343,24 @@ export async function GET(req: NextRequest) {
       totArea: buildingInfo?.totArea || Math.round(areaSqm * gFlr * 0.72 * 10) / 10,
       heit: h,
       useAprDay: buildingInfo?.useAprDay || '실측 공간정보 연동',
-      source: '건축HUB 표제부 API + V-World SPBD 실측',
+      source: buildingInfo ? '건축HUB 표제부 API + V-World 건물 속성' : 'V-World 건물 속성(건축물대장 미매칭)',
     };
   }
 
+  // 대장 조회 결과가 없으면 지어낸 건물(예전 '4층 근린상가·2016년')을 붙이지 않고 없다고 표시한다
+  const noRegister = !buildingInfo;
   if (!buildingInfo) {
     buildingInfo = {
-      bldNm: '일반 건축물 (근린상가)',
+      bldNm: '건축물대장 없음 (나대지·임야·도로 등)',
       dongNm: '',
-      mainPurpsCdNm: '제2종근린생활시설',
-      strctCdNm: '철근콘크리트구조',
-      roofCdNm: '(철근)콘크리트 평슬래브',
-      grndFlrCnt: 4,
-      ugrndFlrCnt: 1,
-      totArea: 1420.5,
-      heit: 14.5,
-      useAprDay: '20160512',
-      source: '국토교통부 표준 건축정보',
+      mainPurpsCdNm: '-',
+      strctCdNm: '-',
+      roofCdNm: '-',
+      grndFlrCnt: 0,
+      ugrndFlrCnt: 0,
+      totArea: 0,
+      heit: 0,
+      useAprDay: '-',
     };
   }
 
@@ -431,17 +433,17 @@ export async function GET(req: NextRequest) {
     },
     // [3] 건축물대장 표제부 (국토부 API)
     buildingReport: {
-      buildingName: buildingInfo.bldNm || '미등기/나대지',
+      buildingName: buildingInfo.bldNm || (noRegister ? '미등기/나대지' : `${buildingInfo.mainPurpsCdNm || '건축물'} (건물명 미기재)`),
       dongName: buildingInfo.dongNm || '',
       mainPurpose: buildingInfo.mainPurpsCdNm || '일반건축물',
       structure: buildingInfo.strctCdNm || '철근콘크리트구조',
       roofType: buildingInfo.roofCdNm || '슬래브지붕',
       groundFloors: buildingInfo.grndFlrCnt || 0,
       undergroundFloors: buildingInfo.ugrndFlrCnt || 0,
-      totalAreaSqm: buildingInfo.totArea || areaSqm,
+      totalAreaSqm: noRegister ? 0 : buildingInfo.totArea || areaSqm,
       heightM: buildingInfo.heit || (buildingInfo.grndFlrCnt ? buildingInfo.grndFlrCnt * 3.3 : 0),
       approvalDate: buildingInfo.useAprDay || '-',
-      source: '국토교통부 건축HUB 표제부 API',
+      source: noRegister ? '건축HUB 조회 결과 없음' : /[가-힣]/.test(String(buildingInfo.source || '')) ? buildingInfo.source : '국토교통부 건축HUB 표제부 API',
     },
     // [4] 지형·교량 접근성
     accessibilityReport: {

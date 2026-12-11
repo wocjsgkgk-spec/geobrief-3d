@@ -371,6 +371,8 @@ export async function GET(req: NextRequest) {
   let vworldPriceFetched = false;
   let rawPricePerSqm = 0;
   let priceSource = 'gangwon_18_standard_benchmark';
+  let priceYear = 2026;
+  const realHistory = new Map<number, number>();
 
   if (vKey) {
     try {
@@ -381,13 +383,13 @@ export async function GET(req: NextRequest) {
       const zUrl = assertSafeUpstreamUrl(
         `https://api.vworld.kr/req/data?service=data&request=GetFeature&data=LT_C_UQ111&key=${encodeURIComponent(
           vKey
-        )}&domain=${encodeURIComponent(getVworldDomain())}&geomFilter=POINT(${lng},${lat})&crs=EPSG:4326&size=1&geometry=false&attribute=true`
+        )}&domain=${encodeURIComponent(getVworldDomain())}&geomFilter=POINT(${lng}%20${lat})&crs=EPSG:4326&size=1&geometry=false&attribute=true`
       );
       const zRes = await fetch(zUrl, { signal: controller.signal, cache: 'no-store' });
       if (zRes.ok) {
         const zData = await zRes.json();
         const feat = zData?.response?.result?.featureCollection?.features?.[0];
-        const rawZone = feat?.properties?.uq111_nm || feat?.properties?.spfc_nm;
+        const rawZone = feat?.properties?.uname || feat?.properties?.uq111_nm || feat?.properties?.spfc_nm;
         if (rawZone) {
           zoningName = rawZone;
         }
@@ -404,7 +406,7 @@ export async function GET(req: NextRequest) {
       const cbndUrl = assertSafeUpstreamUrl(
         `https://api.vworld.kr/req/data?service=data&request=GetFeature&data=LP_PA_CBND_BUBUN&key=${encodeURIComponent(
           vKey
-        )}&domain=${encodeURIComponent(getVworldDomain())}&geomFilter=POINT(${lng},${lat})&crs=EPSG:4326&size=1&geometry=true&attribute=true`
+        )}&domain=${encodeURIComponent(getVworldDomain())}&geomFilter=POINT(${lng}%20${lat})&crs=EPSG:4326&size=1&geometry=true&attribute=true`
       );
       const cbndRes = await fetch(cbndUrl, { signal: controller.signal, cache: 'no-store' });
       clearTimeout(timeoutId);
@@ -417,6 +419,15 @@ export async function GET(req: NextRequest) {
           const rawBon = feat.properties.bonbun || '';
           const rawBu = feat.properties.bubun || '';
           if (rawBon) jibun = rawBu ? `${rawBon}-${rawBu}번지` : `${rawBon}번지`;
+          // 연속지적도에 그 필지의 최신 개별공시지가(jiga, 원/㎡)와 공시연도가 함께 들어 있다
+          if (feat.properties.addr && !addressParam) address = String(feat.properties.addr);
+          const jiga = Number(feat.properties.jiga);
+          if (jiga > 0) {
+            rawPricePerSqm = jiga;
+            priceYear = Number(feat.properties.gosi_year) || priceYear;
+            vworldPriceFetched = true;
+            priceSource = 'vworld_cbnd_jiga';
+          }
           if (feat.geometry) {
             try {
               const polyArea = Math.round(turf.area(feat) * 10) / 10;
@@ -433,31 +444,50 @@ export async function GET(req: NextRequest) {
       // ignore
     }
 
-    // 개별공시지가 Data 2.0 API 질의 (국토부/브이월드 실시간 연동)
-    try {
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 2800);
-      const priceUrl = assertSafeUpstreamUrl(
-        `https://api.vworld.kr/req/data?service=data&request=GetFeature&data=INDVD_LAND_PRICE&key=${encodeURIComponent(
-          vKey
-        )}&domain=${encodeURIComponent(getVworldDomain())}&geomFilter=POINT(${lng},${lat})&crs=EPSG:4326&size=1&geometry=false&attribute=true`
-      );
-      const priceRes = await fetch(priceUrl, { signal: controller.signal, cache: 'no-store' });
-      clearTimeout(timeoutId);
-      if (priceRes.ok) {
-        const priceData = await priceRes.json();
-        const pItem = priceData?.response?.result?.featureCollection?.features?.[0]?.properties;
-        const officialVal = pItem?.pblntf_pc || pItem?.indvd_land_price || pItem?.land_price;
-        if (officialVal && !isNaN(Number(officialVal)) && Number(officialVal) > 1000) {
-          rawPricePerSqm = Number(officialVal);
-          vworldPriceFetched = true;
-          priceSource = 'vworld_indvd_land_price_api';
+    // 연도별 개별공시지가(NED getIndvdLandPriceAttr): 변동 추이를 실제 공시값으로
+    if (/^\d{19}$/.test(pnu)) {
+      try {
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 2800);
+        const nedUrl = assertSafeUpstreamUrl(
+          `https://api.vworld.kr/ned/data/getIndvdLandPriceAttr?key=${encodeURIComponent(vKey)}&domain=${encodeURIComponent(
+            getVworldDomain()
+          )}&pnu=${pnu}&format=json&numOfRows=100&pageNo=1`
+        );
+        const nedRes = await fetch(nedUrl, { signal: controller.signal, cache: 'no-store' });
+        clearTimeout(timeoutId);
+        if (nedRes.ok) {
+          const fields: any[] = (await nedRes.json())?.indvdLandPrices?.field || [];
+          for (const f of fields) {
+            const y = Number(f.stdrYear), v = Number(f.pblntfPclnd);
+            if (y > 0 && v > 0) realHistory.set(y, v); // 같은 연도 정정분은 뒤의 값(최신 갱신)이 남는다
+          }
         }
+      } catch {
+        // ignore
       }
-    } catch {
-      // ignore
     }
   }
+
+  // 연속지적도 값보다 새 연도 공시가 있으면(매년 4월 말 공시 후 지적도 갱신이 늦다) 그 값을 현재 공시지가로
+  if (vworldPriceFetched && realHistory.size > 0) {
+    const latest = Math.max(...realHistory.keys());
+    if (latest > priceYear) {
+      priceYear = latest;
+      rawPricePerSqm = realHistory.get(latest)!;
+    }
+  }
+
+  // 실제 용도지역의 법정 상한(국토계획법 시행령 제84·85조): 예전엔 지역과 무관하게 60/250%로 고정이었다
+  const LEGAL_LIMITS: [string, number, number][] = [
+    ['제1종전용주거', 50, 100], ['제2종전용주거', 50, 150], ['제1종일반주거', 60, 200], ['제2종일반주거', 60, 250],
+    ['제3종일반주거', 50, 300], ['준주거', 70, 500], ['중심상업', 90, 1500], ['일반상업', 80, 1300], ['근린상업', 70, 900],
+    ['유통상업', 80, 1100], ['전용공업', 70, 300], ['일반공업', 70, 350], ['준공업', 70, 400], ['보전녹지', 20, 80],
+    ['생산녹지', 20, 100], ['자연녹지', 20, 100], ['보전관리', 20, 80], ['생산관리', 20, 80], ['계획관리', 40, 100],
+    ['농림', 20, 80], ['자연환경보전', 20, 80],
+  ];
+  const limit = LEGAL_LIMITS.find(([k]) => zoningName.replace(/\s/g, '').includes(k));
+  if (limit) [, maxBcRat, maxVlRat] = limit;
 
   // 4. 공시지가 산출 (API 실패 시 하이브리드 강원 18 벤치마크 기반 무중단 산출)
   if (!vworldPriceFetched || rawPricePerSqm <= 0) {
@@ -474,34 +504,29 @@ export async function GET(req: NextRequest) {
   const totalOfficialPrice = Math.round(pricePerSqm * areaSqm);
   const totalOfficialPriceText = formatKoreanWon(totalOfficialPrice);
 
-  // 5. 3개년 공시지가 변동 추이 생성 (2024년, 2025년, 2026년)
-  const rates = benchmark.yearlyChangeRates;
-  const price2025 = Math.round(pricePerSqm / (1 + rates.y2026 / 100));
-  const price2024 = Math.round(price2025 / (1 + rates.y2025 / 100));
-
-  const history = [
-    {
-      year: 2024,
-      pricePerSqm: price2024,
-      pricePerPyeong: Math.round((price2024 / 0.3025) / 10000) * 10000,
-      changeRatePct: rates.y2024,
-      status: '확정공시',
-    },
-    {
-      year: 2025,
-      pricePerSqm: price2025,
-      pricePerPyeong: Math.round((price2025 / 0.3025) / 10000) * 10000,
-      changeRatePct: rates.y2025,
-      status: '확정공시',
-    },
-    {
-      year: 2026,
-      pricePerSqm: pricePerSqm,
-      pricePerPyeong: pricePerPyeong,
-      changeRatePct: rates.y2026,
-      status: '최신공시',
-    },
-  ];
+  // 5. 공시지가 변동 추이: 실제 연도별 공시값이 있으면 최근 3개년, 없으면 벤치마크 변동률로 추정
+  const toRow = (year: number, price: number, prev: number | undefined, status: string) => ({
+    year,
+    pricePerSqm: price,
+    pricePerPyeong: Math.round((price / 0.3025) / 10000) * 10000,
+    changeRatePct: prev ? Math.round(((price - prev) / prev) * 1000) / 10 : 0,
+    status,
+  });
+  let history: ReturnType<typeof toRow>[];
+  if (vworldPriceFetched && realHistory.size > 0) {
+    if (!realHistory.has(priceYear)) realHistory.set(priceYear, pricePerSqm);
+    const years = [...realHistory.keys()].sort((a, b) => a - b);
+    history = years.slice(-3).map((y) => toRow(y, realHistory.get(y)!, realHistory.get(y - 1), y === years[years.length - 1] ? '최신공시' : '확정공시'));
+  } else {
+    const rates = benchmark.yearlyChangeRates;
+    const price2025 = Math.round(pricePerSqm / (1 + rates.y2026 / 100));
+    const price2024 = Math.round(price2025 / (1 + rates.y2025 / 100));
+    history = [
+      { ...toRow(2024, price2024, undefined, '추정'), changeRatePct: rates.y2024 },
+      { ...toRow(2025, price2025, undefined, '추정'), changeRatePct: rates.y2025 },
+      { ...toRow(2026, pricePerSqm, undefined, '추정'), changeRatePct: rates.y2026 },
+    ];
+  }
 
   // 6. 군사시설 보호구역 및 규제 판정
   const isMilitaryZone =
@@ -547,7 +572,7 @@ export async function GET(req: NextRequest) {
       mainUsage: usageParam || (zoningName.includes('상업') ? '상업업무시설' : '주거 및 근린생활시설'),
     },
     landPrice: {
-      standardYear: 2026,
+      standardYear: priceYear,
       pricePerSqm,
       pricePerPyeong,
       totalOfficialPrice,

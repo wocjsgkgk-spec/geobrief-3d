@@ -416,7 +416,7 @@ export async function GET(req: NextRequest) {
       if (!f.geometry) return null;
       const p = f.properties || {};
       const zoneCode = String(p.jpos || p.dgm_ar || p.code || '').trim();
-      const zoneName = String(p.jname || p.unm || p.name || '용도지역').trim();
+      const zoneName = String(p.uname || p.jname || p.unm || p.name || '용도지역').trim();
       const regInfo = resolveZoningRegulations(zoneName, zoneCode);
 
       return {
