@@ -348,6 +348,28 @@ export class AerialTreesLayer implements maplibregl.CustomLayerInterface {
         }
       }
     }
+    // 도로 위 칸도 뺀다: 가로수 그늘·녹색 차량이 나무로 잡혀 차도 한가운데 나무가 섰다(반폭은 칸≈3.8m 단위)
+    const ROAD_HALF: Record<string, number> = { motorway: 2.5, trunk: 2.2, primary: 2, secondary: 1.6, tertiary: 1.4, minor: 1, service: 0.8, rail: 1 };
+    for (const f of map.getSource('openmaptiles-vector') ? map.querySourceFeatures('openmaptiles-vector', { sourceLayer: 'transportation' }) : []) {
+      const half = ROAD_HALF[f.properties?.class as string];
+      const g = f.geometry;
+      if (!half || (g.type !== 'LineString' && g.type !== 'MultiLineString')) continue;
+      for (const line of g.type === 'LineString' ? [g.coordinates] : g.coordinates) {
+        for (let q = 1; q < line.length; q++) {
+          const [ax, ay] = toCell(line[q - 1][0], line[q - 1][1]);
+          const [bx, by] = toCell(line[q][0], line[q][1]);
+          const steps = Math.ceil(Math.hypot(bx - ax, by - ay) * 2) + 1;
+          if (steps > 4000) continue;
+          for (let t = 0; t <= steps; t++) {
+            const px = ax + ((bx - ax) * t) / steps, py = ay + ((by - ay) * t) / steps;
+            const r = Math.ceil(half);
+            for (let cy = Math.floor(py) - r; cy <= Math.floor(py) + r; cy++)
+              for (let cx = Math.floor(px) - r; cx <= Math.floor(px) + r; cx++)
+                if (cx >= 0 && cy >= 0 && cx < SIDE && cy < SIDE && Math.hypot(cx + 0.5 - px, cy + 0.5 - py) <= half) inside[cy * SIDE + cx] = 1;
+          }
+        }
+      }
+    }
     const urban = (cx: number, cy: number) => {
       const bx = Math.floor(cx / URBAN_BLOCK), by = Math.floor(cy / URBAN_BLOCK);
       for (let dy = -1; dy <= 1; dy++)
