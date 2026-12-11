@@ -196,6 +196,16 @@ export class PhotorealTilesLayer implements maplibregl.CustomLayerInterface {
     this.map = null;
   }
 
+  /** 실사 사진은 조명을 받지 않아 밤에도 낮처럼 밝았다: 땅·지붕과 같은 비율로 어둡게 */
+  private nightScale = 1;
+  private loadedMaterials = new Set<any>();
+  setNightFactor(f: number) {
+    this.nightScale = 1 - 0.68 * Math.max(0, Math.min(1, f));
+    // 장면 밖 캐시 타일까지 맞추려고 그래프 순회 대신 불러온 재질 목록을 쓴다
+    for (const m of this.loadedMaterials) m.color?.setScalar(this.nightScale);
+    this.map?.triggerRepaint();
+  }
+
   setVisible(visible: boolean) {
     if (this.visible === visible) return;
     this.visible = visible;
@@ -276,6 +286,11 @@ export class PhotorealTilesLayer implements maplibregl.CustomLayerInterface {
     const repaint = () => this.map?.triggerRepaint();
     tiles.addEventListener('load-root-tileset', repaint);
     tiles.addEventListener('needs-update', repaint);
+    tiles.addEventListener('dispose-model', ({ scene }: any) => {
+      scene.traverse((c: any) => {
+        if (c.isMesh) for (const m of Array.isArray(c.material) ? c.material : [c.material]) this.loadedMaterials.delete(m);
+      });
+    });
     tiles.addEventListener('load-model', ({ scene, tile }: any) => {
       scene.traverse((child: any) => {
         if (!child.isMesh) return;
@@ -284,6 +299,8 @@ export class PhotorealTilesLayer implements maplibregl.CustomLayerInterface {
           mat.toneMapped = false;
           mat.fog = false;
           mat.side = THREE.DoubleSide;
+          mat.color?.setScalar(this.nightScale);
+          this.loadedMaterials.add(mat);
           if (mat.map) {
             mat.map.colorSpace = THREE.NoColorSpace;
             // 최대 이방성 값은 한 번만 읽는다(타일마다 GPU 질의하면 로딩 중 수백 ms가 쌓였다)
