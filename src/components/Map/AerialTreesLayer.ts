@@ -105,13 +105,18 @@ function finishPart(geo: THREE.BufferGeometry, base: readonly number[], foliage:
 function createTreeGeometry(): THREE.BufferGeometry {
   const trunk = new THREE.CylinderGeometry(0.16, 0.24, 3.0, 6);
   trunk.translate(0, 1.5, 0);
-  const crown = new THREE.IcosahedronGeometry(1, 2);
-  crown.scale(2.5, 2.3, 2.5);
-  crown.translate(0, 4.6, 0);
-  const merged = BufferGeometryUtils.mergeGeometries([
-    finishPart(trunk, [0.55, 0.42, 0.34], false),
-    finishPart(crown, [1, 1, 1], true, 0.28),
-  ])!;
+  // 공 하나짜리 수관은 매끈한 초록 공처럼 보였다: 잎 덩어리 여러 개를 엇갈려 붙여 실제 활엽수처럼 울퉁불퉁한 윤곽을 만든다
+  const parts = [finishPart(trunk, [0.55, 0.42, 0.34], false)];
+  const clumps: [number, number, number, number][] = [
+    [0, 4.4, 0, 1.9], [1.3, 4.0, 0.4, 1.35], [-1.1, 4.2, 0.9, 1.3], [-0.5, 3.9, -1.2, 1.3], [0.7, 4.3, -1.0, 1.25], [0.2, 5.6, 0.2, 1.4],
+  ];
+  for (const [x, y, z, r] of clumps) {
+    const c = new THREE.IcosahedronGeometry(r, 1);
+    c.scale(1, 0.85, 1);
+    c.translate(x, y, z);
+    parts.push(finishPart(c, [1, 1, 1], true, 0.32));
+  }
+  const merged = BufferGeometryUtils.mergeGeometries(parts)!;
   merged.computeVertexNormals();
   return merged;
 }
