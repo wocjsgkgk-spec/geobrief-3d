@@ -292,7 +292,9 @@ const PBR_FRAGMENT_DIFFUSE = /* glsl */ `
     if (uNightFactor > 0.01) {
       vec2 winCell = floor(vPbrUv * vec2(2.0, 1.0) + vWorldPositionVec.xz * 0.15);
       float cellRand = fract(sin(dot(winCell, vec2(12.9898, 78.233))) * 43758.5453);
-      float litMask = smoothstep(0.30, 0.72, cellRand);
+      // 실제 야경은 창의 1/3 정도만 켜진다: 절반 넘게 켜져 건물이 통째로 빛나 보였다
+      float litMask = smoothstep(0.60, 0.70, cellRand);
+      diffuseColor.rgb *= mix(1.0, 0.4, uNightFactor * (1.0 - litMask));
       vec3 warmGlow = mix(vec3(1.0, 0.78, 0.42), vec3(0.95, 0.92, 0.75), fract(cellRand * 7.13));
       diffuseColor.rgb = mix(diffuseColor.rgb, warmGlow * 1.15, uNightFactor * litMask * 0.82);
       // 밤엔 조명이 약해 위 색 섞기만으로는 창이 거의 안 보였다: 발광으로 더한다
