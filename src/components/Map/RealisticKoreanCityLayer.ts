@@ -2230,6 +2230,10 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
       }
       if (landmarkInfo) {
         const landmarkH = landmarkInfo.heightFromFloors ? height : Math.max(14.0, landmarkInfo.targetHeight || height);
+        // 20m 미만 저층 청사·병원은 유리 커튼월(10·11)이 회색 얼룩처럼 보였다(예: 삼척시청 4층): 일반 공공건물처럼 화강석·스타코로
+        if (landmarkH < 20 && (this.currentBuildingSlot === 10 || this.currentBuildingSlot === 11)) {
+          this.currentBuildingSlot = bldgSeed % 3 === 0 ? 5 : 13;
+        }
         this.landmarkBaseElev = baseElev;
         buildLandmarkBuildingMesh({
           pts2D,

@@ -3,7 +3,6 @@
 @tailwind utilities;
 
 @import 'maplibre-gl/dist/maplibre-gl.css';
-@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap');
 
 :root {
   --background: #0b110e;

@@ -433,7 +433,7 @@ export class MilitarySiteVisualizer {
           padding: 8px 12px;
           box-shadow: 0 10px 25px -4px rgba(0, 0, 0, 0.85), 0 0 16px ${isSelected ? 'rgba(16, 185, 129, 0.55)' : 'transparent'};
           color: #f8fafc;
-          font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
+          font-family: 'Noto Sans KR', ui-sans-serif, system-ui, -apple-system, sans-serif;
           min-width: 290px;
           max-width: 360px;
           transition: all 0.25s ease;
@@ -462,7 +462,7 @@ export class MilitarySiteVisualizer {
             </div>
             <span style="
               font-size: 9px;
-              font-family: monospace;
+              font-family: monospace, 'Noto Sans KR';
               background: #064e3b;
               color: #6ee7b7;
               padding: 2px 5px;

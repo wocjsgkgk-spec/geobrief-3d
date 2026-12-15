@@ -1,4 +1,5 @@
 import type { Config } from "tailwindcss";
+import defaultTheme from "tailwindcss/defaultTheme";
 
 const config: Config = {
   content: [
@@ -8,6 +9,10 @@ const config: Config = {
   ],
   theme: {
     extend: {
+      // 고정폭 글꼴에는 한글·㎡ 글리프가 없어 OS에 따라 '□'로 나왔다: 웹 글꼴 Noto Sans KR로 대체
+      fontFamily: {
+        mono: [...defaultTheme.fontFamily.mono, "'Noto Sans KR'"],
+      },
       aspectRatio: {
         "16/9": "16 / 9",
       },

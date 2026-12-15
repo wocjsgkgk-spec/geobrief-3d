@@ -13,6 +13,11 @@ export default function RootLayout({
 }) {
   return (
     <html lang="ko" className="dark" suppressHydrationWarning>
+      <head>
+        {/* CSS 중간의 @import는 브라우저가 무시해 Noto Sans KR이 한 번도 로드되지 않았다(㎡ 등이 □로 표시) */}
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" />
+      </head>
       <body className="bg-[#0b0f0d] text-slate-100 antialiased min-h-screen" suppressHydrationWarning>
         {children}
       </body>
