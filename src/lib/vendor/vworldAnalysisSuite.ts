@@ -91,8 +91,10 @@ export class VWorld3DMeasureEngine {
 
       const rawElev1 = map.queryTerrainElevation ? map.queryTerrainElevation(p1Coords) : 0;
       const rawElev2 = map.queryTerrainElevation ? map.queryTerrainElevation(p2Coords) : 0;
-      const elev1 = rawElev1 !== null && rawElev1 !== undefined && !isNaN(rawElev1) ? rawElev1 : 120;
-      const elev2 = rawElev2 !== null && rawElev2 !== undefined && !isNaN(rawElev2) ? rawElev2 : 120;
+      // DEM이 없는 점은 다른 점 고도로 둔다(예전엔 120m로 지어내 가짜 고도차가 생겼다)
+      const ok = (v: number | null | undefined): v is number => v !== null && v !== undefined && !isNaN(v);
+      const elev1 = ok(rawElev1) ? rawElev1 : ok(rawElev2) ? rawElev2 : 0;
+      const elev2 = ok(rawElev2) ? rawElev2 : elev1;
       const elevationDeltaMeters = Math.round((elev2 - elev1) * 10) / 10;
 
       // 3D 공간직선거리 (Euclidean 3D Distance)
@@ -212,8 +214,7 @@ export class VWorld3DMeasureEngine {
         (typeof window !== 'undefined' && (window as any).__realisticKoreanCityLayer?.countBuildingsInPolygon?.(ring)) || 0;
 
       const centroid = turf.centroid(polygon).geometry.coordinates as [number, number];
-      const rawElev = map.queryTerrainElevation ? map.queryTerrainElevation(centroid) : 120;
-      const elev = rawElev !== null && rawElev !== undefined ? rawElev : 120;
+      const elev = map.queryTerrainElevation?.(centroid) ?? 0;
 
       return {
         subtype: 'area',
