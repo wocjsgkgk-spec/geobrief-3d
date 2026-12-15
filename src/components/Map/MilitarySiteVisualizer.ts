@@ -295,7 +295,8 @@ export class MilitarySiteVisualizer {
         source: 'military-sites-source',
         paint: {
           'fill-color': '#10b981',
-          'fill-opacity': 0.12,
+          // 근경(z17+)에서는 채움을 옅게: 겹친 청록 막이 위성영상·건물 바닥을 가렸다(테두리는 유지)
+          'fill-opacity': ['interpolate', ['linear'], ['zoom'], 14, 0.12, 17, 0.02],
         },
       });
     }
@@ -323,7 +324,8 @@ export class MilitarySiteVisualizer {
         filter: ['==', ['get', 'id'], this.selectedSiteId],
         paint: {
           'fill-color': '#10b981',
-          'fill-opacity': 0.28,
+          // 근경(z17+)에서는 채움을 옅게: 겹친 청록 막이 위성영상·건물 바닥을 가렸다(테두리는 유지)
+          'fill-opacity': ['interpolate', ['linear'], ['zoom'], 14, 0.28, 17, 0.06],
         },
       });
     }
