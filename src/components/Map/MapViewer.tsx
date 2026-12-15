@@ -5388,6 +5388,14 @@ export const MapViewer: React.FC = () => {
     }
   }, [polygonStyle, isMapLoaded]);
 
+  // 다각형이 떠 있는 동안 건물이 더 로드되면 '구역 내 건물' 수를 다시 센다(1.5초 이상 간격)
+  const hasPolygonRef = useRef(false);
+  hasPolygonRef.current = Boolean(completedPolygon);
+  const [polygonCountTick, setPolygonCountTick] = useState(0);
+  polygonCountTickRef.current = () => {
+    if (hasPolygonRef.current) setPolygonCountTick((t) => t + 1);
+  };
+
   // [신규] 17. 토목·지형 3단 경사도 분석 격자 및 고도 단면 데이터 실시간 연산 (V-World 엔진 결합)
   const slopeAnalysisResult = React.useMemo(() => {
     const map = mapRef.current;
@@ -5405,7 +5413,7 @@ export const MapViewer: React.FC = () => {
       console.error('Failed to analyze slope grid:', err);
       return null;
     }
-  }, [completedPolygon, isMapLoaded]);
+  }, [completedPolygon, isMapLoaded, polygonCountTick]); // 지형이 늦게 로드되면 다시 계산
 
   const elevationProfileResult = React.useMemo(() => {
     const map = mapRef.current;
@@ -5441,7 +5449,7 @@ export const MapViewer: React.FC = () => {
       console.error('Failed to generate elevation profile:', err);
       return null;
     }
-  }, [completedPolygon, isMapLoaded]);
+  }, [completedPolygon, isMapLoaded, polygonCountTick]); // 지형이 늦게 로드되면 다시 계산
 
   // 17-1. 경사도 격자 레이어 GeoJSON 소스 동기화
   useEffect(() => {
@@ -6307,14 +6315,6 @@ export const MapViewer: React.FC = () => {
     }
   }, [completedPolygon]);
 
-  // 다각형이 떠 있는 동안 건물이 더 로드되면 '구역 내 건물' 수를 다시 센다(1.5초 이상 간격)
-  const hasPolygonRef = useRef(false);
-  hasPolygonRef.current = Boolean(completedPolygon);
-  const [polygonCountTick, setPolygonCountTick] = useState(0);
-  polygonCountTickRef.current = () => {
-    if (hasPolygonRef.current) setPolygonCountTick((t) => t + 1);
-  };
-
   const polygonBuildingCount = useMemo(() => {
     if (!completedPolygon || !mapRef.current) return 0;
     try {
@@ -6367,7 +6367,7 @@ export const MapViewer: React.FC = () => {
     if (!completedPolygon || !map || !polygonCenter) return null;
     const e = map.queryTerrainElevation?.(polygonCenter as [number, number]);
     return e ? Math.round(e / (map.getTerrain()?.exaggeration || 1)) : null;
-  }, [completedPolygon, polygonCenter, cutFill]);
+  }, [completedPolygon, polygonCenter, cutFill, polygonCountTick]);
 
   const polygonSlopeDeg = useMemo(() => {
     return slopeAnalysisResult?.avgSlope != null ? Math.round(slopeAnalysisResult.avgSlope * 10) / 10 : null;

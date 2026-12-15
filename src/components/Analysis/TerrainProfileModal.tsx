@@ -50,41 +50,20 @@ export const TerrainProfileModal: React.FC<TerrainProfileModalProps> = ({
     return null;
   }
 
-  // 폴백 기본 데이터 (실시간 연산 준비 전에도 항상 모달 표출 보장)
-  const effectiveProfile: ElevationProfileResult = profileResult || {
-    points: Array.from({ length: 25 }, (_, idx) => {
-      const dist = idx * 40;
-      const elev = 138 + Math.sin(idx / 3.2) * 16 + idx * 0.7;
-      return {
-        distanceM: dist,
-        elevation: Math.round(elev * 10) / 10,
-        coords: [127.945 + idx * 0.0003, 37.338 + idx * 0.0002],
-      };
-    }),
-    minElev: 132,
-    maxElev: 168,
-    deltaElev: 36,
-    totalLengthM: 1000,
-    avgSlope: 4.8,
-    startCoords: [127.945, 37.338],
-    endCoords: [127.955, 37.345],
-  };
-
-  const effectiveSlope: SlopeAnalysisResult = slopeResult || {
-    geoJson: { type: 'FeatureCollection', features: [] },
-    totalCells: 100,
-    avgSlope: 4.8,
-    maxSlope: 18.5,
-    gentleCount: 78,
-    gentlePct: 78,
-    moderateCount: 18,
-    moderatePct: 18,
-    steepCount: 4,
-    steepPct: 4,
-    minElev: 132,
-    maxElev: 168,
-    deltaElev: 36,
-  };
+  // 결과가 없으면 지어낸 예시 곡선(원주 좌표) 대신 안내만 보여 준다
+  if (!profileResult || !slopeResult) {
+    return (
+      <div className="fixed bottom-24 right-6 z-[60] w-80 rounded-xl border border-[#1a2e21] bg-[#0c1611]/95 p-3 text-[11px] text-slate-300 shadow-xl">
+        <div className="flex items-center justify-between">
+          <span className="font-bold text-emerald-400">토목·도시계획 지형 분석</span>
+          <button onClick={onClose} aria-label="닫기" className="text-slate-400 hover:text-slate-200">✕</button>
+        </div>
+        <p className="mt-2">지형(DEM)을 불러오는 중이거나 분석할 부지가 없습니다. 부지를 선택하거나 다각형을 그리면 경사도와 단면이 표시됩니다.</p>
+      </div>
+    );
+  }
+  const effectiveProfile: ElevationProfileResult = profileResult;
+  const effectiveSlope: SlopeAnalysisResult = slopeResult;
 
   // SVG 차트 좌표 변환 계산
   const svgWidth = 460;

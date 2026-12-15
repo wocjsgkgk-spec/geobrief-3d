@@ -4012,7 +4012,7 @@ export const ControlPanel: React.FC = () => {
                   <div className="p-1.5 rounded bg-[#101b13] border border-[#213524]">
                     <span className="text-slate-400 block text-[9px]">포함 건물 / 필지</span>
                     <span className="font-mono font-bold text-cyan-300">
-                      {measureResult.containedBuildings ?? 0}동 / {measureResult.containedParcels ?? 0}필지
+                      {measureResult.containedBuildings ?? 0}동
                     </span>
                   </div>
                 </div>

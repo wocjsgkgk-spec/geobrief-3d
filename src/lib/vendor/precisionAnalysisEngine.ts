@@ -660,7 +660,8 @@ export class PrecisionAnalysisEngine {
       return null;
     }
 
-    const cellArea = gridSizeMeters * gridSizeMeters;
+    if (rawGrid.features.length === 0) return null;
+    const cellArea = turf.area(rawGrid.features[0]) || gridSizeMeters * gridSizeMeters; // squareGrid 셀은 정사각이 아님(위도 37°대 약 79%)
     let gentleCount = 0;
     let moderateCount = 0;
     let steepCount = 0;
@@ -767,7 +768,8 @@ export class PrecisionAnalysisEngine {
       return null;
     }
 
-    const cellArea = gridSizeMeters * gridSizeMeters;
+    if (rawGrid.features.length === 0) return null;
+    const cellArea = turf.area(rawGrid.features[0]) || gridSizeMeters * gridSizeMeters; // squareGrid 셀은 정사각이 아님(위도 37°대 약 79%)
     const sampled: { coords: [number, number]; elev: number; cell: GeoJSON.Feature<GeoJSON.Polygon> }[] = [];
     const elevs: number[] = [];
 

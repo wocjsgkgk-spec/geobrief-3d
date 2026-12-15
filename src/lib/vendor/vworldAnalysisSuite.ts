@@ -206,39 +206,11 @@ export class VWorld3DMeasureEngine {
       const areaPyeong = Math.round((areaSqm / 3.305785) * 10) / 10;
       const perimeterMeters = Math.round(turf.length(polygon, { units: 'kilometers' }) * 1000);
 
-      // 구역 내 3D 건물 동수 쿼리
-      let containedBuildings = 0;
-      try {
-        const bbox = turf.bbox(polygon);
-        const p1 = map.project([bbox[0], bbox[3]]);
-        const p2 = map.project([bbox[1], bbox[2]]);
-        const minX = Math.min(p1.x, p2.x);
-        const maxX = Math.max(p1.x, p2.x);
-        const minY = Math.min(p1.y, p2.y);
-        const maxY = Math.max(p1.y, p2.y);
+      // 구역 내 건물 동수: 실제로 건물을 그리는 절차적 3D 레이어에서 센다
+      // (예전엔 숨겨진 fill-extrusion 레이어를 조회해 0동이거나 실패 시 면적÷1200으로 지어냈다)
+      const containedBuildings: number =
+        (typeof window !== 'undefined' && (window as any).__realisticKoreanCityLayer?.countBuildingsInPolygon?.(ring)) || 0;
 
-        const bldgLayers = [
-          'bldg-tier2-mainwall',
-          'real-bldg-tier2-mainwall',
-          'fusion-bldg-tier2-mainwall',
-        ].filter((l) => Boolean(map.getLayer(l)));
-
-        if (bldgLayers.length > 0) {
-          const rendered = map.queryRenderedFeatures([[minX, minY], [maxX, maxY]], { layers: bldgLayers });
-          const seen = new Set<string>();
-          for (const f of rendered) {
-            const id = String(f.properties?.pnu || f.properties?.id || f.id || '');
-            if (id && !seen.has(id)) {
-              seen.add(id);
-              containedBuildings++;
-            }
-          }
-        }
-      } catch {
-        containedBuildings = Math.max(1, Math.round(areaSqm / 1200));
-      }
-
-      const containedParcels = Math.max(1, Math.round(areaSqm / 850));
       const centroid = turf.centroid(polygon).geometry.coordinates as [number, number];
       const rawElev = map.queryTerrainElevation ? map.queryTerrainElevation(centroid) : 120;
       const elev = rawElev !== null && rawElev !== undefined ? rawElev : 120;
@@ -257,7 +229,6 @@ export class VWorld3DMeasureEngine {
         areaPyeong,
         perimeterMeters,
         containedBuildings,
-        containedParcels,
       };
     }
 
@@ -496,7 +467,7 @@ export class VWorldSlopeEngine {
     map: MapLibreMap,
     polygonOrBounds?: GeoJSON.Feature<GeoJSON.Polygon> | [number, number, number, number],
     gridSize = 10
-  ): SlopeGridResult {
+  ): SlopeGridResult | null {
     let bbox: [number, number, number, number];
 
     if (Array.isArray(polygonOrBounds) && polygonOrBounds.length === 4) {
@@ -545,11 +516,10 @@ export class VWorldSlopeEngine {
         const cLng = (cellW + cellE) / 2;
         const cLat = (cellS + cellN) / 2;
 
-        let elev = 135;
-        if (typeof map.queryTerrainElevation === 'function') {
-          const q = map.queryTerrainElevation([cLng, cLat]);
-          if (q !== null && q !== undefined && !isNaN(q)) elev = q;
-        }
+        // DEM 값이 없는 셀은 건너뛴다(예전엔 135m로 채워 지어낸 경사·표고가 나왔다)
+        const q = map.queryTerrainElevation?.([cLng, cLat]);
+        if (q === null || q === undefined || isNaN(q)) continue;
+        const elev = q;
 
         const rawEast = map.queryTerrainElevation ? map.queryTerrainElevation([cLng + dx * 0.5, cLat]) : elev;
         const rawNorth = map.queryTerrainElevation ? map.queryTerrainElevation([cLng, cLat + dy * 0.5]) : elev;
@@ -596,7 +566,8 @@ export class VWorldSlopeEngine {
       }
     }
 
-    const totalCells = gridSize * gridSize;
+    if (elevations.length === 0) return null; // DEM 미로딩: 지어낸 100~200m·4.5° 대신 결과 없음
+    const totalCells = elevations.length;
     const gentlePct = Math.round((gentleCount / totalCells) * 100);
     const moderatePct = Math.round((moderateCount / totalCells) * 100);
     const steepPct = Math.round((steepCount / totalCells) * 100);
@@ -945,7 +916,6 @@ export class VWorldCutFillEngine {
 
     const gridSizeMeters = options.gridSizeMeters ?? 10;
     const cellSideKm = gridSizeMeters / 1000;
-    const cellAreaSqm = gridSizeMeters * gridSizeMeters;
 
     const polyFeature: GeoJSON.Feature<GeoJSON.Polygon> =
       polygon.type === 'Feature' ? (polygon as GeoJSON.Feature<GeoJSON.Polygon>) : turf.feature(polygon);
@@ -957,6 +927,8 @@ export class VWorldCutFillEngine {
     } catch {
       return null;
     }
+    if (rawGrid.features.length === 0) return null;
+    const cellAreaSqm = turf.area(rawGrid.features[0]) || gridSizeMeters * gridSizeMeters; // squareGrid 셀은 정사각이 아님(위도 37°대 약 79%)
 
     const sampledCells: { coords: [number, number]; elev: number; cell: GeoJSON.Feature<GeoJSON.Polygon> }[] = [];
     const elevations: number[] = [];
@@ -971,11 +943,9 @@ export class VWorldCutFillEngine {
       const coords = centroid.geometry.coordinates as [number, number];
 
       if (turf.booleanPointInPolygon(centroid, polyFeature)) {
-        let elev = 120;
-        if (typeof map.queryTerrainElevation === 'function') {
-          const q = map.queryTerrainElevation(coords);
-          if (q !== null && q !== undefined && !isNaN(q)) elev = q;
-        }
+        const q = map.queryTerrainElevation?.(coords);
+        if (q === null || q === undefined || isNaN(q)) continue; // DEM 없는 셀은 120m로 지어내지 않고 건너뜀
+        const elev = q;
 
         sampledCells.push({ coords, elev, cell });
         elevations.push(elev);

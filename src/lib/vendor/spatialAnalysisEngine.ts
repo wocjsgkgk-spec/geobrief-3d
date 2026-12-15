@@ -453,7 +453,6 @@ export function runCutFillCalculation(
 
   const gridSizeMeters = options.gridSizeMeters ?? 10;
   const cellSideKm = gridSizeMeters / 1000;
-  const cellAreaSqm = gridSizeMeters * gridSizeMeters;
 
   const polyFeature: GeoJSON.Feature<GeoJSON.Polygon> =
     polygon.type === 'Feature' ? (polygon as GeoJSON.Feature<GeoJSON.Polygon>) : turf.feature(polygon);
@@ -467,6 +466,10 @@ export function runCutFillCalculation(
     console.error('[spatialAnalysisEngine] Error generating square grid:', err);
     return null;
   }
+
+  // turf.squareGrid 셀은 경도 방향이 줄어 정사각 10m가 아니다(위도 37.7°에서 약 79㎡). 실제 셀 면적으로 부피를 낸다
+  if (rawGrid.features.length === 0) return null;
+  const cellAreaSqm = Math.round(turf.area(rawGrid.features[0]) * 10) / 10;
 
   // 2. 부지 내부 격자 셀 중심점 표고 샘플링
   interface SampledCellData {
@@ -493,15 +496,9 @@ export function runCutFillCalculation(
         }
       }
 
-      // 자연 지형 구배 반영 표고 보간
-      const dLng = (coords[0] - bbox[0]) / Math.max(0.0001, bbox[2] - bbox[0]);
-      const dLat = (coords[1] - bbox[1]) / Math.max(0.0001, bbox[3] - bbox[1]);
-      const naturalTerrainSlope = Math.sin(dLng * Math.PI) * 4.5 - dLat * 6.8;
-
-      const validElev =
-        elev !== null && elev !== undefined && !isNaN(elev) && elev !== 0
-          ? elev
-          : Math.round((103.2 + naturalTerrainSlope) * 10) / 10;
+      // DEM 값이 없는 셀은 건너뛴다(예전엔 103.2m+사인 곡선으로 지어낸 표고를 넣었다)
+      if (elev === null || elev === undefined || isNaN(elev) || elev === 0) continue;
+      const validElev = elev;
       sampledCells.push({
         feature: cell,
         coords,
@@ -599,7 +596,7 @@ export function runCutFillCalculation(
   const dumpTruck15tNetCount = Math.ceil(Math.abs(netVolumeM3) / 10);
 
   const totalCellCount = sampledCells.length;
-  const sampledAreaSqm = totalCellCount * cellAreaSqm;
+  const sampledAreaSqm = Math.round(totalCellCount * cellAreaSqm);
 
   const cutAreaPercent = Math.round((cutCellCount / totalCellCount) * 100);
   const fillAreaPercent = Math.round((fillCellCount / totalCellCount) * 100);
