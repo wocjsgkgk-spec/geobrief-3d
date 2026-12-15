@@ -386,6 +386,12 @@ export async function GET(req: NextRequest) {
     }
   }
 
+  // 검색어가 이름·주소에 그대로 들어간 결과를 앞으로(예전엔 '진리 109-1'을 찾아도 군 유휴부지 추천이 맨 위였다). 나머지는 기존 순서 유지
+  const norm = (t: string) => t.replace(/\s+/g, '');
+  const nq = norm(q);
+  const isExact = (r: UnifiedSearchResult) => Boolean(nq) && (norm(r.title || '').includes(nq) || norm(r.address || '').includes(nq));
+  results.sort((a, b) => Number(isExact(b)) - Number(isExact(a)));
+
   // 중복 좌표/명칭 제거 및 상위 12개 정렬 반환
   const seen = new Set<string>();
   const uniqueResults: UnifiedSearchResult[] = [];

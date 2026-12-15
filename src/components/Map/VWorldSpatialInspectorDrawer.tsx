@@ -497,9 +497,9 @@ export const VWorldSpatialInspectorDrawer: React.FC<VWorldInspectorProps> = ({
                   토지가격 & 4대 보상방안 브리핑
                 </span>
                 <span className="text-[9.5px] font-mono px-1.5 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-700/60">
-                  {landPriceApiData?.sourceMeta?.priceSource === 'vworld_indvd_land_price_api'
-                    ? 'V-World 실시간'
-                    : '강원18 벤치마크'}
+                  {landPriceApiData?.sourceMeta?.isRealtimeVworld
+                    ? `V-World 개별공시지가 ${landPriceApiData?.landPrice?.standardYear ?? ''}`
+                    : '추정값 (공시지가 조회 실패)'}
                 </span>
               </div>
 

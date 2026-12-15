@@ -1815,8 +1815,9 @@ export const MapViewer: React.FC = () => {
         setSelectedBuilding({
           name: detail.title || '강원특별자치도 공간정보 객체',
           category: detail.category || '공간정보 분석대상',
-          levels: detail.levels || 15,
-          height: detail.height || 48,
+          // 층수·높이를 모르면 0으로 두고 건축물대장 값을 쓴다(예전엔 15층·48m로 지어내 분석 API에 실측처럼 넘겼다)
+          levels: detail.levels || 0,
+          height: detail.height || 0,
           center: [lng, lat],
           screenPos: { x: projected.x, y: projected.y },
           rawProperties: detail.rawProperties || {},
@@ -1840,8 +1841,8 @@ export const MapViewer: React.FC = () => {
       const safeInfo: SelectedBuildingInfo = {
         name: info.name || '강원특별자치도 공간정보 객체',
         category: info.category || '공간정보 분석대상',
-        levels: info.levels || 15,
-        height: info.height || 48,
+        levels: info.levels || 0,
+        height: info.height || 0,
         center: safeCenter,
         screenPos: { x: safeScreenPos.x, y: safeScreenPos.y },
         rawProperties: info.rawProperties || {},

@@ -375,74 +375,80 @@ export async function GET(req: NextRequest) {
   const realHistory = new Map<number, number>();
 
   if (vKey) {
-    try {
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 2800);
+    // 용도지역·연속지적은 서로 독립: 동시에 조회해 V-World가 느릴 때 대기 시간이 합쳐지지 않게
+    await Promise.all([
+      (async () => {
+      try {
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 2800);
 
-      // 용도지역 조회
-      const zUrl = assertSafeUpstreamUrl(
-        `https://api.vworld.kr/req/data?service=data&request=GetFeature&data=LT_C_UQ111&key=${encodeURIComponent(
-          vKey
-        )}&domain=${encodeURIComponent(getVworldDomain())}&geomFilter=POINT(${lng}%20${lat})&crs=EPSG:4326&size=1&geometry=false&attribute=true`
-      );
-      const zRes = await fetch(zUrl, { signal: controller.signal, cache: 'no-store' });
-      if (zRes.ok) {
-        const zData = await zRes.json();
-        const feat = zData?.response?.result?.featureCollection?.features?.[0];
-        const rawZone = feat?.properties?.uname || feat?.properties?.uq111_nm || feat?.properties?.spfc_nm;
-        if (rawZone) {
-          zoningName = rawZone;
-        }
-      }
-      clearTimeout(timeoutId);
-    } catch {
-      // ignore
-    }
-
-    // 연속지적도 질의 (지목 및 PNU)
-    try {
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 2800);
-      const cbndUrl = assertSafeUpstreamUrl(
-        `https://api.vworld.kr/req/data?service=data&request=GetFeature&data=LP_PA_CBND_BUBUN&key=${encodeURIComponent(
-          vKey
-        )}&domain=${encodeURIComponent(getVworldDomain())}&geomFilter=POINT(${lng}%20${lat})&crs=EPSG:4326&size=1&geometry=true&attribute=true`
-      );
-      const cbndRes = await fetch(cbndUrl, { signal: controller.signal, cache: 'no-store' });
-      clearTimeout(timeoutId);
-      if (cbndRes.ok) {
-        const cbndData = await cbndRes.json();
-        const feat = cbndData?.response?.result?.featureCollection?.features?.[0];
-        if (feat?.properties) {
-          pnu = String(feat.properties.pnu || feat.properties.PNU || pnu);
-          jimok = String(feat.properties.jimok || feat.properties.JIMOK || jimok);
-          const rawBon = feat.properties.bonbun || '';
-          const rawBu = feat.properties.bubun || '';
-          if (rawBon) jibun = rawBu ? `${rawBon}-${rawBu}번지` : `${rawBon}번지`;
-          // 연속지적도에 그 필지의 최신 개별공시지가(jiga, 원/㎡)와 공시연도가 함께 들어 있다
-          if (feat.properties.addr && !addressParam) address = String(feat.properties.addr);
-          const jiga = Number(feat.properties.jiga);
-          if (jiga > 0) {
-            rawPricePerSqm = jiga;
-            priceYear = Number(feat.properties.gosi_year) || priceYear;
-            vworldPriceFetched = true;
-            priceSource = 'vworld_cbnd_jiga';
+        // 용도지역 조회
+        const zUrl = assertSafeUpstreamUrl(
+          `https://api.vworld.kr/req/data?service=data&request=GetFeature&data=LT_C_UQ111&key=${encodeURIComponent(
+            vKey
+          )}&domain=${encodeURIComponent(getVworldDomain())}&geomFilter=POINT(${lng}%20${lat})&crs=EPSG:4326&size=1&geometry=false&attribute=true`
+        );
+        const zRes = await fetch(zUrl, { signal: controller.signal, cache: 'no-store' });
+        if (zRes.ok) {
+          const zData = await zRes.json();
+          const feat = zData?.response?.result?.featureCollection?.features?.[0];
+          const rawZone = feat?.properties?.uname || feat?.properties?.uq111_nm || feat?.properties?.spfc_nm;
+          if (rawZone) {
+            zoningName = rawZone;
           }
-          if (feat.geometry) {
-            try {
-              const polyArea = Math.round(turf.area(feat) * 10) / 10;
-              if (polyArea > 10 && !areaParam) {
-                areaSqm = polyArea;
+        }
+        clearTimeout(timeoutId);
+      } catch {
+        // ignore
+      }
+      })(),
+      (async () => {
+      // 연속지적도 질의 (지목 및 PNU)
+      try {
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 2800);
+        const cbndUrl = assertSafeUpstreamUrl(
+          `https://api.vworld.kr/req/data?service=data&request=GetFeature&data=LP_PA_CBND_BUBUN&key=${encodeURIComponent(
+            vKey
+          )}&domain=${encodeURIComponent(getVworldDomain())}&geomFilter=POINT(${lng}%20${lat})&crs=EPSG:4326&size=1&geometry=true&attribute=true`
+        );
+        const cbndRes = await fetch(cbndUrl, { signal: controller.signal, cache: 'no-store' });
+        clearTimeout(timeoutId);
+        if (cbndRes.ok) {
+          const cbndData = await cbndRes.json();
+          const feat = cbndData?.response?.result?.featureCollection?.features?.[0];
+          if (feat?.properties) {
+            pnu = String(feat.properties.pnu || feat.properties.PNU || pnu);
+            jimok = String(feat.properties.jimok || feat.properties.JIMOK || jimok);
+            const rawBon = feat.properties.bonbun || '';
+            const rawBu = feat.properties.bubun || '';
+            if (rawBon) jibun = rawBu ? `${rawBon}-${rawBu}번지` : `${rawBon}번지`;
+            // 연속지적도에 그 필지의 최신 개별공시지가(jiga, 원/㎡)와 공시연도가 함께 들어 있다
+            if (feat.properties.addr && !addressParam) address = String(feat.properties.addr);
+            const jiga = Number(feat.properties.jiga);
+            if (jiga > 0) {
+              rawPricePerSqm = jiga;
+              priceYear = Number(feat.properties.gosi_year) || priceYear;
+              vworldPriceFetched = true;
+              priceSource = 'vworld_cbnd_jiga';
+            }
+            if (feat.geometry) {
+              try {
+                const polyArea = Math.round(turf.area(feat) * 10) / 10;
+                if (polyArea > 10 && !areaParam) {
+                  areaSqm = polyArea;
+                }
+              } catch {
+                // ignore
               }
-            } catch {
-              // ignore
             }
           }
         }
+      } catch {
+        // ignore
       }
-    } catch {
-      // ignore
-    }
+      })(),
+    ]);
 
     // 연도별 개별공시지가(NED getIndvdLandPriceAttr): 변동 추이를 실제 공시값으로
     if (/^\d{19}$/.test(pnu)) {

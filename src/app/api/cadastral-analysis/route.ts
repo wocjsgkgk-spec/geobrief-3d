@@ -138,6 +138,43 @@ export async function GET(req: NextRequest) {
 
   // 1-B. 브이월드 LP_PA_CBND_BUBUN WFS 실시간 호출 (로컬 미보유 시·군 또는 미매칭 필지)
   const vKey = getVworldKey();
+  // 용도지역 조회는 필지 조회와 독립이라 먼저 시작해 두고 3단계에서 기다린다(V-World가 느릴 때 대기 시간이 합쳐지지 않게)
+  let zoningName = '제2종일반주거지역';
+  let zoningRule = ZONING_REGULATION_RULES['제2종일반주거지역'];
+  const zoningTask = (async () => {
+  if (vKey) {
+    try {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 2600);
+
+      const zUrl = assertSafeUpstreamUrl(
+        `https://api.vworld.kr/req/data?service=data&request=GetFeature&data=LT_C_UQ111&key=${encodeURIComponent(
+          vKey
+        )}&domain=${encodeURIComponent(getVworldDomain())}&geomFilter=POINT(${lng}%20${lat})&crs=EPSG:4326&size=1&geometry=false&attribute=true`
+      );
+
+      const zRes = await fetch(zUrl, { signal: controller.signal, cache: 'no-store' });
+      clearTimeout(timeoutId);
+
+      if (zRes.ok) {
+        const zData = await zRes.json();
+        const item = zData?.response?.result?.featureCollection?.features?.[0];
+        const rawZone = item?.properties?.uname || item?.properties?.uq111_nm || item?.properties?.UQ111_NM || item?.properties?.spfc_nm || '';
+        if (rawZone) {
+          zoningName = rawZone;
+          for (const key of Object.keys(ZONING_REGULATION_RULES)) {
+            if (rawZone.includes(key) || key.includes(rawZone)) {
+              zoningRule = ZONING_REGULATION_RULES[key];
+              break;
+            }
+          }
+        }
+      }
+    } catch {
+      // ignore
+    }
+  }
+  })();
   if (!parcelFeature && vKey) {
     try {
       const controller = new AbortController();
@@ -262,41 +299,7 @@ export async function GET(req: NextRequest) {
   // ---------------------------------------------------------------------------
   // [3단계: 브이월드 용도지역지구 (LT_C_UQ111 ~ UQ115) 실시간 조회]
   // ---------------------------------------------------------------------------
-  let zoningName = '제2종일반주거지역';
-  let zoningRule = ZONING_REGULATION_RULES['제2종일반주거지역'];
-
-  if (vKey) {
-    try {
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 2600);
-
-      const zUrl = assertSafeUpstreamUrl(
-        `https://api.vworld.kr/req/data?service=data&request=GetFeature&data=LT_C_UQ111&key=${encodeURIComponent(
-          vKey
-        )}&domain=${encodeURIComponent(getVworldDomain())}&geomFilter=POINT(${lng}%20${lat})&crs=EPSG:4326&size=1&geometry=false&attribute=true`
-      );
-
-      const zRes = await fetch(zUrl, { signal: controller.signal, cache: 'no-store' });
-      clearTimeout(timeoutId);
-
-      if (zRes.ok) {
-        const zData = await zRes.json();
-        const item = zData?.response?.result?.featureCollection?.features?.[0];
-        const rawZone = item?.properties?.uname || item?.properties?.uq111_nm || item?.properties?.UQ111_NM || item?.properties?.spfc_nm || '';
-        if (rawZone) {
-          zoningName = rawZone;
-          for (const key of Object.keys(ZONING_REGULATION_RULES)) {
-            if (rawZone.includes(key) || key.includes(rawZone)) {
-              zoningRule = ZONING_REGULATION_RULES[key];
-              break;
-            }
-          }
-        }
-      }
-    } catch {
-      // ignore
-    }
-  }
+  await zoningTask; // 1단계와 동시에 시작한 용도지역 조회 결과
 
   // ---------------------------------------------------------------------------
   // [4단계: 건축물대장 표제부 (국토교통부 BldRgstHubService) 및 V-World SPBD]
