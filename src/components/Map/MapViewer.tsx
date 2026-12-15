@@ -4,7 +4,7 @@ import React, { useEffect, useRef, useState, useCallback, useMemo } from 'react'
 import maplibregl from 'maplibre-gl';
 import { registerSatelliteProtocol, SATELLITE_TILE_TEMPLATE } from '@/utils/satelliteTiles';
 import * as turf from '@turf/turf';
-import { useMapStore, WONJU_DEFAULT_POLYGON } from '@/store/useMapStore';
+import { useMapStore } from '@/store/useMapStore';
 import { BORDER_SECURITY_GEOJSON } from '@/constants/borderSecurityZones';
 import { Compass, updateCompassDOM } from './Compass';
 import { ScaleBar, updateScaleBarDOM } from './ScaleBar';
@@ -75,7 +75,6 @@ import {
 import { applyAdaptiveFoundationToFeatures } from '@/utils/terrainFoundation';
 import { buildingSpatialCache } from '@/utils/buildingSpatialCache';
 import { generateContourLines } from '@/utils/contourGenerator';
-import { analyzeSlopeGrid, generateElevationProfile } from '@/utils/terrainAnalysis';
 import { aggregateBuildingFeatures } from '@/utils/gangwonSpatialAggregator';
 import { enforceMaxActiveLayers } from '@/utils/layerBudgetGuard';
 import { TerrainProfileModal } from '@/components/Analysis/TerrainProfileModal';
@@ -181,7 +180,7 @@ import {
   KOREAN_LANDUSE_LAYER_IDS,
   getKoreanLanduseLayerDefinitions,
 } from '@/utils/koreanLanduseRenderer';
-import { elevationCache, clearElevationCache } from '@/utils/elevationCache';
+import { elevationCache, clearElevationCache, trueTerrainElevation } from '@/utils/elevationCache';
 import { PrecisionAnalysisEngine } from '@/lib/vendor/precisionAnalysisEngine';
 import {
   registerNativeBuildingPatterns,
@@ -4667,10 +4666,7 @@ export const MapViewer: React.FC = () => {
             bounds.getNorth(),
           ];
           const queryElev = (coord: [number, number]) => {
-            if (map.queryTerrainElevation) {
-              return map.queryTerrainElevation(coord) ?? 150;
-            }
-            return 150;
+            return trueTerrainElevation(map, coord); // DEM 없으면 null(등고선 생성기가 건너뜀) — 예전엔 150m로 지어냈다
           };
           const contourData = generateContourLines(bbox, queryElev, {
             gridResolution: 30,
@@ -5400,16 +5396,11 @@ export const MapViewer: React.FC = () => {
   // [신규] 17. 토목·지형 3단 경사도 분석 격자 및 고도 단면 데이터 실시간 연산 (V-World 엔진 결합)
   const slopeAnalysisResult = React.useMemo(() => {
     const map = mapRef.current;
-    const poly = completedPolygon || WONJU_DEFAULT_POLYGON;
-    if (!poly) return null;
+    // 다각형을 지운 뒤 다른 지역에 원주 기본 부지의 경사를 보여 주지 않는다
+    const poly = completedPolygon;
+    if (!poly || !map) return null;
     try {
-      if (map) {
-        return VWorldSlopeEngine.analyzeSlopeGrid(map, poly as any) as any;
-      }
-      return analyzeSlopeGrid(poly, (coord: [number, number]) => {
-        if (!mapRef.current) return 150;
-        return elevationCache.getFromMap(mapRef.current, coord) || 150;
-      });
+      return VWorldSlopeEngine.analyzeSlopeGrid(map, poly as any) as any;
     } catch (err) {
       console.error('Failed to analyze slope grid:', err);
       return null;
@@ -5418,10 +5409,10 @@ export const MapViewer: React.FC = () => {
 
   const elevationProfileResult = React.useMemo(() => {
     const map = mapRef.current;
-    const poly = completedPolygon || WONJU_DEFAULT_POLYGON;
-    if (!poly) return null;
+    const poly = completedPolygon;
+    if (!poly || !map) return null;
     try {
-      if (map) {
+      {
         const res = VWorldProfileEngine.generateProfileFromPolygon(map, poly as any);
         return {
           points: res.points.map((p) => ({
@@ -5438,14 +5429,6 @@ export const MapViewer: React.FC = () => {
           endCoords: res.endCoords,
         };
       }
-      return generateElevationProfile(
-        poly,
-        (coord: [number, number]) => {
-          if (!mapRef.current) return 150;
-          return elevationCache.getFromMap(mapRef.current, coord) || 150;
-        },
-        25
-      );
     } catch (err) {
       console.error('Failed to generate elevation profile:', err);
       return null;
@@ -6919,8 +6902,8 @@ export const MapViewer: React.FC = () => {
 
       const handlePinClick = (e: maplibregl.MapMouseEvent) => {
         const coords: [number, number] = [e.lngLat.lng, e.lngLat.lat];
-        const rawElev = map.queryTerrainElevation ? map.queryTerrainElevation(coords) : null;
-        const elevation = rawElev !== null && rawElev !== undefined ? Math.round(rawElev * 10) / 10 : 120;
+        const rawElev = trueTerrainElevation(map, coords);
+        const elevation = rawElev !== null && rawElev !== undefined ? Math.round(rawElev * 10) / 10 : 0;
         addSpatialPin({
           coords,
           elevation,
@@ -7197,8 +7180,8 @@ export const MapViewer: React.FC = () => {
 
       const handleLosClick = (e: maplibregl.MapMouseEvent) => {
         const coords: [number, number] = [e.lngLat.lng, e.lngLat.lat];
-        const rawElev = map.queryTerrainElevation ? map.queryTerrainElevation(coords) : null;
-        const elevation = rawElev !== null && rawElev !== undefined ? Math.round(rawElev) : 120;
+        const rawElev = trueTerrainElevation(map, coords);
+        const elevation = rawElev !== null && rawElev !== undefined ? Math.round(rawElev) : 0;
 
         if (losAnalysis.step === 'pick_a' || !losAnalysis.pointA) {
           setLosPointA({

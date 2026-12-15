@@ -8,6 +8,7 @@
  * 실시간 가시선(LOS) 및 360° 전방위 관측권(Viewshed) 차폐를 정밀 시뮬레이션합니다.
  */
 
+import { trueTerrainElevation } from '@/utils/elevationCache';
 import * as THREE from 'three';
 import maplibregl from 'maplibre-gl';
 import { LosPoint, LosAnalysisResult } from '@/types/map';
@@ -154,8 +155,8 @@ export class TacticalLosEngine {
 
       // (A) DEM 지형 고도 검사
       let terrainAlt = 0;
-      if (map.queryTerrainElevation) {
-        const q = map.queryTerrainElevation([curLng, curLat]);
+      {
+        const q = trueTerrainElevation(map, [curLng, curLat]);
         if (typeof q === 'number' && Number.isFinite(q)) {
           terrainAlt = q;
         }
@@ -293,8 +294,8 @@ export class TacticalLosEngine {
       const endLng = origin.coords[0] + (radiusMeters * sinA) / (111320 * cosLat);
       const endLat = origin.coords[1] + (radiusMeters * cosA) / 111000;
       let endTerrain = 0;
-      if (map.queryTerrainElevation) {
-        const q = map.queryTerrainElevation([endLng, endLat]);
+      {
+        const q = trueTerrainElevation(map, [endLng, endLat]);
         if (typeof q === 'number') endTerrain = q;
       }
 
@@ -320,8 +321,8 @@ export class TacticalLosEngine {
       const visLng = origin.coords[0] + (visRadius * sinA) / (111320 * cosLat);
       const visLat = origin.coords[1] + (visRadius * cosA) / 111000;
       let visElev = endTerrain;
-      if (map.queryTerrainElevation) {
-        const q = map.queryTerrainElevation([visLng, visLat]);
+      {
+        const q = trueTerrainElevation(map, [visLng, visLat]);
         if (typeof q === 'number') visElev = q;
       }
 

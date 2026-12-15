@@ -242,9 +242,8 @@ export const VWorldSpatialInspectorDrawer: React.FC<VWorldInspectorProps> = ({
       parcelAreaSqm ||
       (cadastralReport?.areaReport?.areaSqm ? Number(cadastralReport.areaReport.areaSqm) : 1250);
 
-    const effBldArea =
-      totalAreaSqm ||
-      (cadastralReport?.buildingReport?.totalAreaSqm ? Number(cadastralReport.buildingReport.totalAreaSqm) : effArea * 0.55);
+    // 군부지는 부지 안 건물 대장이 없어 엔진 추정(undefined), 일반 필지는 대장 연면적(없으면 0 = 지장물 없음)
+    const effBldArea = militarySite ? undefined : cadastralReport ? totalAreaSqm : undefined;
 
     return LandCompensationEngine.calculate({
       basePricePerSqm: basePrice,
@@ -597,7 +596,7 @@ export const VWorldSpatialInspectorDrawer: React.FC<VWorldInspectorProps> = ({
                         {compensationAnalysis.valuation3Tier.tier3.totalAmountFormatted}
                       </span>
                       <span className="text-[8.5px] text-cyan-400/80 block">
-                        토지 {formatKoreanWon(compensationAnalysis.valuation3Tier.tier3.breakdown.landCompensation)} + 지장물 {formatKoreanWon(compensationAnalysis.valuation3Tier.tier3.breakdown.structureCompensation)}
+                        토지 {formatKoreanWon(compensationAnalysis.valuation3Tier.tier3.breakdown.landCompensation)} + 지장물 {formatKoreanWon(compensationAnalysis.valuation3Tier.tier3.breakdown.structureCompensation)}{militarySite ? ' (추정)' : ''}
                       </span>
                     </div>
                   </div>

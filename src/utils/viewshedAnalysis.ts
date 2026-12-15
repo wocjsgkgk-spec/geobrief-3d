@@ -1,3 +1,4 @@
+import { trueTerrainElevation } from '@/utils/elevationCache';
 import * as turf from '@turf/turf';
 import type { Map as MapLibreMap } from 'maplibre-gl';
 import { ViewshedResult } from '@/types/map';
@@ -29,7 +30,7 @@ export function calculateViewshed(
   if (!map || !origin) return null;
 
   // 1. 관측점 지표면 표고 및 3D 건물 차폐체 조회
-  const rawOriginElev = map.queryTerrainElevation ? map.queryTerrainElevation(origin) : 100;
+  const rawOriginElev = trueTerrainElevation(map, origin);
   const originGroundElevation = rawOriginElev !== null && rawOriginElev !== undefined ? rawOriginElev : 100;
 
   // 1-B. 3D 건물 차폐체(Building Obstacles) 공간 인덱스 추출
@@ -109,7 +110,7 @@ export function calculateViewshed(
         midPoint.geometry.coordinates[1],
       ];
 
-      const rawMidElev = map.queryTerrainElevation ? map.queryTerrainElevation(midCoords) : null;
+      const rawMidElev = trueTerrainElevation(map, midCoords);
       const targetGroundElev = rawMidElev !== null && rawMidElev !== undefined ? rawMidElev : originGroundElevation;
 
       // 해당 지점의 3D 건물 유무 및 차폐 높이 판정

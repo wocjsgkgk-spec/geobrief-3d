@@ -214,7 +214,8 @@ export class LandCompensationEngine {
   public static calculate(input: LandCompensationInput): CompensationFeasibilityAnalysis {
     const basePrice = Math.max(input.basePricePerSqm, 50000);
     const area = Math.max(input.areaSqm, 100);
-    const bldArea = input.buildingAreaSqm || area * 0.5;
+    // 0은 '건물 없음'(대장 없는 필지)이므로 그대로 둔다. 값을 모를 때(undefined)만 대지면적×0.5로 추정
+    const bldArea = input.buildingAreaSqm ?? area * 0.5;
     const realMult = input.realizationMultiplier ?? 1.55;
     const daetoPct = (input.daetoRatio ?? 0.20) * 100;
     const bondPct = (input.bondRatio ?? 0.15) * 100;
