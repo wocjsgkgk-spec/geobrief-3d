@@ -6360,39 +6360,27 @@ export const MapViewer: React.FC = () => {
     }
   }, [completedPolygon, isMapLoaded, polygonCountTick]);
 
+  // 지어낸 기본값(142m·4.5°·면적×1.6 토공량) 대신 DEM 실측값만, 없으면 null('-' 표시)
   const polygonMeanElev = useMemo(() => {
-    if (!completedPolygon || !mapRef.current) return 142;
-    try {
-      const c =
-        polygonCenter ||
-        (mapRef.current
-          ? [mapRef.current.getCenter().lng, mapRef.current.getCenter().lat]
-          : [initialViewport.longitude, initialViewport.latitude]);
-      return Math.round(elevationCache.getFromMap(mapRef.current, c) || 142);
-    } catch {
-      return 142;
-    }
-  }, [completedPolygon, polygonCenter]);
+    if (cutFill.enabled && cutFill.result) return Math.round(cutFill.result.avgElevation);
+    const map = mapRef.current;
+    if (!completedPolygon || !map || !polygonCenter) return null;
+    const e = map.queryTerrainElevation?.(polygonCenter as [number, number]);
+    return e ? Math.round(e / (map.getTerrain()?.exaggeration || 1)) : null;
+  }, [completedPolygon, polygonCenter, cutFill]);
 
   const polygonSlopeDeg = useMemo(() => {
-    return slopeAnalysisResult?.avgSlope ? Math.round(slopeAnalysisResult.avgSlope * 10) / 10 : 4.5;
+    return slopeAnalysisResult?.avgSlope != null ? Math.round(slopeAnalysisResult.avgSlope * 10) / 10 : null;
   }, [slopeAnalysisResult]);
 
   const polygonCutFill = useMemo(() => {
-    const sqm = polygonArea?.sqm || 0;
-    if (cutFill.enabled && cutFill.result) {
-      return {
-        cut: Math.round(cutFill.result.totalCutVolumeM3),
-        fill: Math.round(cutFill.result.totalFillVolumeM3),
-        net: Math.round(cutFill.result.netVolumeM3),
-      };
-    }
+    if (!(cutFill.enabled && cutFill.result)) return null;
     return {
-      cut: Math.round(sqm * 1.6),
-      fill: Math.round(sqm * 1.1),
-      net: Math.round(sqm * 0.5),
+      cut: Math.round(cutFill.result.totalCutVolumeM3),
+      fill: Math.round(cutFill.result.totalFillVolumeM3),
+      net: Math.round(cutFill.result.netVolumeM3),
     };
-  }, [polygonArea, cutFill]);
+  }, [cutFill]);
 
   // 19. [실시간 일조/태양광 셰이딩 엔진 동기화]
   useEffect(() => {

@@ -20,13 +20,14 @@ export interface PolygonMeasurementCardProps {
   areaPyeong: number;
   perimeterM: number;
   buildingCount: number;
-  meanElevation: number;
-  averageSlopeDeg: number;
+  meanElevation: number | null;
+  averageSlopeDeg: number | null;
+  /** null = 아직 DEM 토공량 분석 전(예전엔 면적×고정 배수로 지어낸 값을 보였다) */
   cutFillM3: {
     cut: number;
     fill: number;
     net: number;
-  };
+  } | null;
   onClose: () => void;
   onOpenCutFillModal?: () => void;
 }
@@ -52,9 +53,9 @@ export const PolygonMeasurementCard: React.FC<PolygonMeasurementCardProps> = ({
 - 총 실측 면적: ${areaSqm.toLocaleString()} ㎡ (약 ${areaPyeong.toLocaleString()} 평)
 - 외곽 둘레: ${perimeterM.toLocaleString()} m
 - 구역 내 건물 수: ${buildingCount} 동
-- 지형 평균 표고: EL. ${meanElevation} m
-- 지형 평균 경사도: ${averageSlopeDeg}°
-- 추정 토공량: 절토 ${cutFillM3.cut.toLocaleString()} ㎥ / 성토 ${cutFillM3.fill.toLocaleString()} ㎥ (순토공량: ${cutFillM3.net >= 0 ? '+' : ''}${cutFillM3.net.toLocaleString()} ㎥)`;
+- 지형 평균 표고: ${meanElevation === null ? '-' : `EL. ${meanElevation} m`}
+- 지형 평균 경사도: ${averageSlopeDeg === null ? '-' : `${averageSlopeDeg}°`}
+- 토공량: ${cutFillM3 ? `절토 ${cutFillM3.cut.toLocaleString()} ㎥ / 성토 ${cutFillM3.fill.toLocaleString()} ㎥ (순토공량: ${cutFillM3.net >= 0 ? '+' : ''}${cutFillM3.net.toLocaleString()} ㎥)` : '미산출'}`;
     navigator.clipboard.writeText(text);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
@@ -126,14 +127,14 @@ export const PolygonMeasurementCard: React.FC<PolygonMeasurementCardProps> = ({
               <Mountain className="w-3 h-3 text-amber-400" />
               평균 표고
             </span>
-            <span className="font-mono font-bold text-slate-200">EL. {meanElevation} m</span>
+            <span className="font-mono font-bold text-slate-200">{meanElevation === null ? '-' : `EL. ${meanElevation} m`}</span>
           </div>
           <div className="flex items-center justify-between p-1 bg-[#122218] rounded-lg">
             <span className="text-slate-400 flex items-center gap-1">
               <TrendingUp className="w-3 h-3 text-emerald-400" />
               평균 경사도
             </span>
-            <span className="font-mono font-bold text-emerald-300">{averageSlopeDeg}°</span>
+            <span className="font-mono font-bold text-emerald-300">{averageSlopeDeg === null ? '-' : `${averageSlopeDeg}°`}</span>
           </div>
         </div>
 
@@ -144,8 +145,11 @@ export const PolygonMeasurementCard: React.FC<PolygonMeasurementCardProps> = ({
               <Boxes className="w-3 h-3 text-emerald-400" />
               추정 토공량 (Cut & Fill)
             </span>
-            <span className="font-mono text-slate-400">기준고 EL.{meanElevation}m</span>
+            {cutFillM3 && meanElevation !== null && <span className="font-mono text-slate-400">평균 표고 EL.{meanElevation}m</span>}
           </div>
+          {!cutFillM3 ? (
+            <p className="text-[10px] text-slate-400">아래 &apos;3D 토공량 정밀 분석&apos;을 누르면 DEM 격자로 계산합니다.</p>
+          ) : (
           <div className="grid grid-cols-3 gap-1 text-center font-mono">
             <div className="bg-[#142319] p-1 rounded">
               <span className="text-[9px] text-amber-400 block">절토(Cut)</span>
@@ -162,6 +166,7 @@ export const PolygonMeasurementCard: React.FC<PolygonMeasurementCardProps> = ({
               </span>
             </div>
           </div>
+          )}
         </div>
 
         {/* 액션 버튼 그룹 */}

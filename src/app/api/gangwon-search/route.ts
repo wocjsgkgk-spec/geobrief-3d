@@ -275,9 +275,11 @@ export async function GET(req: NextRequest) {
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 2800);
 
-      const vSearchTypes = ['PLACE', 'ADDRESS'];
-      const vPromises = vSearchTypes.map(async (stype) => {
-        const cat = stype === 'ADDRESS' ? '&category=ROAD' : '';
+      // 지번(PARCEL)도 찾는다: 예전엔 도로명만 찾아 '진리 109-1' 같은 지번 검색이 비었다
+      const vSearchTypes = ['PLACE', 'ROAD', 'PARCEL'];
+      const vPromises = vSearchTypes.map(async (kind) => {
+        const stype = kind === 'PLACE' ? 'PLACE' : 'ADDRESS';
+        const cat = kind === 'PLACE' ? '' : `&category=${kind}`;
         const url = assertSafeUpstreamUrl(
           `https://api.vworld.kr/req/search?service=search&request=search&version=2.0&crs=EPSG:4326&size=8&page=1&query=${encodeURIComponent(
             q
@@ -292,6 +294,7 @@ export async function GET(req: NextRequest) {
       });
 
       const searchOutputs = await Promise.allSettled(vPromises);
+      const seenPlaces = new Set<string>();
       clearTimeout(timeoutId);
 
       for (const out of searchOutputs) {
@@ -310,6 +313,10 @@ export async function GET(req: NextRequest) {
 
             const region = findGangwonRegionByCoords(lng, lat);
             const title = it.title || it.address?.parcel || it.address?.road || q;
+            // 같은 이름·주소가 여러 번(건물 동·출입구별 POI) 나오면 하나만
+            const dupKey = `${title}|${it.address?.road || it.address?.parcel || ''}`;
+            if (seenPlaces.has(dupKey)) continue;
+            seenPlaces.add(dupKey);
             const roadAddr = it.address?.road || it.address?.parcel || '';
 
             results.push({

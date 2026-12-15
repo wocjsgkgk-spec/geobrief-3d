@@ -1001,7 +1001,7 @@ export class PrecisionAnalysisEngine {
         title: metadata.title || '강원특별자치도 군 유휴부지 3D 공간분석도',
         department: metadata.department || '강원특별자치도 기획조정실 / 국방협력관',
         author: metadata.author || 'GeoBrief 3D 엔진',
-        date: metadata.date || '2026. 10. 13',
+        date: metadata.date || new Date().toLocaleDateString('ko-KR'),
         securityLevel: metadata.securityLevel || '대외비 (3D 실측 데이터)',
         sheetNo: metadata.sheetNo || 'GB-2026-003',
         scale: metadata.scale || '1:5,000',

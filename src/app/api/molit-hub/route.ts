@@ -801,8 +801,9 @@ function parseBtiXmlItems(xmlText: string, type: 'bridge' | 'tunnel', sigunguNam
       id: `${type}-${items.length + 1}`,
       name: facilName,
       type,
-      sido: sidoNm || '강원특별자치도',
-      sigungu: sggNm || sigunguName,
+      // 원본에 지역이 없으면 비워 둔다(요청한 시·군 이름을 붙이면 전국 목록이 그 지역 시설로 보였다)
+      sido: sidoNm,
+      sigungu: sggNm,
       roadRoute: roadNm,
       lengthM,
       widthM,
@@ -974,12 +975,13 @@ export async function GET(req: NextRequest) {
     }
 
     if (result.bridgesAndTunnels.length === 0) {
-      // 내장 교량/터널 데이터셋 폴백: 시·군명이 일치하는 항목만
-      const matched = GANGWON_BRIDGES_TUNNELS.filter((bt) => {
-        if (!sigunguName || sigunguName === '전체' || sigunguName === '강원특별자치도') return true;
-        return bt.sigungu.includes(sigunguName) || sigunguName.includes(bt.sigungu);
-      });
-      result.bridgesAndTunnels = matched;
+      result.bridgesAndTunnels = GANGWON_BRIDGES_TUNNELS;
+    }
+    // 실시간·내장 목록 모두 시·군명이 일치하는 항목만
+    if (sigunguName && sigunguName !== '전체' && sigunguName !== '강원특별자치도') {
+      result.bridgesAndTunnels = result.bridgesAndTunnels.filter(
+        (bt: any) => Boolean(bt.sigungu) && (bt.sigungu.includes(sigunguName) || sigunguName.includes(bt.sigungu))
+      );
     }
   }
 

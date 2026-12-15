@@ -5118,6 +5118,7 @@ export const ControlPanel: React.FC = () => {
                 type="text"
                 value={metadata.date}
                 onChange={(e) => updateMetadata({ date: e.target.value })}
+                placeholder={new Date().toLocaleDateString('ko-KR')}
                 className="w-full bg-[#18201b] border border-[#29352c] rounded px-2 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-emerald-500"
               />
             </div>

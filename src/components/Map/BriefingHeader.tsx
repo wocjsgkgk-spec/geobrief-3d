@@ -109,7 +109,7 @@ export const BriefingHeader: React.FC = () => {
             type="text"
             value={metadata.date}
             onChange={(e) => updateMetadata({ date: e.target.value })}
-            placeholder="기준 일자"
+            placeholder={new Date().toLocaleDateString('ko-KR')}
             className="bg-transparent text-[10px] text-right font-mono text-slate-400 focus:outline-none focus:bg-[#1a231d] px-1 py-0.5 rounded border border-transparent focus:border-emerald-500/70 transition-colors w-28"
             title="클릭하여 기준 일자를 직접 수정할 수 있습니다"
           />

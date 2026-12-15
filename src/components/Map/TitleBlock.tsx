@@ -262,7 +262,7 @@ export function drawCadTitleBlockOnCanvas(
   ctx.fillText(`작성자: ${meta.author || '공간정책분석관'}`, x + blockW / 2 + 10, y + 104);
 
   // 셀 3: 작성일자 & 보안등급
-  ctx.fillText(`작성일자: ${meta.date || '2026. 10. 13'}`, x + 10, y + 132);
+  ctx.fillText(`작성일자: ${meta.date || new Date().toLocaleDateString('ko-KR')}`, x + 10, y + 132);
   ctx.fillText(`보안등급: ${sec}`, x + blockW / 2 + 10, y + 132);
 
   // 하단 각주 바

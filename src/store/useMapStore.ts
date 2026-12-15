@@ -199,7 +199,7 @@ const DEFAULT_METADATA: BriefingMetadata = {
   subtitle: '원주시·강원 거점 지형고저 및 입지 인프라 브리핑',
   department: '강원특별자치도 기획조정실',
   author: '공간정책분석관',
-  date: '2026. 10. 13',
+  date: '', // 비우면 표제란이 오늘 날짜를 쓴다(예전엔 2026. 10. 13 고정)
   securityLevel: '일반 (대외비 해제)',
   sheetNo: 'GB-2026-002',
   scale: '1:5,000',
@@ -2664,6 +2664,8 @@ export const useMapStore = create<MapStoreState>()(
               }
             }
           }
+          // 예전 고정 기본값으로 저장된 날짜는 비워 오늘 날짜가 나오게
+          if (state?.metadata?.date === '2026. 10. 13') state.metadata = { ...state.metadata, date: '' };
           if (state && state.completedPolygon && state.polygonCenter) {
             state.defenseAnalysisResult = analyzeDefenseRegulations(
               state.completedPolygon,
