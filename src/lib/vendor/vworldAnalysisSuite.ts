@@ -32,6 +32,7 @@
  *    - [건물명, 지상/지하 층수, 실측 높이, 주용도, 주구조, 지번, 지목, 면적 ㎡/평, 국토계획법 용도지역] 카드 즉시 오픈
  */
 
+import { trueTerrainElevation } from '@/utils/elevationCache';
 import * as turf from '@turf/turf';
 import type { Map as MapLibreMap } from 'maplibre-gl';
 import {
@@ -89,8 +90,8 @@ export class VWorld3DMeasureEngine {
         turf.distance(p1, p2, { units: 'kilometers' }) * 1000
       );
 
-      const rawElev1 = map.queryTerrainElevation ? map.queryTerrainElevation(p1Coords) : 0;
-      const rawElev2 = map.queryTerrainElevation ? map.queryTerrainElevation(p2Coords) : 0;
+      const rawElev1 = typeof map.queryTerrainElevation === 'function' ? trueTerrainElevation(map, p1Coords) : 0;
+      const rawElev2 = typeof map.queryTerrainElevation === 'function' ? trueTerrainElevation(map, p2Coords) : 0;
       // DEM이 없는 점은 다른 점 고도로 둔다(예전엔 120m로 지어내 가짜 고도차가 생겼다)
       const ok = (v: number | null | undefined): v is number => v !== null && v !== undefined && !isNaN(v);
       const elev1 = ok(rawElev1) ? rawElev1 : ok(rawElev2) ? rawElev2 : 0;
@@ -113,7 +114,7 @@ export class VWorld3DMeasureEngine {
           p1Coords[0] + (p2Coords[0] - p1Coords[0]) * frac,
           p1Coords[1] + (p2Coords[1] - p1Coords[1]) * frac,
         ];
-        const rawE = map.queryTerrainElevation ? map.queryTerrainElevation(curC) : null;
+        const rawE = typeof map.queryTerrainElevation === 'function' ? trueTerrainElevation(map, curC) : null;
         const curE = rawE !== null && rawE !== undefined && !isNaN(rawE) ? rawE : elev1 + (elev2 - elev1) * frac;
         const seg2D = turf.distance(turf.point(prevC), turf.point(curC), { units: 'kilometers' }) * 1000;
         const dH = curE - prevE;
@@ -155,7 +156,7 @@ export class VWorld3DMeasureEngine {
 
       let baseElev = 120;
       if (typeof map.queryTerrainElevation === 'function') {
-        const q = map.queryTerrainElevation(basePoint);
+        const q = trueTerrainElevation(map, basePoint);
         if (q !== null && q !== undefined && !isNaN(q)) baseElev = q;
       }
 
@@ -214,7 +215,7 @@ export class VWorld3DMeasureEngine {
         (typeof window !== 'undefined' && (window as any).__realisticKoreanCityLayer?.countBuildingsInPolygon?.(ring)) || 0;
 
       const centroid = turf.centroid(polygon).geometry.coordinates as [number, number];
-      const elev = map.queryTerrainElevation?.(centroid) ?? 0;
+      const elev = trueTerrainElevation(map, centroid) ?? 0;
 
       return {
         subtype: 'area',
@@ -346,7 +347,7 @@ export class VWorldProfileEngine {
 
       let tElev = 135;
       if (typeof map.queryTerrainElevation === 'function') {
-        const q = map.queryTerrainElevation(coords);
+        const q = trueTerrainElevation(map, coords);
         if (q !== null && q !== undefined && !isNaN(q)) tElev = q;
       }
 
@@ -518,12 +519,12 @@ export class VWorldSlopeEngine {
         const cLat = (cellS + cellN) / 2;
 
         // DEM 값이 없는 셀은 건너뛴다(예전엔 135m로 채워 지어낸 경사·표고가 나왔다)
-        const q = map.queryTerrainElevation?.([cLng, cLat]);
+        const q = trueTerrainElevation(map, [cLng, cLat]);
         if (q === null || q === undefined || isNaN(q)) continue;
         const elev = q;
 
-        const rawEast = map.queryTerrainElevation ? map.queryTerrainElevation([cLng + dx * 0.5, cLat]) : elev;
-        const rawNorth = map.queryTerrainElevation ? map.queryTerrainElevation([cLng, cLat + dy * 0.5]) : elev;
+        const rawEast = typeof map.queryTerrainElevation === 'function' ? trueTerrainElevation(map, [cLng + dx * 0.5, cLat]) : elev;
+        const rawNorth = typeof map.queryTerrainElevation === 'function' ? trueTerrainElevation(map, [cLng, cLat + dy * 0.5]) : elev;
         const eEast = rawEast !== null && rawEast !== undefined && !isNaN(rawEast) ? rawEast : elev;
         const eNorth = rawNorth !== null && rawNorth !== undefined && !isNaN(rawNorth) ? rawNorth : elev;
 
@@ -778,8 +779,8 @@ export class VWorldViewshedEngine {
     radiusMeters = 1500
   ): TacticalViewshedResult {
     let elev = 120;
-    if (map.queryTerrainElevation) {
-      const q = map.queryTerrainElevation(originCoords);
+    if (typeof map.queryTerrainElevation === 'function') {
+      const q = trueTerrainElevation(map, originCoords);
       if (typeof q === 'number') elev = q;
     }
 
@@ -944,7 +945,7 @@ export class VWorldCutFillEngine {
       const coords = centroid.geometry.coordinates as [number, number];
 
       if (turf.booleanPointInPolygon(centroid, polyFeature)) {
-        const q = map.queryTerrainElevation?.(coords);
+        const q = trueTerrainElevation(map, coords);
         if (q === null || q === undefined || isNaN(q)) continue; // DEM 없는 셀은 120m로 지어내지 않고 건너뜀
         const elev = q;
 
@@ -952,7 +953,7 @@ export class VWorldCutFillEngine {
         elevations.push(elev);
 
         const eastCoords: [number, number] = [coords[0] + 0.0001, coords[1]];
-        const rawE2 = map.queryTerrainElevation ? map.queryTerrainElevation(eastCoords) : elev;
+        const rawE2 = typeof map.queryTerrainElevation === 'function' ? trueTerrainElevation(map, eastCoords) : elev;
         const e2 = rawE2 !== null && rawE2 !== undefined && !isNaN(rawE2) ? rawE2 : elev;
         const slopeDeg = (Math.atan(Math.abs(e2 - elev) / 10) * 180) / Math.PI;
 

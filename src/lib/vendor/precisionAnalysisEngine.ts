@@ -13,6 +13,7 @@
  * 8. 고해상도 브리핑 도면 저장 (CAD 표제란·범례·통계 합성 PNG/PDF 리포트)
  */
 
+import { trueTerrainElevation } from '@/utils/elevationCache';
 import * as turf from '@turf/turf';
 import type { Map as MapLibreMap } from 'maplibre-gl';
 import {
@@ -237,7 +238,7 @@ export class PrecisionAnalysisEngine {
     let elev = 135;
     if (typeof map.queryTerrainElevation === 'function') {
       try {
-        const q = map.queryTerrainElevation(lngLat);
+        const q = trueTerrainElevation(map, lngLat);
         if (q !== null && !isNaN(q)) elev = Math.round(q);
       } catch {}
     }
@@ -469,7 +470,7 @@ export class PrecisionAnalysisEngine {
     let originGroundElev = 120;
     if (typeof map.queryTerrainElevation === 'function') {
       try {
-        const q = map.queryTerrainElevation(origin);
+        const q = trueTerrainElevation(map, origin);
         if (q !== null && !isNaN(q)) originGroundElev = q;
       } catch {}
     }
@@ -504,7 +505,7 @@ export class PrecisionAnalysisEngine {
         let targetElev = originGroundElev;
         if (typeof map.queryTerrainElevation === 'function') {
           try {
-            const q = map.queryTerrainElevation(midCoords);
+            const q = trueTerrainElevation(map, midCoords);
             if (q !== null && !isNaN(q)) targetElev = q;
           } catch {}
         }
@@ -593,7 +594,7 @@ export class PrecisionAnalysisEngine {
       let elev = 135;
       if (typeof map.queryTerrainElevation === 'function') {
         try {
-          const q = map.queryTerrainElevation(coords);
+          const q = trueTerrainElevation(map, coords);
           if (q !== null && !isNaN(q)) elev = q;
         } catch {}
       }
@@ -678,8 +679,8 @@ export class PrecisionAnalysisEngine {
         let e2 = 120;
         if (typeof map.queryTerrainElevation === 'function') {
           try {
-            const q1 = map.queryTerrainElevation(coords);
-            const q2 = map.queryTerrainElevation([coords[0] + 0.0001, coords[1]]);
+            const q1 = trueTerrainElevation(map, coords);
+            const q2 = trueTerrainElevation(map, [coords[0] + 0.0001, coords[1]]);
             if (q1 !== null && !isNaN(q1)) e1 = q1;
             if (q2 !== null && !isNaN(q2)) e2 = q2;
           } catch {}
@@ -782,7 +783,7 @@ export class PrecisionAnalysisEngine {
         let elev = 120;
         if (typeof map.queryTerrainElevation === 'function') {
           try {
-            const q = map.queryTerrainElevation(coords);
+            const q = trueTerrainElevation(map, coords);
             if (q !== null && !isNaN(q)) elev = q;
           } catch {}
         }
@@ -931,7 +932,7 @@ export class PrecisionAnalysisEngine {
             let bElev = baseElevation;
             if (typeof map.queryTerrainElevation === 'function') {
               try {
-                const q = map.queryTerrainElevation(c.geometry.coordinates as [number, number]);
+                const q = trueTerrainElevation(map, c.geometry.coordinates as [number, number]);
                 if (q !== null && !isNaN(q)) bElev = q;
               } catch {}
             }

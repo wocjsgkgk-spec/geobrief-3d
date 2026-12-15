@@ -27,6 +27,7 @@
  *    - 연속지적 경계선 및 필지 속성 통합 렌더링
  */
 
+import { trueTerrainElevation } from '@/utils/elevationCache';
 import * as turf from '@turf/turf';
 import type { Map as MapLibreMap } from 'maplibre-gl';
 import { ViewshedResult, CutFillResult } from '@/types/map';
@@ -78,7 +79,7 @@ export function runViewshedSimulation(
   let originGroundElevation = 100;
   if (typeof map.queryTerrainElevation === 'function') {
     try {
-      const qElev = map.queryTerrainElevation(origin);
+      const qElev = trueTerrainElevation(map, origin);
       if (qElev !== null && qElev !== undefined && !isNaN(qElev)) {
         originGroundElevation = qElev;
       }
@@ -162,7 +163,7 @@ export function runViewshedSimulation(
       let targetGroundElev = originGroundElevation;
       if (typeof map.queryTerrainElevation === 'function') {
         try {
-          const qElev = map.queryTerrainElevation(midCoords);
+          const qElev = trueTerrainElevation(map, midCoords);
           if (qElev !== null && qElev !== undefined && !isNaN(qElev) && qElev !== 0) {
             targetGroundElev = qElev;
           }
@@ -337,7 +338,7 @@ export function runFloodSimulation(
           let groundElev = 100;
           if (typeof map.queryTerrainElevation === 'function') {
             try {
-              const q = map.queryTerrainElevation(centroidCoords);
+              const q = trueTerrainElevation(map, centroidCoords);
               if (q !== null && q !== undefined && !isNaN(q)) {
                 groundElev = q;
               }
@@ -490,7 +491,7 @@ export function runCutFillCalculation(
       let elev: number | null = null;
       if (typeof map.queryTerrainElevation === 'function') {
         try {
-          elev = map.queryTerrainElevation(coords);
+          elev = trueTerrainElevation(map, coords);
         } catch {
           elev = null;
         }

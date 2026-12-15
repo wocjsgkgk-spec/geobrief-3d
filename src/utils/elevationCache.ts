@@ -9,6 +9,15 @@
 
 import type maplibregl from 'maplibre-gl';
 
+/**
+ * 실제 해발고도(m). map.queryTerrainElevation은 지형 과장 배율이 곱해진 값이라(렌더링 배치용)
+ * 측정·분석 수치에 그대로 쓰면 배율 2×에서 표고·경사·토공량이 두 배가 된다.
+ */
+export function trueTerrainElevation(map: maplibregl.Map, lngLat: maplibregl.LngLatLike): number | null {
+  const v = map.queryTerrainElevation(lngLat);
+  return v == null ? v : v / (map.getTerrain()?.exaggeration || 1);
+}
+
 /** 이 줌 이상 DEM에서 얻은 고도만 확정값으로 캐시한다 (z11 이하는 산지에서 수십 m 오차) */
 const PRECISE_DEM_ZOOM = 12;
 

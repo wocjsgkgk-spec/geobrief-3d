@@ -358,9 +358,10 @@ export async function GET(req: NextRequest) {
   }
   const areaPyeong = Math.round(areaSqm * 0.3025 * 10) / 10;
 
-  let pnu = pnuParam || ((matchedMilitarySite as any)?.pnu || `${region?.admCode || '51130'}11000100420000`);
-  let address = addressParam || (matchedMilitarySite as any)?.address || (matchedMilitarySite ? `강원특별자치도 ${matchedMilitarySite.regionName} ${matchedMilitarySite.district}` : `강원특별자치도 ${regionName} 중앙로 42-1`);
-  let jibun = '42-1번지';
+  // 필지번호·주소를 지어내지 않는다: 예전 기본값(…11000100420000, '중앙로 42-1')은 실제 다른 필지라 그 공시지가가 조회될 수 있었다
+  let pnu = pnuParam || (matchedMilitarySite as any)?.pnu || '';
+  let address = addressParam || (matchedMilitarySite as any)?.address || (matchedMilitarySite ? `강원특별자치도 ${matchedMilitarySite.regionName} ${matchedMilitarySite.district}` : `강원특별자치도 ${regionName} (필지 조회 실패)`);
+  let jibun = '-';
   let jimok = matchedMilitarySite ? '국유지(군용지)' : '대';
   let zoningName = matchedMilitarySite ? matchedMilitarySite.zoning : '제2종일반주거지역';
   let maxBcRat = 60;
@@ -479,9 +480,12 @@ export async function GET(req: NextRequest) {
   }
 
   // 연속지적도 값보다 새 연도 공시가 있으면(매년 4월 말 공시 후 지적도 갱신이 늦다) 그 값을 현재 공시지가로
-  if (vworldPriceFetched && realHistory.size > 0) {
+  if (realHistory.size > 0) {
     const latest = Math.max(...realHistory.keys());
-    if (latest > priceYear) {
+    // 연속지적 조회가 실패해도 연도별 공시(NED) 값이 있으면 그 실제 값을 쓴다
+    if (!vworldPriceFetched || latest > priceYear) {
+      vworldPriceFetched = true;
+      if (priceSource !== 'vworld_cbnd_jiga') priceSource = 'vworld_ned_indvd_land_price';
       priceYear = latest;
       rawPricePerSqm = realHistory.get(latest)!;
     }

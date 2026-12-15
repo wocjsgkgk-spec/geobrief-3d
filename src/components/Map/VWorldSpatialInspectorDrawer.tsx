@@ -162,9 +162,8 @@ export const VWorldSpatialInspectorDrawer: React.FC<VWorldInspectorProps> = ({
     raw['시설구분'] ||
     categoryLabel;
 
-  const totalAreaSqm =
-    cadastralReport?.buildingReport?.totalAreaSqm ||
-    (cadastralReport?.areaReport?.areaSqm ? cadastralReport.areaReport.areaSqm * levels * 0.55 : 0);
+  // 연면적은 건축물대장 값만 쓴다(예전엔 대지면적×층수×0.55로 지어냈다). 0이면 '-' 표시
+  const totalAreaSqm = Number(cadastralReport?.buildingReport?.totalAreaSqm) || 0;
   const totalAreaPyeong = Math.round(totalAreaSqm * 0.3025);
 
   const parcelAreaSqm = cadastralReport?.areaReport?.areaSqm || 0;
@@ -1081,10 +1080,16 @@ export const VWorldSpatialInspectorDrawer: React.FC<VWorldInspectorProps> = ({
                 <div className="pt-1 border-t border-[#17281e] flex justify-between items-center">
                   <span className="text-slate-400">건축 연면적:</span>
                   <span className="font-mono font-bold text-emerald-300">
-                    {totalAreaSqm.toLocaleString()} ㎡{' '}
-                    <span className="text-[10px] text-slate-400 font-normal">
-                      (약 {totalAreaPyeong.toLocaleString()} 평)
-                    </span>
+                    {totalAreaSqm > 0 ? (
+                      <>
+                        {totalAreaSqm.toLocaleString()} ㎡{' '}
+                        <span className="text-[10px] text-slate-400 font-normal">
+                          (약 {totalAreaPyeong.toLocaleString()} 평)
+                        </span>
+                      </>
+                    ) : (
+                      '- (건축물대장 없음)'
+                    )}
                   </span>
                 </div>
               </div>

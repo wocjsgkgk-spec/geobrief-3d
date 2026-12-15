@@ -1,3 +1,4 @@
+import { trueTerrainElevation } from '@/utils/elevationCache';
 import * as turf from '@turf/turf';
 import type { Map as MapLibreMap } from 'maplibre-gl';
 import { Measure3DResult } from '@/types/map';
@@ -20,8 +21,8 @@ export function calculate3DMeasurement(
   );
 
   // 2. 시작점과 끝점 표고 (m)
-  const rawElev1 = map.queryTerrainElevation ? map.queryTerrainElevation(point1) : 0;
-  const rawElev2 = map.queryTerrainElevation ? map.queryTerrainElevation(point2) : 0;
+  const rawElev1 = typeof map.queryTerrainElevation === 'function' ? trueTerrainElevation(map, point1) : 0;
+  const rawElev2 = typeof map.queryTerrainElevation === 'function' ? trueTerrainElevation(map, point2) : 0;
   const elev1 = rawElev1 !== null && rawElev1 !== undefined ? rawElev1 : 0;
   const elev2 = rawElev2 !== null && rawElev2 !== undefined ? rawElev2 : 0;
 
@@ -47,8 +48,8 @@ export function calculate3DMeasurement(
     const midLat = point1[1] + (point2[1] - point1[1]) * fraction;
     const currentCoords: [number, number] = [midLng, midLat];
 
-    const rawCurrentElev = map.queryTerrainElevation
-      ? map.queryTerrainElevation(currentCoords)
+    const rawCurrentElev = typeof map.queryTerrainElevation === 'function'
+      ? trueTerrainElevation(map, currentCoords)
       : null;
     const currentElev =
       rawCurrentElev !== null && rawCurrentElev !== undefined
