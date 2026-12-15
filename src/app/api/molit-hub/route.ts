@@ -695,7 +695,7 @@ async function fetchMolitBldRgstHub(
   for (const sCd of sigunguCodesToTry) {
     try {
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 3500);
+      const timeoutId = setTimeout(() => controller.abort(), 6000); // 공공데이터포털은 첫 요청이 3~5초 걸릴 때가 있어 3.5초면 대장이 '없음'으로 나왔다
 
       const params = new URLSearchParams({
         serviceKey: normKey,

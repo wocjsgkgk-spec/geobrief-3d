@@ -367,6 +367,9 @@ export async function GET(req: NextRequest) {
   let maxVlRat = 250;
 
   // 3. 브이월드 연속지적도(LP_PA_CBND_BUBUN) 및 용도지역(LT_C_UQ111) 실시간 질의
+  // 군 유휴부지 분석이면 부지 중심 필지의 공시지가·용도지역을 쓴다(예전엔 클릭한 주변 건물 필지 가격으로 부지 전체 보상가를 냈다)
+  const siteCenter = (matchedMilitarySite?.center || (matchedMilitarySite as any)?.coords) as [number, number] | undefined;
+  const [qLng, qLat] = siteCenter || [lng, lat];
   const vKey = getVworldKey();
   let vworldPriceFetched = false;
   let rawPricePerSqm = 0;
@@ -386,7 +389,7 @@ export async function GET(req: NextRequest) {
         const zUrl = assertSafeUpstreamUrl(
           `https://api.vworld.kr/req/data?service=data&request=GetFeature&data=LT_C_UQ111&key=${encodeURIComponent(
             vKey
-          )}&domain=${encodeURIComponent(getVworldDomain())}&geomFilter=POINT(${lng}%20${lat})&crs=EPSG:4326&size=1&geometry=false&attribute=true`
+          )}&domain=${encodeURIComponent(getVworldDomain())}&geomFilter=POINT(${qLng}%20${qLat})&crs=EPSG:4326&size=1&geometry=false&attribute=true`
         );
         const zRes = await fetch(zUrl, { signal: controller.signal, cache: 'no-store' });
         if (zRes.ok) {
@@ -410,7 +413,7 @@ export async function GET(req: NextRequest) {
         const cbndUrl = assertSafeUpstreamUrl(
           `https://api.vworld.kr/req/data?service=data&request=GetFeature&data=LP_PA_CBND_BUBUN&key=${encodeURIComponent(
             vKey
-          )}&domain=${encodeURIComponent(getVworldDomain())}&geomFilter=POINT(${lng}%20${lat})&crs=EPSG:4326&size=1&geometry=true&attribute=true`
+          )}&domain=${encodeURIComponent(getVworldDomain())}&geomFilter=POINT(${qLng}%20${qLat})&crs=EPSG:4326&size=1&geometry=true&attribute=true`
         );
         const cbndRes = await fetch(cbndUrl, { signal: controller.signal, cache: 'no-store' });
         clearTimeout(timeoutId);
@@ -435,7 +438,7 @@ export async function GET(req: NextRequest) {
             if (feat.geometry) {
               try {
                 const polyArea = Math.round(turf.area(feat) * 10) / 10;
-                if (polyArea > 10 && !areaParam) {
+                if (polyArea > 10 && !areaParam && !matchedMilitarySite) { // 부지 분석은 부지 전체 면적 유지
                   areaSqm = polyArea;
                 }
               } catch {

@@ -311,7 +311,7 @@ export async function GET(req: NextRequest) {
     // 예전엔 시·군 코드만 보내 기본 법정동(11000) 목록에서 본번만 같으면 다른 동네 건물을 붙였다.
     if (/^\d{19}$/.test(pnu)) {
       const q = `sigunguCd=${pnu.slice(0, 5)}&bjdongCd=${pnu.slice(5, 10)}&bun=${pnu.slice(11, 15)}&ji=${pnu.slice(15, 19)}`;
-      const bldRes = await fetch(`${origin}/api/molit-hub?service=building-register&${q}`, { cache: 'no-store', signal: AbortSignal.timeout(8000) });
+      const bldRes = await fetch(`${origin}/api/molit-hub?service=building-register&${q}`, { cache: 'no-store', signal: AbortSignal.timeout(13000) });
       if (bldRes.ok) {
         const bldData = await bldRes.json();
         // 실시간 조회 결과만 인정(캐시 폴백 목록은 이 필지 건물이 아니다)
