@@ -266,6 +266,9 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
   private groundShadowMaterial: THREE.MeshBasicMaterial | null = null;
   private shadowPosBuf: Float32Array = new Float32Array(300000);
   private shadowPosIdx: number = 0;
+  /** 지형에 깔리는(드레이프) 건물 그림자 폴리곤(경위도). 3D 메쉬 그림자는 렌더 지형보다 낮아 묻혔다. */
+  private shadowRings: [number, number][][] = [];
+  private static readonly SHADOW_SOURCE_ID = 'rkc-building-shadows';
   private shadowSunDirX: number = -0.58;
   private shadowSunDirZ: number = -0.45;
   private currentBuildingSlot: number = 0;
@@ -385,6 +388,55 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
     return this.persistentBuildingMap.values();
   }
 
+  /** Andrew 단조 사슬 볼록껍질(닫힌 고리로 반환). */
+  private static convexHull(pts: [number, number][]): [number, number][] {
+    const p = pts.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    if (p.length < 3) return [];
+    const cross = (o: number[], a: number[], b: number[]) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+    const lower: [number, number][] = [];
+    for (const q of p) {
+      while (lower.length >= 2 && cross(lower[lower.length - 2], lower[lower.length - 1], q) <= 0) lower.pop();
+      lower.push(q);
+    }
+    const upper: [number, number][] = [];
+    for (let i = p.length - 1; i >= 0; i--) {
+      const q = p[i];
+      while (upper.length >= 2 && cross(upper[upper.length - 2], upper[upper.length - 1], q) <= 0) upper.pop();
+      upper.push(q);
+    }
+    const ring = lower.slice(0, -1).concat(upper.slice(0, -1));
+    return ring.length >= 3 ? [...ring, ring[0]] : [];
+  }
+
+  /** 그림자를 MapLibre fill 레이어로 지형에 깔아 그린다(3D 건물 레이어 아래). */
+  private syncShadowLayer(): void {
+    const map = this.map;
+    if (!map || !map.isStyleLoaded()) return;
+    const id = RealisticKoreanCityLayer.SHADOW_SOURCE_ID;
+    const data: GeoJSON.FeatureCollection = {
+      type: 'FeatureCollection',
+      features: [{ type: 'Feature', properties: {}, geometry: { type: 'MultiPolygon', coordinates: this.shadowRings.map((r) => [r]) } }],
+    };
+    const src = map.getSource(id) as maplibregl.GeoJSONSource | undefined;
+    if (src) {
+      src.setData(data);
+    } else {
+      map.addSource(id, { type: 'geojson', data, tolerance: 0.2 });
+      map.addLayer(
+        {
+          id,
+          type: 'fill',
+          source: id,
+          minzoom: 14,
+          // 한 피처(MultiPolygon)로 그려 겹친 그림자가 두 번 진해지지 않게 한다
+          paint: { 'fill-color': '#0b1220', 'fill-opacity': ['interpolate', ['linear'], ['zoom'], 14, 0, 15.5, 0.34], 'fill-antialias': false },
+          layout: { visibility: this.isVisible ? 'visible' : 'none' },
+        },
+        map.getLayer('realistic-korean-city-layer') ? 'realistic-korean-city-layer' : undefined
+      );
+    }
+  }
+
   public setVisible(visible: boolean): void {
     this.isVisible = visible;
     if (this.masterMesh) {
@@ -397,6 +449,9 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
       this.groundShadowMesh.visible = visible;
     }
     this.roadSignGroup.visible = false;
+    if (this.map?.getLayer(RealisticKoreanCityLayer.SHADOW_SOURCE_ID)) {
+      this.map.setLayoutProperty(RealisticKoreanCityLayer.SHADOW_SOURCE_ID, 'visibility', visible ? 'visible' : 'none');
+    }
     this.bridgeGroup.visible = false;
     this.tunnelGroup.visible = false;
   }
@@ -1496,6 +1551,7 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
     this.builtBuildingKeys.clear();
     this.centroidSpatialGrid.clear();
     this.shadowPosIdx = 0;
+    this.shadowRings = [];
     for (let s = 0; s < RealisticKoreanCityLayer.NUM_SLOTS; s++) {
       this.slotPosIdx[s] = 0;
       this.slotUvIdx[s] = 0;
@@ -2300,31 +2356,26 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
       });
 
       // [V-World 60fps 1-Draw-Call 지면 투영 건물 그림자]
-      const shadowLen = Math.min(height * 0.45, 14.0);
-      const sx = this.shadowSunDirX * shadowLen;
-      const sz = this.shadowSunDirZ * shadowLen;
-      const sy = baseElev + 0.08;
-      const neededFloats = this.shadowPosIdx + pts2D.length * 18;
-      if (neededFloats > this.shadowPosBuf.length) {
-        const nextBuf = new Float32Array(Math.max(this.shadowPosBuf.length * 2, neededFloats + 60000));
-        nextBuf.set(this.shadowPosBuf.subarray(0, this.shadowPosIdx));
-        this.shadowPosBuf = nextBuf;
+      // 태양광(sunLight) 반대쪽으로, 높이÷tan(태양고도) 길이만큼 드리운다(최대 50m).
+      // baseElev는 가장 낮은 모서리보다 0.8m 아래(기초)라 그대로 쓰면 그림자가 땅에 묻혀 안 보였다.
+      const sp0 = this.sunLight?.position;
+      const sunUp = sp0 && sp0.y > 1 ? sp0.y : 1;
+      let sx = sp0 ? (-sp0.x / sunUp) * height : this.shadowSunDirX * height;
+      let sz = sp0 ? (-sp0.z / sunUp) * height : this.shadowSunDirZ * height;
+      const sLen = Math.hypot(sx, sz);
+      if (sLen > 50) {
+        sx *= 50 / sLen;
+        sz *= 50 / sLen;
       }
-      for (let ei = 0; ei < pts2D.length; ei++) {
-        const ep0 = pts2D[ei];
-        const ep1 = pts2D[(ei + 1) % pts2D.length];
-        const sp = this.shadowPosIdx;
-        const b = this.shadowPosBuf;
-        // Tri 1: ep0 -> ep1 -> ep1+s
-        b[sp] = ep0.x; b[sp + 1] = sy; b[sp + 2] = ep0.z;
-        b[sp + 3] = ep1.x; b[sp + 4] = sy; b[sp + 5] = ep1.z;
-        b[sp + 6] = ep1.x + sx; b[sp + 7] = sy; b[sp + 8] = ep1.z + sz;
-        // Tri 2: ep0 -> ep1+s -> ep0+s
-        b[sp + 9] = ep0.x; b[sp + 10] = sy; b[sp + 11] = ep0.z;
-        b[sp + 12] = ep1.x + sx; b[sp + 13] = sy; b[sp + 14] = ep1.z + sz;
-        b[sp + 15] = ep0.x + sx; b[sp + 16] = sy; b[sp + 17] = ep0.z + sz;
-        this.shadowPosIdx += 18;
+      // 지붕 테두리가 해 반대쪽으로 밀린 자리까지 이은 볼록껍질 = 그림자(바닥은 건물이 가린다)
+      const dLng = sx / (111320 * Math.cos((cLat * Math.PI) / 180));
+      const dLat = -sz / 110540; // +z가 남쪽
+      const hullPts: [number, number][] = [];
+      for (const c of rawCoords) {
+        hullPts.push([c[0], c[1]], [c[0] + dLng, c[1] + dLat]);
       }
+      const hull = RealisticKoreanCityLayer.convexHull(hullPts);
+      if (hull.length >= 3) this.shadowRings.push(hull);
 
       anyBuilt = true;
     }
@@ -2687,6 +2738,7 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
       this.options.onBuildingCountChange?.(this.builtBuildingKeys.size);
     }
 
+    this.syncShadowLayer();
     // 2-A2. [V-World 60fps 지면 투영 건물 그림자 단일 메쉬 동기화]
     if (this.shadowPosIdx > 0 && this.groundShadowMaterial) {
       const shadowVertCount = this.shadowPosIdx / 3;
