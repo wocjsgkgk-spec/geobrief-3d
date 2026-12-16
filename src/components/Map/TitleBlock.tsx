@@ -22,7 +22,7 @@ export const TitleBlock: React.FC<TitleBlockProps> = ({ siteName }) => {
 
   if (!isVisible) {
     return (
-      <div className="absolute bottom-4 right-4 z-20">
+      <div className="absolute bottom-4 right-4 max-md:bottom-[4.25rem] z-20">
         <button
           onClick={toggleTitleBlock}
           className="bg-[#0b1310]/95 backdrop-blur-md border border-emerald-500/60 hover:border-emerald-400 px-3 py-2 rounded-xl shadow-xl text-xs font-bold text-emerald-300 hover:text-white flex items-center gap-1.5 transition-all group whitespace-nowrap ring-1 ring-emerald-500/30"
@@ -50,7 +50,7 @@ export const TitleBlock: React.FC<TitleBlockProps> = ({ siteName }) => {
   const positionClasses =
     position === 'top-right'
       ? 'top-16 right-6'
-      : 'bottom-4 right-4';
+      : 'bottom-4 right-4 max-md:bottom-[4.25rem] max-md:left-2 max-md:right-2';
 
   return (
     <div className={`absolute ${positionClasses} z-20 select-none animate-fade-in pointer-events-auto transition-all duration-200`}>

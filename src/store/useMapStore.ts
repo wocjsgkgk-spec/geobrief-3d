@@ -454,6 +454,7 @@ interface MapStoreState {
 
   // 모바일 반응형 제어 패널 서랍 토글
   isMobilePanelOpen: boolean;
+  isInspectorOpen: boolean; // 건물·필지 정보창이 열려 있는지(모바일 플로팅 버튼이 가리지 않게)
   toggleMobilePanel: () => void;
   setIsMobilePanelOpen: (val: boolean) => void;
 
@@ -1330,6 +1331,7 @@ export const useMapStore = create<MapStoreState>()(
 
       // 모바일 반응형 제어 패널 서랍 토글
       isMobilePanelOpen: false,
+      isInspectorOpen: false,
       toggleMobilePanel: () => set((state) => ({ isMobilePanelOpen: !state.isMobilePanelOpen })),
       setIsMobilePanelOpen: (isMobilePanelOpen) => set({ isMobilePanelOpen }),
 

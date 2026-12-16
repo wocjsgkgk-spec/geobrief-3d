@@ -1716,6 +1716,9 @@ export const MapViewer: React.FC = () => {
 
   // [3단계: 연속지적도 + 용도지역 + 건축물대장 4대 실측 분석 리포트 카드 상태]
   const [cadastralReport, setCadastralReport] = useState<any | null>(null);
+  useEffect(() => {
+    useMapStore.setState({ isInspectorOpen: Boolean(selectedBuilding || cadastralReport) });
+  }, [selectedBuilding, cadastralReport]);
   const [isAnalyzingCadastral, setIsAnalyzingCadastral] = useState<boolean>(false);
   const [copiedReport, setCopiedReport] = useState<boolean>(false);
   const [buffer500mActive, setBuffer500mActive] = useState<boolean>(false);
@@ -1727,7 +1730,11 @@ export const MapViewer: React.FC = () => {
     bridges: string[];
     radiusMeters: number;
   } | null>(null);
-  const [showPolygonHUD, setShowPolygonHUD] = useState<boolean>(true);
+  // 모바일(폭 768px 미만)은 화면이 좁아 정보 패널을 처음엔 접어 두고 버튼으로 연다
+  const [showPolygonHUD, setShowPolygonHUD] = useState<boolean>(() => typeof window === 'undefined' || window.innerWidth >= 768);
+  useEffect(() => {
+    if (window.innerWidth < 768) useMapStore.setState({ showLegendBox: false, showTitleBlock: false, showAccessibilityTable: false });
+  }, []);
   const [showPolygonLabel, setShowPolygonLabel] = useState<boolean>(true);
 
   const handleCloseCadastralReport = useCallback(() => {
@@ -7924,6 +7931,7 @@ export const MapViewer: React.FC = () => {
         <div
           id="map-debug-overlay"
           className={`absolute bottom-8 left-4 z-20 pointer-events-none transition-all text-xs font-mono rounded-lg shadow-xl backdrop-blur-md border ${
+            debugErrors.length > 0 ? '' : 'hidden md:block '}${
             debugErrors.length > 0
               ? 'bg-red-950/95 border-red-500 text-red-200 p-3 max-h-56 overflow-y-auto max-w-xl'
               : 'bg-black/80 border-emerald-500/60 text-emerald-300 px-3 py-1.5'
@@ -7996,7 +8004,7 @@ export const MapViewer: React.FC = () => {
         {/* [화면 중앙 3D 마스터 모드 스위처 (실사 3D & 클린화이트 단독 유지)] */}
         <div
           id="quick-3d-mode-switcher"
-          className="absolute top-20 left-1/2 -translate-x-1/2 z-20 pointer-events-auto select-none flex items-center bg-[#0b1410]/95 backdrop-blur-md border border-emerald-500/60 rounded-full px-2.5 py-1.5 shadow-[0_4px_25px_rgba(0,0,0,0.6)] ring-1 ring-emerald-500/30 gap-2"
+          className="absolute top-20 left-1/2 -translate-x-1/2 z-20 pointer-events-auto select-none hidden md:flex items-center bg-[#0b1410]/95 backdrop-blur-md border border-emerald-500/60 rounded-full px-2.5 py-1.5 shadow-[0_4px_25px_rgba(0,0,0,0.6)] ring-1 ring-emerald-500/30 gap-2"
         >
           <button
             id="btn-3d-mode-facade"
@@ -8209,7 +8217,7 @@ export const MapViewer: React.FC = () => {
           />
         )}
         {/* 필지 선택으로 부지 경계 지정 */}
-        <div className="absolute bottom-28 left-6 z-20 flex flex-col items-start gap-1 text-xs">
+        <div className="absolute bottom-28 left-6 max-md:bottom-[8.5rem] z-20 flex flex-col items-start gap-1 text-xs">
           {parcelPick.active && (
             <div className="bg-[#0b1310]/95 border border-amber-500/60 rounded-xl px-3 py-2 text-slate-200 max-w-[260px]">
               <div className="font-bold text-amber-300 mb-1">필지 선택 {parcelPick.feats.length}개 · {Math.round(parcelPick.feats.reduce((t, f) => t + (f.properties.areaSqm || 0), 0)).toLocaleString()}㎡</div>
@@ -8256,7 +8264,7 @@ export const MapViewer: React.FC = () => {
 
         {/* 지형 단면 분석 플로팅 퀵 버튼 */}
         {completedPolygon && (
-          <div className="absolute bottom-16 left-6 z-20">
+          <div className="absolute bottom-16 left-6 max-md:bottom-24 z-20">
             <button
               onClick={() => setShowTerrainProfile(true)}
               className="bg-[#121914]/90 backdrop-blur-md border border-emerald-500/50 hover:border-emerald-400 px-3 py-1.5 rounded-lg shadow-xl text-xs font-bold text-emerald-300 hover:text-white flex items-center gap-1.5 transition-all group"
@@ -9098,7 +9106,7 @@ export const MapViewer: React.FC = () => {
         {showLegendBox && <LegendBox />}
 
         {/* 16:9 규격 워터마크 태그 */}
-        <div className="absolute bottom-2 left-1/2 -translate-x-1/2 pointer-events-none z-10">
+        <div className="absolute bottom-2 left-1/2 -translate-x-1/2 pointer-events-none z-10 hidden md:block">
           <span className="text-[10px] tracking-wider text-slate-400/60 font-mono uppercase bg-black/40 px-2 py-0.5 rounded backdrop-blur-sm border border-white/5">
             16:9 Widescreen Briefing Viewport (3840×2160 Target)
           </span>

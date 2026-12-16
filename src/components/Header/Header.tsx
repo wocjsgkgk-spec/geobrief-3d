@@ -231,7 +231,7 @@ export const Header: React.FC = () => {
         <div className="flex items-center justify-center w-8 h-8 rounded-lg bg-[#1e3a2b] border border-[#2d5740] text-emerald-400 shadow-inner flex-shrink-0">
           <Mountain className="w-5 h-5" />
         </div>
-        <div className="min-w-0">
+        <div className="min-w-0 hidden sm:block">
           <div className="flex items-center space-x-1.5 sm:space-x-2">
             <span className="font-bold text-sm sm:text-base tracking-wider text-slate-100 whitespace-nowrap">
               GeoBrief <span className="text-emerald-400">3D</span>
@@ -251,7 +251,7 @@ export const Header: React.FC = () => {
       </div>
 
       {/* 2. 중앙: 통합 검색창 & 풀옵션 드롭다운 메뉴바 */}
-      <div ref={toolbarRef} className="flex items-center space-x-1 sm:space-x-1.5 md:space-x-2 flex-shrink min-w-0 mx-1 sm:mx-2 relative">
+      <div ref={toolbarRef} className="flex items-center space-x-1 sm:space-x-1.5 md:space-x-2 flex-shrink min-w-0 mx-1 sm:mx-2 relative max-md:flex-1 max-md:overflow-x-auto max-md:[scrollbar-width:none] max-md:py-1">
         {/* [🔍 강원 전 지역 주소·지번·부지 검색] 입력창 */}
         <div className="w-28 sm:w-36 md:w-44 lg:w-56 xl:w-64 flex-shrink">
           <GangwonUnifiedSearch />
@@ -277,7 +277,7 @@ export const Header: React.FC = () => {
           </button>
 
           {activeDropdown === 'site' && (
-            <div className="absolute top-11 left-0 w-96 bg-[#111a14]/98 backdrop-blur-xl border border-[#2a4030] rounded-xl shadow-2xl p-2.5 z-50 flex flex-col space-y-2 animate-in fade-in zoom-in-95 duration-100 max-h-[82vh] overflow-y-auto">
+            <div className="fixed left-2 right-2 top-14 md:absolute md:top-11 md:left-0 md:right-auto md:w-96 bg-[#111a14]/98 backdrop-blur-xl border border-[#2a4030] rounded-xl shadow-2xl p-2.5 z-50 flex flex-col space-y-2 animate-in fade-in zoom-in-95 duration-100 max-h-[82vh] overflow-y-auto">
               <div className="grid grid-cols-2 gap-1 bg-[#0b130e] p-1 rounded-lg border border-[#203425]">
                 <button
                   onClick={() => setSiteTab('regions')}
@@ -448,7 +448,7 @@ export const Header: React.FC = () => {
           </button>
 
           {activeDropdown === 'view' && (
-            <div className="absolute top-11 left-0 w-64 bg-[#141d17]/95 backdrop-blur-xl border border-[#2a3e31] rounded-xl shadow-2xl p-1.5 z-50 flex flex-col space-y-1 animate-in fade-in zoom-in-95 duration-100">
+            <div className="fixed left-2 right-2 top-14 max-h-[75vh] overflow-y-auto md:max-h-none md:overflow-visible md:absolute md:top-11 md:left-0 md:right-auto md:w-64 bg-[#141d17]/95 backdrop-blur-xl border border-[#2a3e31] rounded-xl shadow-2xl p-1.5 z-50 flex flex-col space-y-1 animate-in fade-in zoom-in-95 duration-100">
               <button
                 onClick={() => {
                   toggleViewMode();
@@ -710,7 +710,7 @@ export const Header: React.FC = () => {
           </button>
 
           {activeDropdown === 'analysis' && (
-            <div className="absolute top-11 left-0 w-72 bg-[#141d17]/95 backdrop-blur-xl border border-[#2a3e31] rounded-xl shadow-2xl p-1.5 z-50 flex flex-col space-y-1 animate-in fade-in zoom-in-95 duration-100">
+            <div className="fixed left-2 right-2 top-14 max-h-[75vh] overflow-y-auto md:max-h-none md:overflow-visible md:absolute md:top-11 md:left-0 md:right-auto md:w-72 bg-[#141d17]/95 backdrop-blur-xl border border-[#2a3e31] rounded-xl shadow-2xl p-1.5 z-50 flex flex-col space-y-1 animate-in fade-in zoom-in-95 duration-100">
               <button
                 onClick={() => {
                   setShowTerrainProfile(true);
@@ -933,7 +933,7 @@ export const Header: React.FC = () => {
           </button>
 
           {activeDropdown === 'tactical' && (
-            <div className="absolute top-11 left-0 w-72 bg-[#141d17]/95 backdrop-blur-xl border border-[#2a3e31] rounded-xl shadow-2xl p-1.5 z-50 flex flex-col space-y-1 animate-in fade-in zoom-in-95 duration-100">
+            <div className="fixed left-2 right-2 top-14 max-h-[75vh] overflow-y-auto md:max-h-none md:overflow-visible md:absolute md:top-11 md:left-0 md:right-auto md:w-72 bg-[#141d17]/95 backdrop-blur-xl border border-[#2a3e31] rounded-xl shadow-2xl p-1.5 z-50 flex flex-col space-y-1 animate-in fade-in zoom-in-95 duration-100">
               <button
                 onClick={() => {
                   toggleViewshedMode();
@@ -1138,7 +1138,7 @@ export const Header: React.FC = () => {
           </button>
 
           {activeDropdown === 'export' && (
-            <div className="absolute top-11 left-0 w-64 bg-[#141d17]/95 backdrop-blur-xl border border-[#2a3e31] rounded-xl shadow-2xl p-1.5 z-50 flex flex-col space-y-1 animate-in fade-in zoom-in-95 duration-100">
+            <div className="fixed left-2 right-2 top-14 max-h-[75vh] overflow-y-auto md:max-h-none md:overflow-visible md:absolute md:top-11 md:left-0 md:right-auto md:w-64 bg-[#141d17]/95 backdrop-blur-xl border border-[#2a3e31] rounded-xl shadow-2xl p-1.5 z-50 flex flex-col space-y-1 animate-in fade-in zoom-in-95 duration-100">
               <button
                 onClick={() => {
                   toggleTitleBlock();

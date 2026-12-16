@@ -55,7 +55,7 @@ export const AccessibilityTableOverlay: React.FC = () => {
     return (
       <button
         onClick={toggleAccessibilityTable}
-        className="absolute bottom-16 left-[14rem] z-20 bg-[#0b1310]/95 backdrop-blur-md border border-emerald-500/60 hover:border-emerald-400 px-3 py-1.5 rounded-xl shadow-xl text-xs font-bold text-emerald-300 hover:text-white whitespace-nowrap"
+        className="absolute bottom-16 left-[14rem] max-md:left-auto max-md:right-4 max-md:bottom-[6.75rem] z-20 bg-[#0b1310]/95 backdrop-blur-md border border-emerald-500/60 hover:border-emerald-400 px-3 py-1.5 rounded-xl shadow-xl text-xs font-bold text-emerald-300 hover:text-white whitespace-nowrap"
         title="입지 및 교통 접근성 요약 다시 열기"
       >
         접근성 요약 열기

@@ -47,6 +47,7 @@ export default function Home() {
   const isSidebarCollapsed = useMapStore((s) => s.isSidebarCollapsed);
   const toggleSidebarCollapse = useMapStore((s) => s.toggleSidebarCollapse);
   const isMobilePanelOpen = useMapStore((s) => s.isMobilePanelOpen);
+  const isInspectorOpen = useMapStore((s) => s.isInspectorOpen);
   const toggleMobilePanel = useMapStore((s) => s.toggleMobilePanel);
   const setIsMobilePanelOpen = useMapStore((s) => s.setIsMobilePanelOpen);
   const isCustom3DTilesModalOpen = useMapStore((s) => s.isCustom3DTilesModalOpen);
@@ -219,7 +220,7 @@ export default function Home() {
           )}
 
           {/* 모바일 전용 플로팅 토글 퀵 버튼 */}
-          <div className="md:hidden absolute bottom-5 right-4 z-30">
+          <div className={`md:hidden absolute bottom-5 right-4 z-30 ${isInspectorOpen && !isMobilePanelOpen ? 'hidden' : ''}`}>
             <button
               onClick={toggleMobilePanel}
               className="px-4 py-2.5 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-2xl flex items-center gap-1.5 border border-emerald-400/50 ring-2 ring-black/60 transition-all active:scale-95"

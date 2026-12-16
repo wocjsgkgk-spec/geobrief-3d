@@ -86,12 +86,12 @@ export const BriefingHeader: React.FC = () => {
         </button>
 
         {isBorderDistrict && borderSecurityVisible && (
-          <div className="flex items-center space-x-1.5 px-3 py-2 rounded-xl bg-rose-950/90 border border-rose-500/80 text-rose-200 shadow-xl text-xs font-extrabold select-none animate-pulse">
+          <div className="hidden md:flex items-center space-x-1.5 px-3 py-2 rounded-xl bg-rose-950/90 border border-rose-500/80 text-rose-200 shadow-xl text-xs font-extrabold select-none animate-pulse">
             <ShieldAlert className="w-4 h-4 text-rose-400 flex-shrink-0" />
             <span>접경·안보 관제 권역</span>
           </div>
         )}
-        <div className="bg-[#121814]/90 backdrop-blur-md border border-[#2b3a2e] px-3.5 py-2 rounded-xl shadow-2xl text-right text-[10px] space-y-1 transition-all hover:border-emerald-500/60 group">
+        <div className="hidden md:block bg-[#121814]/90 backdrop-blur-md border border-[#2b3a2e] px-3.5 py-2 rounded-xl shadow-2xl text-right text-[10px] space-y-1 transition-all hover:border-emerald-500/60 group">
         <div className="flex items-center justify-end space-x-1.5 text-slate-300">
           <Building2 className="w-3 h-3 text-emerald-400 flex-shrink-0" />
           <input
