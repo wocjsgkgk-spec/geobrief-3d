@@ -499,10 +499,17 @@ export const VWorldSpatialInspectorDrawer: React.FC<VWorldInspectorProps> = ({
                     ? `부지 내 ${landPriceApiData.siteParcelSummary.parcelCount.toLocaleString()}필지 면적가중 평균 공시지가`
                     : landPriceApiData?.sourceMeta?.isRealtimeVworld
                     ? `V-World 개별공시지가 ${landPriceApiData?.landPrice?.standardYear ?? ''}`
+                    : isPriceLoading
+                    ? '공시지가 조회 중'
                     : '추정값 (공시지가 조회 실패)'}
                 </span>
               </div>
 
+              {/* 조회 전에는 임시 단가·면적으로 만든 숫자를 보이지 않는다 */}
+              {isPriceLoading && !landPriceApiData ? (
+                <p className="text-[10.5px] text-slate-400 py-3 text-center">V-World 공시지가·필지 정보를 조회하고 있습니다…</p>
+              ) : (
+              <>
               {/* 4대 주요 지표 카드 */}
               <div className="grid grid-cols-2 gap-1.5 text-center">
                 <div className="bg-[#091510] p-2 rounded-lg border border-[#1d3828]">
@@ -881,6 +888,8 @@ export const VWorldSpatialInspectorDrawer: React.FC<VWorldInspectorProps> = ({
                   <span>보고서 출력 / PDF</span>
                 </button>
               </div>
+              </>
+              )}
             </div>
           )}
 
