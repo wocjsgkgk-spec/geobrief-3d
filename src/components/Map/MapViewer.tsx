@@ -5385,6 +5385,67 @@ export const MapViewer: React.FC = () => {
     }
   }, [polygonStyle, isMapLoaded]);
 
+  // [필지 선택으로 부지 경계 지정] 클릭한 필지의 실제 지적 경계(V-World 연속지적도)를 합쳐 부지 다각형으로 쓴다
+  const [parcelPick, setParcelPick] = useState<{ active: boolean; feats: any[]; msg: string }>({ active: false, feats: [], msg: '' });
+  const parcelPickActive = parcelPick.active;
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !isMapLoaded || !parcelPickActive) return;
+    map.getCanvas().style.cursor = 'crosshair';
+    const onClick = async (e: maplibregl.MapMouseEvent) => {
+      try {
+        const res = await fetch(`/api/parcels-in-area?lng=${e.lngLat.lng}&lat=${e.lngLat.lat}`);
+        const f = await res.json();
+        if (!res.ok || !f?.geometry) {
+          setParcelPick((p) => ({ ...p, msg: f?.error || '필지를 찾지 못했습니다' }));
+          return;
+        }
+        setParcelPick((p) => {
+          const has = p.feats.some((x) => x.properties.pnu === f.properties.pnu);
+          return { ...p, msg: '', feats: has ? p.feats.filter((x) => x.properties.pnu !== f.properties.pnu) : [...p.feats, f] };
+        });
+      } catch {
+        setParcelPick((p) => ({ ...p, msg: '필지 조회 실패' }));
+      }
+    };
+    map.on('click', onClick);
+    return () => {
+      map.off('click', onClick);
+      map.getCanvas().style.cursor = '';
+    };
+  }, [isMapLoaded, parcelPickActive]);
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !isMapLoaded) return;
+    const data = { type: 'FeatureCollection', features: parcelPick.active ? parcelPick.feats : [] } as any;
+    const src = map.getSource('parcel-pick') as maplibregl.GeoJSONSource | undefined;
+    if (src) src.setData(data);
+    else if (parcelPick.active) {
+      map.addSource('parcel-pick', { type: 'geojson', data });
+      map.addLayer({ id: 'parcel-pick-fill', type: 'fill', source: 'parcel-pick', paint: { 'fill-color': '#f59e0b', 'fill-opacity': 0.35 } });
+      map.addLayer({ id: 'parcel-pick-line', type: 'line', source: 'parcel-pick', paint: { 'line-color': '#fbbf24', 'line-width': 2 } });
+    }
+  }, [isMapLoaded, parcelPick]);
+  const applyParcelPick = () => {
+    if (parcelPick.feats.length === 0) return;
+    let merged: any = parcelPick.feats[0];
+    try {
+      if (parcelPick.feats.length > 1) merged = turf.union(turf.featureCollection(parcelPick.feats as any));
+    } catch {
+      setParcelPick((p) => ({ ...p, msg: '필지 경계 합치기 실패' }));
+      return;
+    }
+    const g = merged?.geometry;
+    // 떨어진 필지가 섞이면 MultiPolygon: 가장 큰 덩어리만 부지로 쓰고 알린다
+    const polys: number[][][][] = g?.type === 'MultiPolygon' ? g.coordinates : g?.type === 'Polygon' ? [g.coordinates] : [];
+    if (polys.length === 0) return;
+    const largest = polys.reduce((a, b) => (turf.area(turf.polygon(b)) > turf.area(turf.polygon(a)) ? b : a));
+    useMapStore.setState({ drawingPoints: largest[0].slice(0, -1) as [number, number][] });
+    completePolygonDrawing();
+    setShowPolygonHUD(true);
+    setParcelPick({ active: false, feats: [], msg: polys.length > 1 ? '떨어진 필지는 제외하고 가장 큰 연속 구역만 지정했습니다' : '' });
+  };
+
   // 다각형이 떠 있는 동안 건물이 더 로드되면 '구역 내 건물' 수를 다시 센다(1.5초 이상 간격)
   const hasPolygonRef = useRef(false);
   hasPolygonRef.current = Boolean(completedPolygon);
@@ -5619,7 +5680,8 @@ export const MapViewer: React.FC = () => {
         isArrowMode ||
         isSensorPlacementMode ||
         losAnalysis.isActive ||
-        placingFacilityPreset
+        placingFacilityPreset ||
+        parcelPickActive
       ) {
         if (hoverTimer) clearTimeout(hoverTimer);
         return;
@@ -5677,7 +5739,8 @@ export const MapViewer: React.FC = () => {
         isArrowMode ||
         isSensorPlacementMode ||
         losAnalysis.isActive ||
-        placingFacilityPreset
+        placingFacilityPreset ||
+        parcelPickActive
       )
         return;
 
@@ -5938,6 +6001,7 @@ export const MapViewer: React.FC = () => {
     isSensorPlacementMode,
     losAnalysis.isActive,
     placingFacilityPreset,
+    parcelPickActive,
   ]);
 
   // 지도 이동 시 건물 팝업 화면 좌표 동기화 (DOM 직접 조작 방식으로 리렌더링 차단)
@@ -8133,6 +8197,32 @@ export const MapViewer: React.FC = () => {
             onOpenCutFillModal={toggleCutFill}
           />
         )}
+        {/* 필지 선택으로 부지 경계 지정 */}
+        <div className="absolute bottom-28 left-6 z-20 flex flex-col items-start gap-1 text-xs">
+          {parcelPick.active && (
+            <div className="bg-[#0b1310]/95 border border-amber-500/60 rounded-xl px-3 py-2 text-slate-200 max-w-[260px]">
+              <div className="font-bold text-amber-300 mb-1">필지 선택 {parcelPick.feats.length}개 · {Math.round(parcelPick.feats.reduce((t, f) => t + (f.properties.areaSqm || 0), 0)).toLocaleString()}㎡</div>
+              <div className="text-[10px] text-slate-400 mb-1.5">지도에서 필지를 누르면 추가, 다시 누르면 빠집니다.</div>
+              {parcelPick.msg && <div className="text-[10px] text-rose-300 mb-1.5">{parcelPick.msg}</div>}
+              <div className="flex gap-1.5">
+                <button onClick={applyParcelPick} disabled={parcelPick.feats.length === 0} className="px-2 py-1 rounded-lg bg-amber-600 disabled:opacity-40 text-white font-bold">부지로 지정</button>
+                <button onClick={() => setParcelPick({ active: false, feats: [], msg: '' })} className="px-2 py-1 rounded-lg bg-[#17271e] border border-[#2d4b38]">취소</button>
+              </div>
+            </div>
+          )}
+          {!parcelPick.active && (
+            <>
+              {parcelPick.msg && <div className="bg-[#0b1310]/95 border border-amber-500/60 rounded-lg px-2 py-1 text-[10px] text-amber-200">{parcelPick.msg}</div>}
+              <button
+                onClick={() => setParcelPick({ active: true, feats: [], msg: '' })}
+                className="bg-[#0b1310]/95 backdrop-blur-md border border-amber-500/60 hover:border-amber-400 px-3 py-1.5 rounded-xl shadow-xl font-bold text-amber-300 hover:text-white"
+                title="지도에서 필지를 골라 실제 지적 경계로 부지를 지정"
+              >
+                필지로 부지 지정
+              </button>
+            </>
+          )}
+        </div>
         {/* 닫은 측정 HUD를 다시 여는 버튼 */}
         {completedPolygon && !showPolygonHUD && (
           <button

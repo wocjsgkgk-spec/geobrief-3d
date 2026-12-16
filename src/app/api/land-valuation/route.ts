@@ -22,6 +22,7 @@ import { findGangwonRegionByCoords, getGangwonRegionByIdOrName } from '@/constan
 import { GANGWON_18_MILITARY_SITES } from '@/constants/gangwon18MilitarySites';
 import { assertSafeUpstreamUrl } from '@/utils/securityValidator';
 import { getVworldDomain } from '@/utils/vworldDomain';
+import { summarizeParcelsInPolygon } from '@/utils/parcelsInPolygon';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -378,6 +379,10 @@ export async function GET(req: NextRequest) {
   let priceYear = 2026;
   const realHistory = new Map<number, number>();
 
+  // 군부지면 부지 안 모든 필지의 실제 공시지가를 함께 조회(중심 필지 하나는 묘지·도로 등 무관한 필지인 경우가 많다)
+  const siteParcelTask = matchedMilitarySite?.polygon && vKey
+    ? summarizeParcelsInPolygon(matchedMilitarySite.polygon).catch(() => null)
+    : Promise.resolve(null);
   if (vKey) {
     // 용도지역·연속지적은 서로 독립: 동시에 조회해 V-World가 느릴 때 대기 시간이 합쳐지지 않게
     await Promise.all([
@@ -489,6 +494,14 @@ export async function GET(req: NextRequest) {
       priceYear = latest;
       rawPricePerSqm = realHistory.get(latest)!;
     }
+  }
+
+  const siteParcels = await siteParcelTask;
+  if (siteParcels && siteParcels.avgPricePerSqm > 0) {
+    rawPricePerSqm = siteParcels.avgPricePerSqm;
+    vworldPriceFetched = true;
+    priceSource = 'vworld_cbnd_site_area_weighted';
+    realHistory.clear(); // 중심 필지 한 곳의 연도별 이력은 부지 평균과 맞지 않으므로 쓰지 않는다
   }
 
   // 실제 용도지역의 법정 상한(국토계획법 시행령 제84·85조): 예전엔 지역과 무관하게 60/250%로 고정이었다
@@ -609,6 +622,17 @@ export async function GET(req: NextRequest) {
           areaSqm: matchedMilitarySite.areaSqm,
           currentStatus: matchedMilitarySite.currentStatus,
           masterplanConcept: matchedMilitarySite.themeTitle || matchedMilitarySite.devVision || '',
+        }
+      : null,
+    // 부지(근사 경계) 안 필지 실데이터 집계: 필지 수·지목별 면적·Σ공시지가×면적
+    siteParcelSummary: siteParcels
+      ? {
+          parcelCount: siteParcels.parcelCount,
+          overlapSqm: siteParcels.overlapSqm,
+          avgPricePerSqm: siteParcels.avgPricePerSqm,
+          landValueWon: siteParcels.landValueWon,
+          jimokSqm: siteParcels.jimokSqm,
+          truncated: siteParcels.truncated,
         }
       : null,
     sourceMeta: {

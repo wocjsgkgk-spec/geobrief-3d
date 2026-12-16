@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Ruler,
   Maximize2,
@@ -12,6 +12,7 @@ import {
   X,
   FileCheck,
   TrendingUp,
+  Landmark,
 } from 'lucide-react';
 
 export interface PolygonMeasurementCardProps {
@@ -45,6 +46,27 @@ export const PolygonMeasurementCard: React.FC<PolygonMeasurementCardProps> = ({
   onOpenCutFillModal,
 }) => {
   const [copied, setCopied] = useState(false);
+  // 구역 내 필지 실데이터(V-World 연속지적도 jiga): 요청 시에만 조회
+  const [parcels, setParcels] = useState<
+    | { state: 'idle' | 'loading' }
+    | { state: 'error'; message: string }
+    | { state: 'done'; parcelCount: number; overlapSqm: number; avgPricePerSqm: number; landValueWon: number; jimokSqm: Record<string, number>; truncated: boolean }
+  >({ state: 'idle' });
+  useEffect(() => setParcels({ state: 'idle' }), [polygon]);
+  const loadParcels = async () => {
+    setParcels({ state: 'loading' });
+    try {
+      const res = await fetch('/api/parcels-in-area', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ polygon }),
+      });
+      const j = await res.json();
+      setParcels(res.ok ? { state: 'done', ...j } : { state: 'error', message: j.error || `조회 실패 (${res.status})` });
+    } catch {
+      setParcels({ state: 'error', message: '필지 조회 실패' });
+    }
+  };
 
   if (!polygon || areaSqm <= 0) return null;
 
@@ -55,7 +77,7 @@ export const PolygonMeasurementCard: React.FC<PolygonMeasurementCardProps> = ({
 - 구역 내 건물 수: ${buildingCount} 동
 - 지형 평균 표고: ${meanElevation === null ? '-' : `EL. ${meanElevation} m`}
 - 지형 평균 경사도: ${averageSlopeDeg === null ? '-' : `${averageSlopeDeg}°`}
-- 토공량: ${cutFillM3 ? `절토 ${cutFillM3.cut.toLocaleString()} ㎥ / 성토 ${cutFillM3.fill.toLocaleString()} ㎥ (순토공량: ${cutFillM3.net >= 0 ? '+' : ''}${cutFillM3.net.toLocaleString()} ㎥)` : '미산출'}`;
+- 토공량: ${cutFillM3 ? `절토 ${cutFillM3.cut.toLocaleString()} ㎥ / 성토 ${cutFillM3.fill.toLocaleString()} ㎥ (순토공량: ${cutFillM3.net >= 0 ? '+' : ''}${cutFillM3.net.toLocaleString()} ㎥)` : '미산출'}${parcels.state === 'done' ? `\n- 구역 내 필지: ${parcels.parcelCount}필지, 개별공시지가 합계 ${parcels.landValueWon.toLocaleString()}원 (면적가중 평균 ${parcels.avgPricePerSqm.toLocaleString()}원/㎡)` : ''}`;
     navigator.clipboard.writeText(text);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
@@ -166,6 +188,34 @@ export const PolygonMeasurementCard: React.FC<PolygonMeasurementCardProps> = ({
               </span>
             </div>
           </div>
+          )}
+        </div>
+
+        {/* 구역 내 필지·공시지가 (V-World 연속지적도 실데이터) */}
+        <div className="bg-[#0c1611] p-2 rounded-xl border border-[#1a2e21] text-[10.5px]">
+          <div className="flex items-center justify-between text-[10px] font-bold mb-1">
+            <span className="flex items-center gap-1 text-emerald-400">
+              <Landmark className="w-3 h-3" />
+              구역 내 필지·개별공시지가
+            </span>
+            {parcels.state !== 'loading' && (
+              <button type="button" onClick={loadParcels} className="px-1.5 py-0.5 rounded bg-[#17271e] border border-[#2d4b38] text-slate-200 hover:bg-[#203629]">
+                {parcels.state === 'done' ? '다시 조회' : '조회'}
+              </button>
+            )}
+          </div>
+          {parcels.state === 'idle' && <p className="text-[10px] text-slate-400">조회를 누르면 구역과 겹치는 필지의 실제 공시지가×겹친 면적을 합산합니다.</p>}
+          {parcels.state === 'loading' && <p className="text-[10px] text-slate-400">V-World 연속지적도 조회 중…</p>}
+          {parcels.state === 'error' && <p className="text-[10px] text-rose-300">{parcels.message}</p>}
+          {parcels.state === 'done' && (
+            <div className="space-y-1 font-mono">
+              <div className="flex justify-between"><span className="text-slate-400 font-sans">필지 수</span><span>{parcels.parcelCount.toLocaleString()}필지{parcels.truncated ? ' (일부)' : ''}</span></div>
+              <div className="flex justify-between"><span className="text-slate-400 font-sans">공시지가 합계</span><span className="text-amber-300 font-bold">{Math.round(parcels.landValueWon / 1e6).toLocaleString()}백만원</span></div>
+              <div className="flex justify-between"><span className="text-slate-400 font-sans">면적가중 평균</span><span>{parcels.avgPricePerSqm.toLocaleString()}원/㎡</span></div>
+              <div className="text-[9.5px] text-slate-400 font-sans">
+                지목: {Object.entries(parcels.jimokSqm).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([k, v]) => `${k} ${Math.round((v / Math.max(1, parcels.overlapSqm)) * 100)}%`).join(' · ')}
+              </div>
+            </div>
           )}
         </div>
 
