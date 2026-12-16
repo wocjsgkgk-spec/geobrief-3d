@@ -144,7 +144,7 @@ export default function Home() {
   ]);
 
   return (
-    <div className="flex flex-col h-screen w-screen overflow-hidden bg-[#0a0e0c]">
+    <div className="flex flex-col h-screen w-screen overflow-hidden bg-[#0a0e0c]" style={{ height: '100dvh' }}>
       {/* 상단 통합 헤더 */}
       <Header />
 

@@ -269,6 +269,12 @@ export class PhotorealTilesLayer implements maplibregl.CustomLayerInterface {
     const tiles = new TilesRenderer(url);
     tiles.manager = this.manager;
     tiles.errorTarget = ERROR_TARGET;
+    // 휴대폰: GPU 메모리가 작아 큰 캐시에서 탭이 강제 종료되므로 덜 세밀하게 받고 캐시를 줄인다.
+    if (typeof window !== 'undefined' && window.innerWidth < 768) {
+      tiles.errorTarget = ERROR_TARGET * 1.7;
+      tiles.lruCache.minBytesSize = 0.12 * 2 ** 30;
+      tiles.lruCache.maxBytesSize = 0.2 * 2 ** 30;
+    }
     tiles.setCamera(this.camera);
 
     // ECEF -> 원점 기준 ENU -> Three(x=동, y=상, z=남)

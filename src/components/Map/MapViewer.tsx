@@ -6290,7 +6290,8 @@ export const MapViewer: React.FC = () => {
         gl?.getParameter(gl.MAX_VIEWPORT_DIMS)?.[0] ?? 4096
       );
       const wanted = Math.max(TARGET_W / cssW, TARGET_H / cssH);
-      const ratio = Math.min(wanted, maxSize / Math.max(cssW, cssH));
+      // 휴대폰은 GPU 메모리가 작아 큰 배율에서 탭이 강제 종료되므로 3배까지만 올린다.
+      const ratio = Math.min(wanted, maxSize / Math.max(cssW, cssH), window.innerWidth < 768 ? 3 : Infinity);
 
       let source = '';
       try {

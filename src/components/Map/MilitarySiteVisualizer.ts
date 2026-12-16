@@ -434,8 +434,8 @@ export class MilitarySiteVisualizer {
           box-shadow: 0 10px 25px -4px rgba(0, 0, 0, 0.85), 0 0 16px ${isSelected ? 'rgba(16, 185, 129, 0.55)' : 'transparent'};
           color: #f8fafc;
           font-family: 'Noto Sans KR', ui-sans-serif, system-ui, -apple-system, sans-serif;
-          min-width: 290px;
-          max-width: 360px;
+          min-width: min(290px, 78vw);
+          max-width: min(360px, 88vw);
           transition: all 0.25s ease;
           pointer-events: auto;
         ">
