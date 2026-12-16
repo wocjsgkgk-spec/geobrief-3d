@@ -772,12 +772,17 @@ function drawTerracottaTileRoof(ctx: CanvasRenderingContext2D, w: number, h: num
   ctx.fillStyle = '#986455';
   ctx.fillRect(0, 0, w, h);
 
-  const tileSpacing = 42;
-  for (let y = 0; y < h; y += tileSpacing) {
-    ctx.fillStyle = 'rgba(67, 20, 7, 0.24)';
-    ctx.fillRect(0, y, w, 6);
+  // 1024px = 6m: 기와 한 줄 약 0.3m(52px), 한 장 폭 약 0.25m(42px), 줄마다 반 장씩 엇갈림
+  const tileSpacing = 52;
+  const tileW = 42;
+  for (let y = 0, row = 0; y < h; y += tileSpacing, row++) {
+    ctx.fillStyle = 'rgba(52, 16, 6, 0.42)';
+    ctx.fillRect(0, y, w, 7);
     ctx.fillStyle = '#a46d5d';
-    ctx.fillRect(0, y + 6, w, 14);
+    ctx.fillRect(0, y + 7, w, 16);
+    const off = (row % 2) * (tileW / 2);
+    ctx.fillStyle = 'rgba(52, 16, 6, 0.28)';
+    for (let x = -tileW + off; x < w; x += tileW) ctx.fillRect(x, y + 7, 3, tileSpacing - 7);
   }
 }
 
@@ -786,12 +791,13 @@ function drawCobaltSteelRoof(ctx: CanvasRenderingContext2D, w: number, h: number
   ctx.fillStyle = '#56769f';
   ctx.fillRect(0, 0, w, h);
 
+  // 1024px = 6m: 골 간격 약 0.37m(64px). 골은 경사 방향(v)으로 흐른다.
   const ribW = 32;
   for (let x = 0; x < w; x += ribW * 2) {
-    ctx.fillStyle = '#5f80a9';
-    ctx.fillRect(x, 0, ribW, h);
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.22)';
-    ctx.fillRect(x + ribW - 3, 0, 3, h);
+    ctx.fillStyle = '#6587b0';
+    ctx.fillRect(x, 0, 10, h);
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.38)';
+    ctx.fillRect(x + ribW - 4, 0, 4, h);
   }
 }
 

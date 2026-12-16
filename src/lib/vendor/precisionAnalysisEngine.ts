@@ -16,12 +16,6 @@
 import { trueTerrainElevation } from '@/utils/elevationCache';
 import * as turf from '@turf/turf';
 import type { Map as MapLibreMap } from 'maplibre-gl';
-import {
-  GANGWON_18_MILITARY_SITES,
-  Gangwon18MilitarySite,
-  getGangwon18MilitarySiteById,
-  MilitarySiteDisplayMode,
-} from '@/constants/gangwon18MilitarySites';
 import { calculateSunPosition } from './safeGeoAlgorithms';
 import { elevationCache } from '@/utils/elevationCache';
 import { drawCadTitleBlockOnCanvas } from '@/components/Map/TitleBlock';
@@ -74,28 +68,6 @@ export interface PrecisionInspectorReport {
     slopeClassification: 'gentle' | 'moderate' | 'steep';
     arterialRoadDistanceMeters: number;
   };
-}
-
-// =============================================================================
-// [2] 군 유휴부지 마스터플랜 시뮬레이션 통계 규격
-// =============================================================================
-
-export interface MasterplanSimulationStats {
-  siteId: string;
-  siteName: string;
-  siteAreaSqm: number;
-  siteAreaPyeong: number;
-  mode: MilitarySiteDisplayMode;
-  modeTitle: string;
-  buildingsCount: number;
-  grossFloorAreaSqm: number;
-  grossFloorAreaPyeong: number;
-  targetFarPercent: number; // 용적률
-  targetBcrPercent: number; // 건폐율
-  plannedPopulation: number; // 수용 인구
-  greenSpaceRatioPercent: number; // 공원녹지율
-  estimatedEconomicValueKrw: number; // 예상 파급효과
-  description: string;
 }
 
 // =============================================================================
@@ -285,70 +257,6 @@ export class PrecisionAnalysisEngine {
         arterialRoadDistanceMeters: 45,
       },
     };
-  }
-
-  // ---------------------------------------------------------------------------
-  // [기능 2: 강원 18개 시·군 군 유휴부지 브리핑 & 3D 마스터플랜 시뮬레이터]
-  // ---------------------------------------------------------------------------
-  public static getMilitarySiteBriefing(
-    siteId: string,
-    currentMode: MilitarySiteDisplayMode = 'future_masterplan'
-  ): MasterplanSimulationStats {
-    const site = getGangwon18MilitarySiteById(siteId) || GANGWON_18_MILITARY_SITES[0];
-    const isFuture = currentMode === 'future_masterplan';
-
-    const siteAreaSqm = site.areaSqm || 310000;
-    const siteAreaPyeong = Math.round(siteAreaSqm * 0.3025);
-
-    if (isFuture) {
-      // 미래 첨단 R&D 타워·복합주거·시민공원 마스터플랜
-      const targetFarPercent = (site as any).targetFar || 220;
-      const targetBcrPercent = (site as any).targetBcr || 38;
-      const grossFloorAreaSqm = Math.round(siteAreaSqm * (targetFarPercent / 100));
-      const grossFloorAreaPyeong = Math.round(grossFloorAreaSqm * 0.3025);
-      const plannedPopulation = Math.round(grossFloorAreaSqm / 38);
-      const greenSpaceRatioPercent = 48;
-
-      return {
-        siteId: site.id,
-        siteName: site.name,
-        siteAreaSqm,
-        siteAreaPyeong,
-        mode: currentMode,
-        modeTitle: '미래 첨단 복합개발 마스터플랜 3D 조감도',
-        buildingsCount: 16,
-        grossFloorAreaSqm,
-        grossFloorAreaPyeong,
-        targetFarPercent,
-        targetBcrPercent,
-        plannedPopulation,
-        greenSpaceRatioPercent,
-        estimatedEconomicValueKrw: Math.round(grossFloorAreaSqm * 4500000),
-        description: `${site.name} 부지에 국방·모빌리티 첨단 R&D 랜드마크 타워, 스마트 지식산업센터, 청년 복합주거단지 및 48% 중앙 시민공원을 조성하는 입체 마스터플랜입니다.`,
-      };
-    } else {
-      // 현재 영내 군 막사·연병장·창고 3D 뷰
-      const grossFloorAreaSqm = Math.round(siteAreaSqm * 0.14);
-      const grossFloorAreaPyeong = Math.round(grossFloorAreaSqm * 0.3025);
-
-      return {
-        siteId: site.id,
-        siteName: site.name,
-        siteAreaSqm,
-        siteAreaPyeong,
-        mode: currentMode,
-        modeTitle: '현재 영내 군 막사·연병장·창고 3D 현황',
-        buildingsCount: 28,
-        grossFloorAreaSqm,
-        grossFloorAreaPyeong,
-        targetFarPercent: 14,
-        targetBcrPercent: 11,
-        plannedPopulation: 650,
-        greenSpaceRatioPercent: 62,
-        estimatedEconomicValueKrw: 0,
-        description: `국방부 군사시설 기준 연병장, 탄약고, 군수 창고, 통합 막사 및 위병소가 배치된 이전 대상 군사시설 원형 현황입니다.`,
-      };
-    }
   }
 
   // ---------------------------------------------------------------------------

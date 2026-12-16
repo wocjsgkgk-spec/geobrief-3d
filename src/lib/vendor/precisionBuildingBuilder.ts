@@ -121,6 +121,36 @@ export class PrecisionBuildingBuilder {
     return [nx / len, ny / len, nz / len];
   }
 
+  /** 지붕 질감 한 장이 차지하는 실제 크기(m). 면 크기와 상관없이 기와 줄·골판 간격이 일정하게 보이게 한다. */
+  private static readonly ROOF_TEX_M = 6;
+
+  /**
+   * 경사면 삼각형의 실측 UV. u = 처마(a→b) 방향 거리, v = 처마선에서 잰 경사 길이.
+   * ridgeBase=true면 a·b가 용마루(같은 높이)이고 c가 처마 꼭짓점이다.
+   */
+  private static slopeUV(
+    a: [number, number, number],
+    b: [number, number, number],
+    c: [number, number, number],
+    ridgeBase = false
+  ): [[number, number], [number, number], [number, number]] {
+    const S = PrecisionBuildingBuilder.ROOF_TEX_M;
+    let ex = b[0] - a[0];
+    let ez = b[2] - a[2];
+    const len = Math.hypot(ex, ez) || 1;
+    ex /= len;
+    ez /= len;
+    const dx = c[0] - a[0];
+    const dz = c[2] - a[2];
+    const along = dx * ex + dz * ez;
+    const perp = Math.abs(dx * ez - dz * ex);
+    const slant = Math.hypot(perp, c[1] - a[1]) / S;
+    // 처마선이 v=0이 되도록: 용마루 기준이면 a·b가 위쪽(v=slant), c가 처마(v=0)
+    return ridgeBase
+      ? [[0, slant], [len / S, slant], [along / S, 0]]
+      : [[0, 0], [len / S, 0], [along / S, slant]];
+  }
+
   private static buildOrientedGableRoof(
     pts2D: Point2D[],
     cx: number,
@@ -146,14 +176,15 @@ export class PrecisionBuildingBuilder {
       const ta: [number, number, number] = [pts2D[i].x, topElev, pts2D[i].z];
       const tb: [number, number, number] = [pts2D[j].x, topElev, pts2D[j].z];
       const tc = edgeTargets[i] === 0 ? r0 : r1;
+      const [ua, ub, uc] = PrecisionBuildingBuilder.slopeUV(ta, tb, tc);
       addRooftopTriangle(
         ta,
         tb,
         tc,
         PrecisionBuildingBuilder.upwardFaceNormal(ta, tb, tc),
-        [0, 0],
-        [1, 0],
-        [0.5, 1],
+        ua,
+        ub,
+        uc,
         roofColorRgb
       );
     }
@@ -164,14 +195,16 @@ export class PrecisionBuildingBuilder {
         const first = edgeTargets[prev] === 0 ? r0 : r1;
         const second = edgeTargets[prev] === 0 ? r1 : r0;
         const sa: [number, number, number] = [pts2D[i].x, topElev, pts2D[i].z];
+        // 처마 꼭짓점 sa에서 용마루 쪽으로 오르는 면이라 sa를 처마선으로 보고 같은 실측 UV를 쓴다
+        const [va, vb, vc] = PrecisionBuildingBuilder.slopeUV(first, second, sa, true);
         addRooftopTriangle(
           sa,
           first,
           second,
           PrecisionBuildingBuilder.upwardFaceNormal(sa, first, second),
-          [0, 0],
-          [0.5, 1],
-          [1, 1],
+          vc,
+          va,
+          vb,
           roofColorRgb
         );
       }
