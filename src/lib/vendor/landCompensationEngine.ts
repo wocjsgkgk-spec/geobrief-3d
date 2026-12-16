@@ -298,7 +298,9 @@ export class LandCompensationEngine {
     const netSettlementBalanceEok = Math.round((transferAssetValueEok - donationCostEok) * 10) / 10;
     const devSaleRevenueEok = Math.round(((area * 0.3025 * (targetFar / 100) * saleUnitPrice) / 10000) * 10) / 10;
     const siteDevCostEok = Math.round(((area * 0.3025 * 280) / 10000) * 10) / 10; // 조성공사비 평당 280만원
-    const netStrategyAProfitEok = Math.round((devSaleRevenueEok - donationCostEok - siteDevCostEok) * 10) / 10;
+    // 건축공사비: 국토부 기본형건축비 ㎡당 232.8만원(고시 2026-369호, 2026.9, 16~25층·전용 60~85㎡ 지상층). 분양 수입과 짝을 맞추려고 넣는다.
+    const constructionCostEok = Math.round(((area * (targetFar / 100) * 2328000) / 100000000) * 10) / 10;
+    const netStrategyAProfitEok = Math.round((devSaleRevenueEok - donationCostEok - siteDevCostEok - constructionCostEok) * 10) / 10;
 
     const strategyA: StrategyA_DonationTransfer = {
       strategyId: 'strategy_a',
@@ -317,7 +319,7 @@ export class LandCompensationEngine {
         landSaleRevenue: devSaleRevenueEok,
         siteDevelopmentCost: siteDevCostEok,
         netProfit: netStrategyAProfitEok,
-        roiPercent: Math.round((netStrategyAProfitEok / (donationCostEok + siteDevCostEok)) * 100),
+        roiPercent: Math.round((netStrategyAProfitEok / (donationCostEok + siteDevCostEok + constructionCostEok)) * 100),
       },
       pros: [
         '초기 막대한 토지보상금 현금 지출 없이 군부대 부지 확보 가능',
@@ -497,7 +499,7 @@ export class LandCompensationEngine {
     const cashSavings = cashSavingsEok;
     const sitePrep = siteDevCostEok;
     const indirect = Math.round(((totalComp + sitePrep) * 0.12) * 10) / 10;
-    const totalProjectCost = Math.round((totalComp + sitePrep + indirect) * 10) / 10;
+    const totalProjectCost = Math.round((totalComp + sitePrep + constructionCostEok + indirect) * 10) / 10;
     const totalFloorAreaPyeong = Math.round(area * 0.3025 * (targetFar / 100));
     const projectedRevenue = Math.round(((totalFloorAreaPyeong * saleUnitPrice) / 10000) * 10) / 10;
     const netProfit = Math.round((projectedRevenue - totalProjectCost) * 10) / 10;

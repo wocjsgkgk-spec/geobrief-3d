@@ -418,7 +418,7 @@ export class MilitarySiteVisualizer {
       const modeTitle =
         this.currentMode === 'future_masterplan'
           ? '🏢 미래 복합개발 마스터플랜 3D'
-          : '🏛️ 현재 영내 군 막사·연병장 3D';
+          : '🏛️ 현재 부지 (기존 시설 비공개)';
 
       const zoningShort = site.zoning.split('/')[0].trim();
 

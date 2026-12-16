@@ -326,6 +326,7 @@ export const VWorldSpatialInspectorDrawer: React.FC<VWorldInspectorProps> = ({
 - 토지보상법 제70조 추정 보상금: ${compensationAnalysis.valuation3Tier.tier3.totalAmountFormatted}
 - 추천 취득방식: ${compensationAnalysis.recommendedStrategyLabel}
 - B/C 편익비용비: ${compensationAnalysis.financialSummary.bcRatio} (${compensationAnalysis.financialSummary.feasibilityVerdict})
+  (가정: 용적률 ${targetFAR}%, 분양가 평당 1,450만원, 건축비 ㎡당 232.8만원 - 국토부 기본형건축비 2026.9)
 
 ■ [⚖️ 복합 인허가 & 규제 온톨로지]
 - 판정: ${ontologyReport?.verdictLabel || '-'} (${ontologyReport?.militaryRestrictionLevel || '-'})
@@ -547,6 +548,9 @@ export const VWorldSpatialInspectorDrawer: React.FC<VWorldInspectorProps> = ({
                   </span>
                   <span className="text-[8.5px] text-slate-400 block">
                     순익 {compensationAnalysis.financialSummary.netProfit.toLocaleString()}억원
+                  </span>
+                  <span className="text-[8px] text-slate-500 block leading-tight mt-0.5">
+                    가정: 용적률 {targetFAR}%·분양가 평당 1,450만원·건축비 ㎡당 232.8만원(국토부 기본형건축비 2026.9)
                   </span>
                 </div>
               </div>
@@ -937,7 +941,7 @@ export const VWorldSpatialInspectorDrawer: React.FC<VWorldInspectorProps> = ({
                 <div className="flex items-center justify-between mb-1.5">
                   <span className="text-[10px] font-bold text-slate-300">3D 조형 비교</span>
                   <span className="text-[9px] font-mono text-emerald-400 font-semibold">
-                    {layers.firstLogisticsSmartCity ? '🏢 미래 마스터플랜' : '🏛️ 영내 기존 군 막사'}
+                    {layers.firstLogisticsSmartCity ? '🏢 미래 마스터플랜' : '🏛️ 현재 부지'}
                   </span>
                 </div>
                 <div className="grid grid-cols-2 gap-1.5">
@@ -952,7 +956,7 @@ export const VWorldSpatialInspectorDrawer: React.FC<VWorldInspectorProps> = ({
                         : 'bg-slate-900/80 text-slate-400 border-slate-700 hover:text-white'
                     }`}
                   >
-                    🏛️ 영내 기존 군 막사
+                    🏛️ 현재 부지
                   </button>
                   <button
                     type="button"
@@ -1295,6 +1299,9 @@ export const VWorldSpatialInspectorDrawer: React.FC<VWorldInspectorProps> = ({
                   </span>
                   <span className="text-[9px] text-purple-400/80 block">
                     순익 {compensationAnalysis.financialSummary.netProfit.toLocaleString()}억원
+                  </span>
+                  <span className="text-[8px] text-slate-500 block leading-tight mt-0.5">
+                    가정: 용적률 {targetFAR}%·분양가 평당 1,450만원·건축비 ㎡당 232.8만원(국토부 기본형건축비 2026.9)
                   </span>
                 </div>
               </div>

@@ -8814,7 +8814,7 @@ export const MapViewer: React.FC = () => {
                         : pin.category === 'elevation'
                         ? '관측고지'
                         : pin.category === 'demolish'
-                        ? '철거대상 막사'
+                        ? '철거 대상 시설'
                         : '군 유휴시설'}
                     </span>
                     <div className="flex items-center gap-1">

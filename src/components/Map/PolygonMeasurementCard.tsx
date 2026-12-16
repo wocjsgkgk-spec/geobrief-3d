@@ -142,7 +142,7 @@ export const PolygonMeasurementCard: React.FC<PolygonMeasurementCardProps> = ({
               <Building className="w-3 h-3 text-cyan-400" />
               구역 내 건물
             </span>
-            <span className="font-mono font-bold text-cyan-300">{buildingCount} 동</span>
+            <span className="font-mono font-bold text-cyan-300" title="지도에 불러온 건물 기준이며, 건물을 더 불러오면 다시 셉니다">{buildingCount} 동</span>
           </div>
           <div className="flex items-center justify-between p-1 bg-[#122218] rounded-lg">
             <span className="text-slate-400 flex items-center gap-1">

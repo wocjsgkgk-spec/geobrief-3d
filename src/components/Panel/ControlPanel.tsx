@@ -810,7 +810,7 @@ export const ControlPanel: React.FC = () => {
                             ? 'bg-emerald-950 text-emerald-300 border-emerald-600'
                             : 'bg-amber-950 text-amber-300 border-amber-600'
                         }`}>
-                          {isMasterplanActive ? '🏢 미래 마스터플랜 ON' : '🏛️ 영내 기존 군막사 ON'}
+                          {isMasterplanActive ? '🏢 미래 마스터플랜 ON' : '🏛️ 현재 부지 ON'}
                         </span>
                       </div>
 
@@ -830,10 +830,10 @@ export const ControlPanel: React.FC = () => {
                         >
                           <span className="flex items-center gap-1 text-[11px]">
                             <Warehouse className="w-3.5 h-3.5" />
-                            영내 기존 군 막사
+                            현재 부지
                           </span>
                           <span className="text-[8.5px] opacity-80 font-normal">
-                            병영막사·연병장·정비창
+                            기존 시설 배치 비공개
                           </span>
                         </button>
                         <button

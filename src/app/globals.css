@@ -97,3 +97,10 @@ body {
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
+
+/* 휴대폰: 선택된 부지는 지도 가운데 면적 라벨과 같은 내용이라 겹치지 않게 큰 배지를 숨긴다. */
+@media (max-width: 767px) {
+  .military-hologram-badge-container.active-badge {
+    display: none;
+  }
+}
