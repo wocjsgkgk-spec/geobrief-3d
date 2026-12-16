@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Ruler,
   Maximize2,
@@ -52,19 +52,24 @@ export const PolygonMeasurementCard: React.FC<PolygonMeasurementCardProps> = ({
     | { state: 'error'; message: string }
     | { state: 'done'; parcelCount: number; overlapSqm: number; avgPricePerSqm: number; landValueWon: number; jimokSqm: Record<string, number>; truncated: boolean }
   >({ state: 'idle' });
+  // 조회 중에 다각형을 다시 그리면 늦게 온 이전 결과를 새 구역에 붙이지 않는다
+  const polygonRef = useRef(polygon);
+  polygonRef.current = polygon;
   useEffect(() => setParcels({ state: 'idle' }), [polygon]);
   const loadParcels = async () => {
+    const asked = polygon;
     setParcels({ state: 'loading' });
     try {
       const res = await fetch('/api/parcels-in-area', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ polygon }),
+        body: JSON.stringify({ polygon: asked }),
       });
       const j = await res.json();
+      if (polygonRef.current !== asked) return;
       setParcels(res.ok ? { state: 'done', ...j } : { state: 'error', message: j.error || `조회 실패 (${res.status})` });
     } catch {
-      setParcels({ state: 'error', message: '필지 조회 실패' });
+      if (polygonRef.current === asked) setParcels({ state: 'error', message: '필지 조회 실패' });
     }
   };
 

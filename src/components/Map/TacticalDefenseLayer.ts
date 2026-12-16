@@ -24,6 +24,10 @@ export class TacticalDefenseLayer implements maplibregl.CustomLayerInterface {
   renderingMode = '3d' as const;
 
   private map: maplibregl.Map | null = null;
+  /** 분석 고도는 실제 값(과장 제거)이라, 과장된 지형 위에 그릴 때 같은 배율을 곱한다. */
+  private terrainEx(): number {
+    return this.map?.getTerrain?.()?.exaggeration ?? 1;
+  }
   private camera: THREE.Camera = new THREE.Camera();
   private scene: THREE.Scene = new THREE.Scene();
   private renderer: THREE.WebGLRenderer | null = null;
@@ -221,7 +225,7 @@ export class TacticalDefenseLayer implements maplibregl.CustomLayerInterface {
     const baseColor = new THREE.Color(color || '#06B6D4');
 
     // Mercator 좌표계 정렬
-    const mercator = maplibregl.MercatorCoordinate.fromLngLat(coords, elevation);
+    const mercator = maplibregl.MercatorCoordinate.fromLngLat(coords, elevation * this.terrainEx());
     const meterScale = mercator.meterInMercatorCoordinateUnits();
 
     const root = new THREE.Group();
@@ -589,7 +593,7 @@ export class TacticalDefenseLayer implements maplibregl.CustomLayerInterface {
     // 2. 관측점 A 단독 마커 렌더링
     const mercA = maplibregl.MercatorCoordinate.fromLngLat(
       pointA.coords,
-      pointA.elevation + obsH
+      (pointA.elevation + obsH) * this.terrainEx()
     );
     const markerAMesh = this.buildPointMarker(
       mercA,
@@ -608,7 +612,7 @@ export class TacticalDefenseLayer implements maplibregl.CustomLayerInterface {
     // 3. 목표점 B 마커 렌더링
     const mercB = maplibregl.MercatorCoordinate.fromLngLat(
       pointB.coords,
-      pointB.elevation + tgtH
+      (pointB.elevation + tgtH) * this.terrainEx()
     );
     const markerBMesh = this.buildPointMarker(
       mercB,
@@ -676,7 +680,7 @@ export class TacticalDefenseLayer implements maplibregl.CustomLayerInterface {
       const bPt = losResult.blockedPoint;
       const mercBlocked = maplibregl.MercatorCoordinate.fromLngLat(
         bPt.coords,
-        bPt.rayElevation
+        bPt.rayElevation * this.terrainEx()
       );
 
       // A -> 차폐점 (에메랄드 그린 실선)
@@ -767,7 +771,7 @@ export class TacticalDefenseLayer implements maplibregl.CustomLayerInterface {
       // 지면/장애물 상단까지 이어지는 수직 적색 점선 지시선
       const mercGround = maplibregl.MercatorCoordinate.fromLngLat(
         bPt.coords,
-        bPt.elevation
+        bPt.elevation * this.terrainEx()
       );
       const groundLineGeo = new THREE.BufferGeometry().setFromPoints([
         new THREE.Vector3(mercBlocked.x, mercBlocked.y, mercBlocked.z),
@@ -852,7 +856,7 @@ export class TacticalDefenseLayer implements maplibregl.CustomLayerInterface {
     const meterScale = merc.meterInMercatorCoordinateUnits();
 
     // 지면에서 광선 높이까지 올라가는 수직 기둥
-    const mercGround = maplibregl.MercatorCoordinate.fromLngLat(coords, groundElev);
+    const mercGround = maplibregl.MercatorCoordinate.fromLngLat(coords, groundElev * this.terrainEx());
     const stemGeo = new THREE.BufferGeometry().setFromPoints([
       new THREE.Vector3(mercGround.x, mercGround.y, mercGround.z),
       new THREE.Vector3(merc.x, merc.y, merc.z),

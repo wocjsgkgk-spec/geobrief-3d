@@ -191,6 +191,7 @@ export const VWorldSpatialInspectorDrawer: React.FC<VWorldInspectorProps> = ({
 
     let isMounted = true;
     setIsPriceLoading(true);
+    setLandPriceApiData(null); // 앞서 본 건물·부지의 가격이 새 대상에 남지 않게
 
     const targetPnu = cadastralReport?.target?.pnu || selectedBuilding?.rawProperties?.pnu || '';
     const targetArea = cadastralReport?.areaReport?.areaSqm || selectedBuilding?.rawProperties?.areaSqm || '';
@@ -242,8 +243,13 @@ export const VWorldSpatialInspectorDrawer: React.FC<VWorldInspectorProps> = ({
       parcelAreaSqm ||
       (cadastralReport?.areaReport?.areaSqm ? Number(cadastralReport.areaReport.areaSqm) : 1250);
 
-    // 군부지는 부지 안 건물 대장이 없어 엔진 추정(undefined), 일반 필지는 대장 연면적(없으면 0 = 지장물 없음)
-    const effBldArea = militarySite ? undefined : cadastralReport ? totalAreaSqm : undefined;
+    // 군부지는 부지 안 건물 대장이 없어 엔진 추정(undefined). 일반 필지는 대장 연면적을 쓰되,
+    // 0은 건축HUB가 실제로 '없음'이라고 답했을 때만 지장물 없음으로 본다(시간 초과면 모름 → 추정)
+    const effBldArea = militarySite
+      ? undefined
+      : cadastralReport && (totalAreaSqm > 0 || cadastralReport?.buildingReport?.registerAnswered)
+      ? totalAreaSqm
+      : undefined;
 
     return LandCompensationEngine.calculate({
       basePricePerSqm: basePrice,
@@ -269,6 +275,7 @@ export const VWorldSpatialInspectorDrawer: React.FC<VWorldInspectorProps> = ({
     cadastralReport?.areaReport?.areaSqm,
     totalAreaSqm,
     cadastralReport?.buildingReport?.totalAreaSqm,
+    cadastralReport?.buildingReport?.registerAnswered,
     levels,
     jimok,
     regionName,

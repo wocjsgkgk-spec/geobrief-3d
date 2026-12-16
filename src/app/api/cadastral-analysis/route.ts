@@ -305,6 +305,7 @@ export async function GET(req: NextRequest) {
   // [4단계: 건축물대장 표제부 (국토교통부 BldRgstHubService) 및 V-World SPBD]
   // ---------------------------------------------------------------------------
   let buildingInfo: any = null;
+  let registerAnswered = false; // 건축HUB가 실제로 응답했는지(시간 초과·오류면 '없음'이 아니라 '모름')
   try {
     const origin = req.nextUrl.origin || 'http://localhost:3110';
     // PNU(시군구5·법정동5·대지구분1·본번4·부번4)로 그 필지의 표제부만 조회한다.
@@ -316,6 +317,7 @@ export async function GET(req: NextRequest) {
         const bldData = await bldRes.json();
         // 실시간 조회 결과만 인정(캐시 폴백 목록은 이 필지 건물이 아니다)
         if (bldData?.sourceStatus?.buildingRegister === 'live_api') {
+          registerAnswered = true;
           // 한 필지에 주건물과 부속건물(창고·화장실 등)이 함께 있다: 연면적이 가장 큰 주건물을 보여 준다
           const list: any[] = bldData.buildingRegisters || [];
           buildingInfo = list.reduce((a: any, b: any) => (Number(b?.totArea) || 0) > (Number(a?.totArea) || 0) ? b : a, list[0] || null);
@@ -444,6 +446,7 @@ export async function GET(req: NextRequest) {
       groundFloors: buildingInfo.grndFlrCnt || 0,
       undergroundFloors: buildingInfo.ugrndFlrCnt || 0,
       totalAreaSqm: noRegister ? 0 : buildingInfo.totArea || areaSqm,
+      registerAnswered,
       heightM: buildingInfo.heit || (buildingInfo.grndFlrCnt ? buildingInfo.grndFlrCnt * 3.3 : 0),
       approvalDate: buildingInfo.useAprDay || '-',
       source: noRegister ? '건축HUB 조회 결과 없음' : /[가-힣]/.test(String(buildingInfo.source || '')) ? buildingInfo.source : '국토교통부 건축HUB 표제부 API',

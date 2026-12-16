@@ -357,10 +357,12 @@ export class TacticalLosEngine {
   ): THREE.Group {
     const group = new THREE.Group();
     group.name = 'tactical_viewshed_3d_group';
+    // 분석은 실제 고도(과장 제거)로 하지만, 그림은 과장된 지형 위에 놓여야 하므로 같은 배율을 곱한다
+    const ex = (map as any).getTerrain?.()?.exaggeration ?? 1;
 
     const originMerc = maplibregl.MercatorCoordinate.fromLngLat(
       viewshed.origin.coords,
-      viewshed.origin.elevation + (viewshed.origin.heightOffset || 10.0)
+      (viewshed.origin.elevation + (viewshed.origin.heightOffset || 10.0)) * ex
     );
 
     const sectors = viewshed.sectors;
@@ -378,19 +380,19 @@ export class TacticalLosEngine {
 
       const mVis0 = maplibregl.MercatorCoordinate.fromLngLat(
         [s0.visibleCoords[0], s0.visibleCoords[1]],
-        s0.visibleCoords[2]
+        s0.visibleCoords[2] * ex
       );
       const mVis1 = maplibregl.MercatorCoordinate.fromLngLat(
         [s1.visibleCoords[0], s1.visibleCoords[1]],
-        s1.visibleCoords[2]
+        s1.visibleCoords[2] * ex
       );
       const mMax0 = maplibregl.MercatorCoordinate.fromLngLat(
         [s0.maxCoords[0], s0.maxCoords[1]],
-        s0.maxCoords[2]
+        s0.maxCoords[2] * ex
       );
       const mMax1 = maplibregl.MercatorCoordinate.fromLngLat(
         [s1.maxCoords[0], s1.maxCoords[1]],
-        s1.maxCoords[2]
+        s1.maxCoords[2] * ex
       );
 
       // 가시 삼각형 (중심 -> Vis0 -> Vis1)
