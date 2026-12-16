@@ -88,11 +88,7 @@ export function analyzeDefenseRegulations(
     zoneName = '통제보호구역 (원칙적 민간 건축 제한)';
     subZones.push('군사기지 및 군사시설 통제보호구역 (MDL 5km / 민통선 이북)');
     statute = '「군사기지 및 군사시설 보호법」 제4조 제1호, 제5조';
-    jurisdiction = nearestRegion.name.includes('철원')
-      ? '육군 제5군단 / 지상작전사령부'
-      : nearestRegion.name.includes('양구') || nearestRegion.name.includes('화천')
-      ? '육군 제2군단 / 지상작전사령부'
-      : '육군 제3군단 / 지상작전사령부';
+    jurisdiction = '관할 부대 협의(시·군 인허가 부서 경유 국방부 협의)'; // 군 부대 배치·관할은 표기하지 않는다
     feasibility = 'PROHIBITED';
     feasibilityText = '원칙적 건축 제한';
     feasibilityDescription =
@@ -104,33 +100,27 @@ export function analyzeDefenseRegulations(
     subZones.push('군사시설 제한보호구역 (작전성 검토 구역)');
     subZones.push(matchedAirfield!.zoneType);
     statute = '「군사기지 및 군사시설 보호법」 제4조 제2·3호, 제9조 및 제10조';
-    jurisdiction = `${matchedAirfield!.unit} & 관할 보병사단`;
+    jurisdiction = '관할 부대 협의(시·군 인허가 부서 경유 국방부 협의)';
     feasibility = 'CONDITIONAL';
     feasibilityText = '조건부 가능 (고도제한 협의)';
-    feasibilityDescription = `비행안전 장애물 제한고도(지표면 ${maxSurfaceHeight}m / EL. ${maxSeaLevelHeight}m) 준수 시 조건부 인허가 협의 가능.`;
+    feasibilityDescription = `비행안전 장애물 제한고도(참고값: 지표면 ${maxSurfaceHeight}m / EL. ${maxSeaLevelHeight}m) 준수 시 조건부 인허가 협의 가능. 실제 구역·고도는 토지이용계획확인서로 확인.`;
     badgeVariant = 'amber';
   } else if (hasFlightSafetyZone) {
     classification = 'flight_safety';
     zoneName = `${matchedAirfield!.name.split(' ')[0]} 비행안전구역`;
     subZones.push(matchedAirfield!.zoneType);
     statute = '「군사기지 및 군사시설 보호법」 제4조 제3호, 제10조';
-    jurisdiction = matchedAirfield!.unit;
+    jurisdiction = '관할 부대 협의(시·군 인허가 부서 경유 국방부 협의)';
     feasibility = 'PERMITTED_WITH_LIMIT';
     feasibilityText = '제한고도 이하 가능';
-    feasibilityDescription = `비행안전 제한고도(최대 ${maxSurfaceHeight}m 이하) 범위 내에서 건축 협의 승인 가능.`;
+    feasibilityDescription = `비행안전 제한고도(참고값: 최대 ${maxSurfaceHeight}m 이하) 범위 내에서 건축 협의 승인 가능. 실제 구역·고도는 토지이용계획확인서로 확인.`;
     badgeVariant = 'amber';
   } else if (isRestricted) {
     classification = 'restricted';
     zoneName = '군사시설 제한보호구역 (작전성 검토 구역)';
     subZones.push('군사시설 제한보호구역 (군사분계선 이남 25km 이내)');
     statute = '「군사기지 및 군사시설 보호법」 제4조 제2호, 제9조';
-    jurisdiction = nearestRegion.name.includes('춘천')
-      ? '육군 제2군단'
-      : nearestRegion.name.includes('원주')
-      ? '육군 제36보병사단'
-      : nearestRegion.name.includes('강릉')
-      ? '육군 제23경비여단 / 제8군단'
-      : '관할 사단 작전처';
+    jurisdiction = '관할 부대 협의(시·군 인허가 부서 경유 국방부 협의)'; // 군 부대 배치·관할은 표기하지 않는다
     feasibility = 'CONDITIONAL';
     feasibilityText = '조건부 가능 (작전성 검토)';
     feasibilityDescription = '관할 군부대 작전성 검토 및 위탁고도 조례 기준 충족 시 개발 허가 가능.';

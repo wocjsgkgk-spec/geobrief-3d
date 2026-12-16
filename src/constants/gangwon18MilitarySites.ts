@@ -210,12 +210,7 @@ export const GANGWON_18_MILITARY_SITES: Gangwon18MilitarySite[] = [
       },
     ],
     recommendedCamera: { zoom: 15.6, pitch: 55, bearing: 20 },
-    existingBuildings: [
-      { name: '1군지사 본부 병영막사(3동)', type: 'barracks', height: 9.5, floors: 3, footprintSqm: 1800, roofType: 'gabled', description: '지상 3층 샌드 베이지 통합막사, 적갈색 기와 박공' },
-      { name: '중앙 연병장 및 헬리패드', type: 'parade_ground', height: 0.1, floors: 1, footprintSqm: 12000, roofType: 'flat', description: '토사 연병장 및 전술 헬기 이착륙 포장패드' },
-      { name: '대형 군수장비 정비고', type: 'depot', height: 8.5, floors: 1, footprintSqm: 3200, roofType: 'gabled', description: '철골 트러스 아치 지붕 및 롤러셔터 정비창' },
-      { name: '군수물자 종합 보급창고(4동)', type: 'warehouse', height: 7.2, floors: 1, footprintSqm: 4500, roofType: 'gabled', description: '블루 골강판 물류창고 및 지게차 하역도크' },
-    ],
+    existingBuildings: [], // 군사시설 세부 현황은 공개 자료가 아니라 담지 않는다(군사기지법상 묘사 금지)
     futureBuildings: [
       { name: '국방·반도체 R&D 메가타워', type: 'rd_tower', height: 62.0, floors: 16, footprintSqm: 2400, roofType: 'curtain_helipad', description: '스카이블루 커튼월 및 옥탑 닥터헬기 헬리패드' },
       { name: '스마트 지식산업센터', type: 'knowledge_center', height: 28.0, floors: 7, footprintSqm: 3600, roofType: 'terrace_solar', description: '테라스형 조경 및 120kW 옥상 태양광 발전 어레이' },
@@ -271,10 +266,7 @@ export const GANGWON_18_MILITARY_SITES: Gangwon18MilitarySite[] = [
       },
     ],
     recommendedCamera: { zoom: 15.6, pitch: 55, bearing: 20 },
-    existingBuildings: [
-      { name: '미군 사령부 막사 및 클럽(Camp HQ)', type: 'barracks', height: 7.5, floors: 2, footprintSqm: 2200, roofType: 'gabled', description: '붉은 적벽돌 및 슬레이트 박공지붕 미군 전통 병영' },
-      { name: '대형 미군 비행패드 및 야구장', type: 'parade_ground', height: 0.1, floors: 1, footprintSqm: 18000, roofType: 'flat', description: '아스팔트 헬리패드 및 천연잔디 체육시설' },
-    ],
+    existingBuildings: [], // 군사시설 세부 현황은 공개 자료가 아니라 담지 않는다(군사기지법상 묘사 금지)
     futureBuildings: [
       { name: '국립강원전문과학관', type: 'convention', height: 22.0, floors: 4, footprintSqm: 4200, roofType: 'curtain_helipad', description: '의료·바이오 특화 첨단 미래형 돔 조형' },
       { name: '복합 문화체육센터 & 수영장', type: 'civic_park', height: 18.0, floors: 3, footprintSqm: 3800, roofType: 'green_park', description: '친환경 목구조 및 태양광 지붕 트러스' },
@@ -692,10 +684,7 @@ export const GANGWON_18_MILITARY_SITES: Gangwon18MilitarySite[] = [
     },
     entryRoads: [],
     recommendedCamera: { zoom: 15.5, pitch: 55, bearing: 20 },
-    existingBuildings: [
-      { name: '6사단 사령부 본청사', type: 'barracks', height: 11.5, floors: 3, footprintSqm: 2400, roofType: 'gabled', description: '지상 3층 적벽돌 사령부 본청' },
-      { name: '대형 연병장 및 훈련장', type: 'parade_ground', height: 0.1, floors: 1, footprintSqm: 22000, roofType: 'flat', description: '사단 열병식용 대형 천연잔디 연병장' },
-    ],
+    existingBuildings: [], // 군사시설 세부 현황은 공개 자료가 아니라 담지 않는다(군사기지법상 묘사 금지)
     futureBuildings: [
       { name: '철원 그린바이오 스마트팜 타워', type: 'rd_tower', height: 35.0, floors: 8, footprintSqm: 3200, roofType: 'terrace_solar', description: '수직농장 및 식물공장 R&D 센터' },
       { name: '평화 방산물류 통합물류데포', type: 'knowledge_center', height: 15.0, floors: 2, footprintSqm: 8500, roofType: 'green_park', description: '자동화 물류창고 및 드론 배송 거점' },

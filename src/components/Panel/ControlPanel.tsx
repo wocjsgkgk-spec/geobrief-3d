@@ -867,7 +867,7 @@ export const ControlPanel: React.FC = () => {
                             <span className="text-[9px] font-mono text-emerald-400">
                               {isMasterplanActive
                                 ? `${current18.futureBuildings.length}개 동`
-                                : `${current18.existingBuildings.length}개 동`}
+                                : '비공개'}
                             </span>
                           </span>
                           <div className="grid grid-cols-1 gap-1 max-h-40 overflow-y-auto pr-0.5">
@@ -885,19 +885,11 @@ export const ControlPanel: React.FC = () => {
                                     </span>
                                   </div>
                                 ))
-                              : current18.existingBuildings.map((b, bIdx) => (
-                                  <div
-                                    key={bIdx}
-                                    className="p-1.5 rounded bg-amber-950/30 border border-amber-800/40 flex items-center justify-between text-[9.5px]"
-                                  >
-                                    <span className="font-medium text-amber-200 truncate pr-2">
-                                      🏛️ {b.name}
-                                    </span>
-                                    <span className="font-mono text-amber-300 whitespace-nowrap">
-                                      {b.height > 1 ? `${b.height}m (${b.floors}F)` : '평지'}
-                                    </span>
-                                  </div>
-                                ))}
+                              : (
+                                  <p className="p-1.5 text-[9.5px] text-slate-400">
+                                    기존 군사시설의 배치·규모는 군사보안 대상이라 표시하지 않습니다. 공개된 부지 위치·면적만 제공합니다.
+                                  </p>
+                                )}
                           </div>
                         </div>
                       )}

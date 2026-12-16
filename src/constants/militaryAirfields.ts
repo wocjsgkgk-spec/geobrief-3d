@@ -1,11 +1,12 @@
 import { AirfieldInfo } from '@/types/defense';
 
-// 강원특별자치도 관내 주요 군 비행장 및 비행안전구역 기준 데이터
+// 강원특별자치도 관내 주요 군 비행장 및 비행안전구역 참고 데이터
+// 주둔 부대는 군 배치 정보라 담지 않는다. 반경·제한고도는 개략 참고값이며, 실제 구역은 토지이용계획확인서(토지이음)로 확인한다.
 export const GANGWON_MILITARY_AIRFIELDS: AirfieldInfo[] = [
   {
     id: 'wonju-k46',
     name: '원주 K-46 기지 (원주공항)',
-    unit: '공군 제8전투비행단 / 육군 항공사령부',
+    unit: '관할 군부대(비공개)',
     center: [127.9598, 37.4580],
     elevation: 100,
     radiusKm: 12.5,
@@ -18,7 +19,7 @@ export const GANGWON_MILITARY_AIRFIELDS: AirfieldInfo[] = [
   {
     id: 'gangneung-k18',
     name: '강릉 K-18 기지',
-    unit: '공군 제18전투비행단',
+    unit: '관할 군부대(비공개)',
     center: [128.9442, 37.7533],
     elevation: 12,
     radiusKm: 11.0,
@@ -31,7 +32,7 @@ export const GANGWON_MILITARY_AIRFIELDS: AirfieldInfo[] = [
   {
     id: 'sokcho-aviation',
     name: '속초 비행장 (구 속초공항 권역)',
-    unit: '육군 제8군단·항공작전단',
+    unit: '관할 군부대(비공개)',
     center: [128.5983, 38.1592],
     elevation: 18,
     radiusKm: 9.0,
@@ -44,7 +45,7 @@ export const GANGWON_MILITARY_AIRFIELDS: AirfieldInfo[] = [
   {
     id: 'chuncheon-aviation',
     name: '춘천 신북 항공기지',
-    unit: '육군 제2군단 항공단',
+    unit: '관할 군부대(비공개)',
     center: [127.7280, 37.8920],
     elevation: 78,
     radiusKm: 8.5,
@@ -57,7 +58,7 @@ export const GANGWON_MILITARY_AIRFIELDS: AirfieldInfo[] = [
   {
     id: 'hoengseong-k46-adjacent',
     name: '횡성 비행안전 완충구역 (K-46 전방)',
-    unit: '공군 제8전투비행단',
+    unit: '관할 군부대(비공개)',
     center: [127.9851, 37.4918],
     elevation: 105,
     radiusKm: 10.0,
@@ -70,7 +71,7 @@ export const GANGWON_MILITARY_AIRFIELDS: AirfieldInfo[] = [
   {
     id: 'inje-aviation',
     name: '인제 원통 비행기지',
-    unit: '육군 제3군단 항공단',
+    unit: '관할 군부대(비공개)',
     center: [128.2045, 38.1250],
     elevation: 195,
     radiusKm: 7.0,
@@ -83,7 +84,7 @@ export const GANGWON_MILITARY_AIRFIELDS: AirfieldInfo[] = [
   {
     id: 'cheorwon-aviation',
     name: '철원 갈말 항공기지',
-    unit: '육군 제5군단 전방 항공대',
+    unit: '관할 군부대(비공개)',
     center: [127.3100, 38.1800],
     elevation: 180,
     radiusKm: 7.5,

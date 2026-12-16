@@ -7,7 +7,7 @@
  * 그래서 아틀라스를 옮겨도 건물 지오메트리를 다시 만들 필요가 없다(끊김 없음).
  */
 import * as THREE from 'three';
-import { fallbackSatelliteUrl, vworldSatelliteUrl } from '@/utils/satelliteTiles';
+import { vworldSatelliteUrl } from '@/utils/satelliteTiles';
 
 // 근접 화면(지도 줌 17.5 이상)은 z19(약 0.24m/px, 차량·태양광 패널이 보임), 그 밖은 z18(약 0.5m/px)
 const NEAR_ZOOM = 19;
@@ -199,16 +199,8 @@ diffuseColor.rgb *= (atlasInside && uReady > 0.5) ? roofPhoto : vec3(0.26, 0.26,
         }
         next();
       };
-      // V-World 항공영상이 없는 보안 구역(접경 지역 등)은 대체 위성 영상으로 한 번 더 시도
-      let triedFallback = false;
-      img.onerror = () => {
-        if (!triedFallback && gen === this.generation && !this.disposed) {
-          triedFallback = true;
-          img.src = fallbackSatelliteUrl(zoom, this.x0 + i, this.y0 + j);
-          return;
-        }
-        next();
-      };
+      // 보안처리로 V-World 영상이 없는 타일은 비워 둔다(다른 사업자 영상으로 대체하지 않음)
+      img.onerror = () => next();
       img.src = vworldSatelliteUrl(zoom, this.x0 + i, this.y0 + j);
     };
     for (let k = 0; k < CONCURRENCY; k++) next();

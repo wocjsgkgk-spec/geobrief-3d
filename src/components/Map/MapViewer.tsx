@@ -5430,7 +5430,12 @@ export const MapViewer: React.FC = () => {
     if (parcelPick.feats.length === 0) return;
     let merged: any = parcelPick.feats[0];
     try {
-      if (parcelPick.feats.length > 1) merged = turf.union(turf.featureCollection(parcelPick.feats as any));
+      // 연속지적 필지 경계 사이 미세한 틈(수 cm) 때문에 붙은 필지가 떨어져 합쳐지지 않으므로 0.5m 넓혀 합친 뒤 되돌린다
+      if (parcelPick.feats.length > 1) {
+        const grown = parcelPick.feats.map((f) => turf.buffer(f, 0.5, { units: 'meters' })) as any[];
+        const u = turf.union(turf.featureCollection(grown));
+        merged = u ? turf.buffer(u, -0.5, { units: 'meters' }) : null;
+      }
     } catch {
       setParcelPick((p) => ({ ...p, msg: '필지 경계 합치기 실패' }));
       return;
@@ -5443,7 +5448,13 @@ export const MapViewer: React.FC = () => {
     useMapStore.setState({ drawingPoints: largest[0].slice(0, -1) as [number, number][] });
     completePolygonDrawing();
     setShowPolygonHUD(true);
-    setParcelPick({ active: false, feats: [], msg: polys.length > 1 ? '떨어진 필지는 제외하고 가장 큰 연속 구역만 지정했습니다' : '' });
+    const keep = turf.polygon(largest);
+    const dropped = polys.length > 1 ? parcelPick.feats.filter((f) => !turf.booleanIntersects(keep, f)).map((f) => f.properties.jibun || f.properties.pnu) : [];
+    setParcelPick({
+      active: false,
+      feats: [],
+      msg: dropped.length ? `떨어진 필지 ${dropped.join(', ')}는 제외했습니다. 포함하려면 사이 필지까지 함께 선택하세요` : '',
+    });
   };
 
   // 다각형이 떠 있는 동안 건물이 더 로드되면 '구역 내 건물' 수를 다시 센다(1.5초 이상 간격)

@@ -162,10 +162,10 @@ export const STRATEGIC_SITES_3D: Record<string, StrategicSite3DConfig> = {
     ],
   },
 
-  // 3. 철원 접경지 거점 (구 보병연대 - 전방 작전지휘 및 민군안보 클러스터)
+  // 3. 철원 접경지 거점 (옛 보병연대 이전 유휴부지 - 평화관광·농업 재생 배치안. 군사시설 배치는 묘사하지 않는다)
   'cheorwon-infantry': {
     siteId: 'cheorwon-infantry',
-    name: '철원 구 보병연대 주둔지',
+    name: '철원 옛 보병연대 이전 유휴부지',
     region: '철원군',
     district: '강원특별자치도 철원군 갈말읍 지경리',
     center: [127.3225, 38.1632],
@@ -174,11 +174,11 @@ export const STRATEGIC_SITES_3D: Record<string, StrategicSite3DConfig> = {
       pitch: 59,
       bearing: 45,
     },
-    description: '전방 지휘소 본관, 16m 경계 철골 감시탑, 전략 비축 데포 및 긴급 헬리패드 작전배치안',
+    description: '접경 평화관광·행정지원센터, 평화전망 타워, 농산물 스마트 물류센터, 응급 닥터헬기 착륙장 재생 배치안',
     facilities: [
       {
         presetId: 'barracks_hq',
-        name: '전방 통합 지휘소 본관',
+        name: '접경 평화관광·행정지원센터',
         lngOffsetMeters: 0,
         latOffsetMeters: 0,
         rotationY: 50,
@@ -187,7 +187,7 @@ export const STRATEGIC_SITES_3D: Record<string, StrategicSite3DConfig> = {
       },
       {
         presetId: 'watch_tower',
-        name: 'DMZ 전방 경계·감시 철골 타워',
+        name: '평화전망 관측 타워',
         lngOffsetMeters: 105,
         latOffsetMeters: 80,
         rotationY: 45,
@@ -196,7 +196,7 @@ export const STRATEGIC_SITES_3D: Record<string, StrategicSite3DConfig> = {
       },
       {
         presetId: 'logistics_depot',
-        name: '전방 군수 물자 비축 데포',
+        name: '접경 농산물 스마트 물류센터',
         lngOffsetMeters: -115,
         latOffsetMeters: -60,
         rotationY: 50,
@@ -205,7 +205,7 @@ export const STRATEGIC_SITES_3D: Record<string, StrategicSite3DConfig> = {
       },
       {
         presetId: 'helipad_base',
-        name: '전술 헬기 비상 이착륙장',
+        name: '응급 닥터헬기 착륙장',
         lngOffsetMeters: 120,
         latOffsetMeters: -50,
         rotationY: 0,

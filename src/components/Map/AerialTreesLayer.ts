@@ -14,7 +14,7 @@ import * as BufferGeometryUtils from 'three/examples/jsm/utils/BufferGeometryUti
 import { extractCustomLayerMatrix } from '@/utils/customLayerMatrix';
 import { elevationCache } from '@/utils/elevationCache';
 import { photorealCoverage } from '@/utils/photorealCoverage';
-import { fallbackSatelliteUrl, vworldSatelliteUrl } from '@/utils/satelliteTiles';
+import { vworldSatelliteUrl } from '@/utils/satelliteTiles';
 
 type Footprint = GeoJSON.Feature<GeoJSON.Polygon | GeoJSON.MultiPolygon>;
 export interface TreeSourceLayer {
@@ -59,16 +59,13 @@ function isTreeCell(d: Uint8ClampedArray, px: number, py: number): [number, numb
 }
 
 async function loadTile(x: number, y: number): Promise<ImageBitmap | null> {
-  for (const url of [vworldSatelliteUrl(Z, x, y), fallbackSatelliteUrl(Z, x, y)]) {
-    try {
-      const res = await fetch(url);
-      if (!res.ok) continue;
-      return await createImageBitmap(await res.blob());
-    } catch {
-      /* 다음 공급원 */
-    }
+  // V-World만 쓴다: 보안처리로 빠진 타일을 다른 영상으로 채우지 않는다
+  try {
+    const res = await fetch(vworldSatelliteUrl(Z, x, y));
+    return res.ok ? await createImageBitmap(await res.blob()) : null;
+  } catch {
+    return null;
   }
-  return null;
 }
 
 /**
