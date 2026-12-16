@@ -2688,7 +2688,8 @@ export const useMapStore = create<MapStoreState>()(
         buildingMassPreset: state.buildingMassPreset,
         showAccessibilityTable: state.showAccessibilityTable,
         bufferRings: state.bufferRings,
-        baseMap: state.baseMap,
+        // Google 베이스맵은 그 접속에서 직접 고를 때만 쓴다: 저장하지 않아 다음 접속은 V-World로 시작
+        baseMap: state.baseMap.startsWith('google') ? 'satellite' : state.baseMap,
         terrainEnabled: state.terrainEnabled,
         terrainExaggeration: state.terrainExaggeration,
         selectedRegionId: state.selectedRegionId,

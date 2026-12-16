@@ -3797,7 +3797,7 @@ export const ControlPanel: React.FC = () => {
                 <span className="w-2 h-2 rounded-full bg-cyan-400"></span>
                 <span>🌍 Google 위성/하이브리드</span>
               </div>
-              <span className="text-[9px] opacity-75 font-normal">글로벌 고해상도 위성 영상</span>
+              <span className="text-[9px] opacity-75 font-normal">선택 시에만 사용 · 다음 접속은 V-World</span>
             </button>
 
             {/* 3. V-World 일반/클린 벡터 맵 */}
