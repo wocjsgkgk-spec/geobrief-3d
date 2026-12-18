@@ -460,6 +460,13 @@ function drawCommercialPodiumFacade(ctx: CanvasRenderingContext2D, w: number, h:
   ctx.fillRect(w * 0.5 + 6, glassY + glassH * 0.45, 6, 80);
 }
 
+/** 아파트 발코니·창 유리: 실제로는 하늘을 비춰 중간 밝기 회청색으로 보인다(그냥 두면 층마다 검은 띠가 된다). */
+function aptGlass(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, tone: keyof typeof GLASS_TONES) {
+  paintGlass(ctx, x, y, w, h, tone);
+  ctx.fillStyle = 'rgba(190, 204, 216, 0.34)';
+  ctx.fillRect(x, y, w, h);
+}
+
 function drawApartmentFacade(ctx: CanvasRenderingContext2D, w: number, h: number, variant: number) {
   // Variant 4: 아파트 측벽 (기본 101동)
   if (variant === 4) {
@@ -487,7 +494,7 @@ function drawApartmentFacade(ctx: CanvasRenderingContext2D, w: number, h: number
     // 거실 확장 발코니: 두 칸에 걸친 연속 유리(6.4m), 기둥 없음
     ctx.fillStyle = sash;
     ctx.fillRect(0, glassTop - 10, w, slabTop - glassTop + 10);
-    paintGlass(ctx, 0, glassTop, w, slabTop - glassTop - 8, tone);
+    aptGlass(ctx, 0, glassTop, w, slabTop - glassTop - 8, tone);
     // 미닫이 샤시 세로살(칸당 2개)
     ctx.fillStyle = sash;
     for (const mx of [w * 0.5, col === 0 ? 14 : w - 14]) ctx.fillRect(mx - 9, glassTop, 18, slabTop - glassTop);
@@ -509,12 +516,12 @@ function drawApartmentFacade(ctx: CanvasRenderingContext2D, w: number, h: number
     ctx.fillRect(60, slabTop - 64, 420, 4);
     ctx.fillStyle = sash;
     ctx.fillRect(600, 260, 300, 380);
-    paintGlass(ctx, 612, 272, 276, 356, tone);
+    aptGlass(ctx, 612, 272, 276, 356, tone);
   } else {
     // 침실 창이 있는 벽 + 세대 경계 홈
     ctx.fillStyle = sash;
     ctx.fillRect(170, 190, 620, 560);
-    paintGlass(ctx, 184, 204, 592, 532, tone);
+    aptGlass(ctx, 184, 204, 592, 532, tone);
     ctx.fillStyle = sash;
     ctx.fillRect(470, 204, 16, 532);
     ctx.fillStyle = 'rgba(0, 0, 0, 0.10)';
@@ -868,7 +875,8 @@ export function getGlobalVWorldMaterials(): THREE.MeshStandardMaterial[] {
     materials.push(new THREE.MeshStandardMaterial({
       map: tex,
       roughness: 0.35,
-      metalness: 0.22,
+      // 환경맵이 없는 장면이라 금속성은 반사 없이 벽만 어둡게 한다(그늘 면이 검게 보였다)
+      metalness: 0.04,
       vertexColors: true,
       side: THREE.DoubleSide,
       color: 0xffffff,
@@ -883,7 +891,7 @@ export function getGlobalVWorldMaterials(): THREE.MeshStandardMaterial[] {
     materials.push(new THREE.MeshStandardMaterial({
       map: tex,
       roughness: 0.45,
-      metalness: 0.15,
+      metalness: 0.03,
       vertexColors: true,
       side: THREE.DoubleSide,
       color: 0xffffff,

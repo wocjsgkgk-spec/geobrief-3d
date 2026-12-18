@@ -740,12 +740,14 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
       this.scene.add(this.sunLight);
 
       // - 역광 음영 완화 보조광 (남동측 쿨 스카이 바운스: 0.46배로 음지 텍스처 가독성 확보)
+      // 해 반대편 하늘빛: 그늘진 벽(주로 북·북동면)이 환경광만 받아 검게 보이던 것을 막는다
       this.fillLight = new THREE.DirectionalLight(0xdbeafe, 0.46);
-      this.fillLight.position.set(160, 220, 140);
+      this.fillLight.position.set(-sunDir[0] * 300, 160, -sunDir[2] * 300);
       this.scene.add(this.fillLight);
 
       // - AmbientLight(환경광): 밝고 선명한 주간 디테일 0.46배
-      this.ambientLight = new THREE.AmbientLight(0xf8fafc, 0.46);
+      // 그늘 면(해를 등진 벽)은 사실상 환경광만 받는다: 0.46이면 거의 검게 보여 0.9로 올린다
+      this.ambientLight = new THREE.AmbientLight(0xf8fafc, 0.9);
       this.scene.add(this.ambientLight);
 
       // - HemisphereLight: 청명 하늘 #bae6fd, 대지 반사 #cbd5e1, 0.62배
@@ -1325,6 +1327,7 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
       // 1. (altitudeDeg, azimuthDeg, intensity, sunColor, fogColor, fogDensity)
       const sunDir = getXDWorldSunDirection(colorOrAz, dirOrAlt);
       this.sunLight.position.set(sunDir[0] * 300, sunDir[1] * 300, sunDir[2] * 300);
+      this.fillLight?.position.set(-sunDir[0] * 300, 160, -sunDir[2] * 300);
       if (typeof colorOrFog === 'string') actualSunColor = colorOrFog;
       if (typeof fogColor === 'string') actualFogColor = fogColor;
     } else if (Array.isArray(dirOrAlt)) {
@@ -1361,12 +1364,13 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
     const horizonColor = new THREE.Color(skyColors.horizon.x, skyColors.horizon.y, skyColors.horizon.z);
     const zenithColor = new THREE.Color(skyColors.zenith.x, skyColors.zenith.y, skyColors.zenith.z);
     if (this.fillLight) {
-      this.fillLight.position.set(160, 220, 140);
-      this.fillLight.intensity = Math.max(0.16, 0.46 * nightAtten);
+      // 해 반대편 하늘빛으로 그늘 벽을 밝힌다
+      this.fillLight.position.set(-this.sunLight.position.x, 160, -this.sunLight.position.z);
+      this.fillLight.intensity = Math.max(0.16, 0.62 * nightAtten);
       this.fillLight.color.copy(horizonColor).lerp(new THREE.Color(0xffffff), 0.35);
     }
     if (this.ambientLight) {
-      this.ambientLight.intensity = Math.max(0.22, Math.min(0.50, intensity * 0.33 * nightAtten));
+      this.ambientLight.intensity = Math.max(0.22, Math.min(0.9, intensity * 0.65 * nightAtten));
       const dayAmb = new THREE.Color(0xf8fafc);
       const nightAmb = new THREE.Color(0x1e293b);
       this.ambientLight.color.copy(dayAmb).lerp(horizonColor, 0.35).lerp(nightAmb, nightFactor * 0.75);
