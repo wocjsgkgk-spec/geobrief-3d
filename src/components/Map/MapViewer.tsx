@@ -2943,6 +2943,8 @@ export const MapViewer: React.FC = () => {
     const handleInteractionStart = () => {
       isInteractingRef.current = true;
       elevationCache.setInteractionLock(true);
+      // 이동 중에는 지도 위 반투명 패널의 backdrop-filter 재계산을 끈다(globals.css .map-moving).
+      document.documentElement.classList.add('map-moving');
       if (moveEndThrottleTimer) {
         clearTimeout(moveEndThrottleTimer);
         moveEndThrottleTimer = null;
@@ -2960,6 +2962,7 @@ export const MapViewer: React.FC = () => {
         }
         isInteractingRef.current = false;
         elevationCache.setInteractionLock(false);
+        document.documentElement.classList.remove('map-moving');
 
         const c = map.getCenter();
         const b = map.getBearing();
@@ -4079,6 +4082,7 @@ export const MapViewer: React.FC = () => {
       if (moveEndThrottleTimer) clearTimeout(moveEndThrottleTimer);
       try {
         map.off('movestart', handleInteractionStart);
+        document.documentElement.classList.remove('map-moving');
         map.off('rotatestart', handleInteractionStart);
         map.off('pitchstart', handleInteractionStart);
         map.off('dragstart', handleInteractionStart);
