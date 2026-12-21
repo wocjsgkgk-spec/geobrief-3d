@@ -37,3 +37,4 @@ public/data/vworld/converted/*
 !public/data/vworld/converted/wonju_core.geojson
 !public/data/vworld/converted/*_core.geojson.gz
 *.zip
+/screenshot_*.png
