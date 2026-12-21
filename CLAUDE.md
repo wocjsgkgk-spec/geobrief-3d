@@ -37,7 +37,7 @@ npm run convert-cadastral
 - `api/vworld/3dtiles/` + `[...path]`: V-World 3D Tiles(`tileset.json`, `.b3dm`) 프록시. `?region=<id>`로 강원 18개 시·군 디렉터리(`Gangwon-do/<City>`)에 매핑되며, `TG9ENA/`, `TG9EMURJRkY/`, `TG9EMw/` 접두 경로는 `cdn.vworld.kr/TDServer/services/map4/`로 그대로 전달됩니다. 하위 타일셋 경로 보존이 중요합니다.
 - `api/terrain-dem/[...path]`: AWS Terrarium DEM 타일 프록시(인메모리 LRU, 실패 시 0m PNG 폴백).
 - `api/vworld-xdo-proxy`, `api/vworld/wms`, `api/vworld-buildings`, `api/vworld-zoning`, `api/cadastral-*`, `api/molit-hub`, `api/land-valuation`, `api/gangwon-*` 등: 건물·지적·용도지역·건축물대장 데이터.
-- 지역 메타데이터는 `src/constants/gangwon18Regions.ts`, `gangwonRegions.ts`, `gangwonRegionData.ts`, 군 시설은 `gangwon18MilitarySites.ts` 등.
+- 지역 메타데이터는 `src/constants/gangwon18Regions.ts`, `gangwonRegions.ts`, 군 시설은 `gangwon18MilitarySites.ts` 등.
 
 ## 환경 변수
 

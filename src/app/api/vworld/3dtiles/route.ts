@@ -75,7 +75,8 @@ export async function GET(request: NextRequest) {
         process.env.NEXT_PUBLIC_VWORLD_API_KEY ||
         '';
 
-      const isVworldDomain = new URL(rawTargetUrl).hostname.toLowerCase().includes('vworld.kr');
+      const vworldHost = new URL(rawTargetUrl).hostname.toLowerCase();
+      const isVworldDomain = vworldHost === 'vworld.kr' || vworldHost.endsWith('.vworld.kr');
       const sep = rawTargetUrl.includes('?') ? '&' : '?';
       // 보안 조치: V-World 도메인이 아닌 외부 서버에는 API Key가 유출되지 않도록 전송 차단
       const fetchUrl =
