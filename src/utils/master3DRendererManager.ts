@@ -149,9 +149,8 @@ export function syncMaster3DRenderer(
   } else {
     // [모드 3: tiles3d 고정밀 3D 타일셋 스트리밍]
     VworldGpuMasterEngine.setVisible(map, false);
-    // 실사 타일이 없는 곳(강원 14개 시·군, 4개 시의 실사 범위 밖)은 절차적 건물로 채움. 실사 표시 영역은 photorealCoverage로 RKC가 건너뜀.
     if (realisticKoreanCityLayer) {
-      realisticKoreanCityLayer.setVisible(bldgVisible);
+      realisticKoreanCityLayer.setVisible(false);
     }
   }
 
