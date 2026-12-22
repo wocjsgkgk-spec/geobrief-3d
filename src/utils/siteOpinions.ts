@@ -59,7 +59,9 @@ export function buildSiteOpinions(i: SiteOpinionInput): { opinions: SiteOpinion[
       stance: 'unknown',
       headline: i.trade?.status === 'not_registered'
         ? '실거래가 미연결 — data.go.kr "국토교통부_토지 매매 신고 자료" 활용신청 후 판단 가능'
-        : i.trade && i.trade.count === 0 ? '최근 실거래가 없어 시세 판단 불가' : '실거래·공시지가가 없어 시세 판단 불가',
+        : !i.trade ? '실거래가 조회 중'
+        : i.trade.status === 'error' ? '실거래가 조회 실패 — 잠시 후 다시 확인'
+        : i.trade.count === 0 ? '최근 실거래가 없어 시세 판단 불가' : '실거래·공시지가가 없어 시세 판단 불가',
       evidence: [`현재 보상 추정은 공시지가 × 가정 배율 ${i.assumedRealizationMultiplier}배로 계산됨(실거래 미반영)`],
       source: '국토교통부 토지 매매 신고자료',
     });
@@ -158,8 +160,8 @@ export function buildSiteOpinions(i: SiteOpinionInput): { opinions: SiteOpinion[
   const neg = known.filter((o) => o.stance === 'negative').length;
   const unknownCount = ops.filter((o) => o.stance === 'unknown').length;
   const summary =
-    known.length === 0
-      ? '판단 근거 데이터가 부족합니다.'
+    unknownCount >= known.length
+      ? '판단 근거 데이터가 부족합니다'
       : neg >= 2
       ? `부정 요인 ${neg}개 — 현 조건에서는 추진 재검토 권고`
       : neg === 1

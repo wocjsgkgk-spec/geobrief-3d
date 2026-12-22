@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useMemo, useEffect } from 'react';
+import { booleanPointInPolygon } from '@turf/turf';
 import { useMapStore } from '@/store/useMapStore';
 import { buildSiteOpinions, type Stance } from '@/utils/siteOpinions';
 import { analyzeAccessibility } from '@/utils/infrastructureAnalysis';
@@ -114,7 +115,11 @@ export const VWorldSpatialInspectorDrawer: React.FC<VWorldInspectorProps> = ({
   const { selectedIdleSiteId, layers, toggleLayer } = useMapStore(
     useShallow((s) => ({ selectedIdleSiteId: s.selectedIdleSiteId, layers: s.layers, toggleLayer: s.toggleLayer }))
   );
-  const militarySite = selectedIdleSiteId ? getGangwon18MilitarySiteById(selectedIdleSiteId) : null;
+  // 조사 지점이 부지 경계 안일 때만 군부지로 분석한다(밖의 필지에 부지 면적·보상 조건이 섞이던 문제)
+  const inspectedAt = selectedBuilding?.center || cadastralReport?.target?.coords;
+  const selectedSite = selectedIdleSiteId ? getGangwon18MilitarySiteById(selectedIdleSiteId) : null;
+  const militarySite =
+    selectedSite && (!inspectedAt || booleanPointInPolygon(inspectedAt, selectedSite.polygon)) ? selectedSite : null;
 
   // 데이터 추출 및 폴백 (안전한 옵셔널 체이닝)
   const raw = selectedBuilding?.rawProperties || {};
@@ -190,15 +195,16 @@ export const VWorldSpatialInspectorDrawer: React.FC<VWorldInspectorProps> = ({
   const tradePnu = String(cadastralReport?.target?.pnu || landPriceApiData?.target?.pnu || raw.pnu || '');
   const tradeUmd = String(landPriceApiData?.target?.address || address || '').split(/\s+/).find((t) => /(동|읍|면)$/.test(t) && !/특별자치도|도$/.test(t)) || '';
   useEffect(() => {
-    if (!isOpen || !/^\d{5}/.test(tradePnu)) return;
-    let alive = true;
     setTradeData(null);
+    // 공시지가 응답에 읍·면·동 주소가 있어 그 뒤에 한 번만 조회한다
+    if (!isOpen || isPriceLoading || !/^\d{5}/.test(tradePnu)) return;
+    let alive = true;
     fetch(`/api/land-trades?lawdCd=${tradePnu.slice(0, 5)}&umdNm=${encodeURIComponent(tradeUmd)}&months=12`)
       .then((r) => r.json())
       .then((d) => { if (alive) setTradeData(d); })
       .catch(() => { if (alive) setTradeData({ success: false, status: 'error' }); });
     return () => { alive = false; };
-  }, [isOpen, tradePnu, tradeUmd]);
+  }, [isOpen, isPriceLoading, tradePnu, tradeUmd]);
 
   // [실시간 V-World 개별공시지가 API 백그라운드 호출]
   useEffect(() => {
@@ -341,7 +347,7 @@ export const VWorldSpatialInspectorDrawer: React.FC<VWorldInspectorProps> = ({
       return null;
     }
     return SpatialOntologyEngine.assessLegalFeasibility({
-      siteId: militarySite?.id || selectedIdleSiteId || undefined,
+      siteId: militarySite?.id,
       pnu: pnu !== '-' ? pnu : undefined,
       address: address !== '-' ? address : titleName,
       areaSqm: militarySite?.areaSqm || parcelAreaSqm || totalAreaSqm || 33000,

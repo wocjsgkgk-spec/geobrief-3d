@@ -60,34 +60,43 @@ export async function GET(request: NextRequest) {
   let notRegistered = false;
   let failedMonths = 0;
   const trades: LandTrade[] = [];
-  await Promise.all(
-    ymds.map(async (ymd) => {
-      try {
-        const url = `${ENDPOINT}?serviceKey=${encodeURIComponent(key)}&LAWD_CD=${lawdCd}&DEAL_YMD=${ymd}&pageNo=1&numOfRows=1000`;
-        const res = await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(8000) });
-        const xml = await res.text();
-        if (/SERVICE_KEY_IS_NOT_REGISTERED|SERVICE ACCESS DENIED/i.test(xml)) { notRegistered = true; return; }
-        if (!res.ok || !/<items>/.test(xml)) { failedMonths++; return; }
-        for (const item of xml.split('<item>').slice(1)) {
-          if (tag(item, 'cdealType')) continue; // 해제된 거래 제외
-          const area = Number(tag(item, 'dealArea').replace(/,/g, ''));
-          const amount = Number(tag(item, 'dealAmount').replace(/,/g, ''));
-          if (!(area > 0 && amount > 0)) continue;
-          trades.push({
-            ymd: `${tag(item, 'dealYear')}-${tag(item, 'dealMonth').padStart(2, '0')}-${tag(item, 'dealDay').padStart(2, '0')}`,
-            umdNm: tag(item, 'umdNm'),
-            jimok: tag(item, 'jimok'),
-            landUse: tag(item, 'landUse'),
-            areaSqm: area,
-            amountManwon: amount,
-            pricePerSqm: Math.round((amount * 10000) / area),
-          });
-        }
-      } catch {
-        failedMonths++;
+  const fetchMonth = async (ymd: string) => {
+    try {
+      const url = `${ENDPOINT}?serviceKey=${encodeURIComponent(key)}&LAWD_CD=${lawdCd}&DEAL_YMD=${ymd}&pageNo=1&numOfRows=1000`;
+      const res = await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(8000) });
+      const xml = await res.text();
+      if (/SERVICE_KEY_IS_NOT_REGISTERED|SERVICE ACCESS DENIED/i.test(xml)) { notRegistered = true; return; }
+      if (!res.ok || !/<items>/.test(xml)) { failedMonths++; return; }
+      for (const item of xml.split('<item>').slice(1)) {
+        if (tag(item, 'cdealType')) continue; // 해제된 거래 제외
+        const area = Number(tag(item, 'dealArea').replace(/,/g, ''));
+        const amount = Number(tag(item, 'dealAmount').replace(/,/g, ''));
+        if (!(area > 0 && amount > 0)) continue;
+        trades.push({
+          ymd: `${tag(item, 'dealYear')}-${tag(item, 'dealMonth').padStart(2, '0')}-${tag(item, 'dealDay').padStart(2, '0')}`,
+          umdNm: tag(item, 'umdNm'),
+          jimok: tag(item, 'jimok'),
+          landUse: tag(item, 'landUse'),
+          areaSqm: area,
+          amountManwon: amount,
+          pricePerSqm: Math.round((amount * 10000) / area),
+        });
       }
-    })
-  );
+    } catch {
+      failedMonths++;
+    }
+  };
+  // data.go.kr 초당 요청 제한(429) 때문에 3개월씩 나눠 받는다. 첫 달이 두 번 실패하거나 미등록 키면 멈춘다
+  await fetchMonth(ymds[0]);
+  if (failedMonths) {
+    failedMonths = 0;
+    await new Promise((r) => setTimeout(r, 1100));
+    await fetchMonth(ymds[0]);
+  }
+  const probeFailed = failedMonths > 0;
+  for (let i = 1; i < ymds.length && !notRegistered && !probeFailed; i += 3) {
+    await Promise.all(ymds.slice(i, i + 3).map(fetchMonth));
+  }
 
   if (notRegistered && !trades.length) {
     return NextResponse.json({
@@ -95,6 +104,10 @@ export async function GET(request: NextRequest) {
       status: 'not_registered',
       message: '실거래가 미연결 — data.go.kr에서 "국토교통부_토지 매매 신고 자료" 활용신청이 필요합니다.',
     });
+  }
+
+  if (probeFailed) {
+    return NextResponse.json({ success: false, status: 'error', message: '실거래가 조회에 실패했습니다. 잠시 후 다시 시도해 주세요.' }, { status: 502 });
   }
 
   // 같은 읍·면·동 거래가 없으면 시·군 전체로 넓힌다(scope에 표시)

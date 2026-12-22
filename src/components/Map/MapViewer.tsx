@@ -1255,7 +1255,7 @@ export const MapViewer: React.FC = () => {
               if (features.length === 0) {
                 features = live as any;
               } else {
-                // 로컬 변환본의 층수는 변환 스크립트가 용도별로 부풀린 추정치다(연립주택 3층 → 18층, 1층 상가 → 4층).
+                // 로컬 변환본은 원본 시점(2026-10-09)이 고정돼 있고 층수가 비어 있는 건물이 있다.
                 // 같은 건물의 실시간 데이터가 있으면 실제 층수·용도로 바로잡는다.
                 features = applyLiveFloorCounts(features as any[], live) as any;
                 // 로컬과 겹치지 않는 실시간 건물만 더한다. 예전에는 로컬 건물이 하나라도 있는 200m 칸 전체를 막아
@@ -1737,6 +1737,7 @@ export const MapViewer: React.FC = () => {
   }, []);
   const [showPolygonLabel, setShowPolygonLabel] = useState<boolean>(true);
 
+  const cadastralRequestRef = useRef(0);
   const handleCloseCadastralReport = useCallback(() => {
     setCadastralReport(null);
     const map = mapRef.current;
@@ -1768,6 +1769,9 @@ export const MapViewer: React.FC = () => {
       const map = mapRef.current;
       if (!map) return;
 
+      // 새 지점의 결과가 오기 전이나 실패했을 때 이전 필지 값이 섞이지 않게 비우고, 늦게 온 이전 응답은 버린다
+      const requestId = ++cadastralRequestRef.current;
+      setCadastralReport(null);
       setIsAnalyzingCadastral(true);
       try {
         const targetRegion = regionId || selectedRegionId || 'wonju';
@@ -1786,7 +1790,7 @@ export const MapViewer: React.FC = () => {
         const res = await fetch(url);
         if (res.ok) {
           const data = await res.json();
-          if (data.success) {
+          if (data.success && requestId === cadastralRequestRef.current) {
             setCadastralReport(data);
 
             // 필지 폴리곤을 네온 하이라이트 소스에 주입
@@ -1804,7 +1808,7 @@ export const MapViewer: React.FC = () => {
       } catch (err) {
         console.warn('[MapViewer] Cadastral analysis fetch notice:', err);
       } finally {
-        setIsAnalyzingCadastral(false);
+        if (requestId === cadastralRequestRef.current) setIsAnalyzingCadastral(false);
       }
     },
     [selectedRegionId]
