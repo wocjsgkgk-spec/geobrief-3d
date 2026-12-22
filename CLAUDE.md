@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## 프로젝트 개요
 
-GeoBrief 3D — 강원특별자치도 18개 시·군 대상 3D 지형·건축물 공간 브리핑 플랫폼(군 유휴부지·인프라 분석, 16:9 슬라이드/4K PNG/PPTX 내보내기). Next.js 15 App Router + React 19 + MapLibre GL v5 + Three.js r186 + deck.gl/loaders.gl, 상태는 Zustand. 제품 요구사항은 `PRD.md`, UI 디자인 토큰·레이어 위계는 `DESIGN.md`, 배포/Supabase 설정은 `DEPLOYMENT.md` 참고.
+GeoBrief 3D — 강원특별자치도 18개 시·군 대상 3D 지형·건축물 공간 브리핑 플랫폼(군 유휴부지·인프라 분석, 16:9 슬라이드/4K PNG/PPTX 내보내기). Next.js 16 App Router + React 19 + MapLibre GL v5 + Three.js r186 + deck.gl/loaders.gl, 상태는 Zustand. 제품 요구사항은 `PRD.md`, UI 디자인 토큰·레이어 위계는 `DESIGN.md`, 배포/Supabase 설정은 `DEPLOYMENT.md` 참고.
 
 ## 명령어
 
@@ -18,7 +18,7 @@ npm run convert-cadastral
 ```
 
 - 단위 테스트는 없습니다. `scripts/verify-*.mjs` / `capture-*.mjs`는 headless Chrome(`/usr/bin/google-chrome`, SwiftShader WebGL)을 CDP WebSocket으로 직접 구동해 실행 중인 앱을 스크린샷·콘솔 검사하는 일회성 검증 스크립트입니다. 대부분 `http://localhost:3110`(일부는 3000)을 가정하므로 먼저 해당 포트로 서버를 띄운 뒤 `node scripts/<name>.mjs`로 실행합니다. 일부 스크립트는 산출물 경로가 다른 머신 경로로 하드코딩되어 있으니 실행 전 확인하세요.
-- `next lint`용 ESLint 설정 파일은 없습니다.
+- ESLint는 쓰지 않습니다(설정 없음). `dev`·`build`는 `next.config.ts`의 `webpack` 설정(`node:` 치환 등) 때문에 `--webpack`으로 실행합니다.
 - `reactStrictMode: false`는 의도적입니다(MapLibre 인스턴스 이중 마운트 충돌 방지).
 
 ## 구조상 주의점
