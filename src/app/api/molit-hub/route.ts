@@ -680,9 +680,10 @@ async function fetchMolitBldRgstHub(
   bjdongCd: string,
   bun?: string,
   ji?: string
-): Promise<any[]> {
+): Promise<any[] | null> { // null = 조회 실패, [] = 대장이 정말 없음
+  let answered = false;
   const normKey = apiKey || getNormalizedDataGoKrKey('building');
-  if (!normKey) return [];
+  if (!normKey) return null;
 
   // 강원도 신코드(51xxx) 및 구코드(42xxx) 매핑
   const sigunguCodesToTry = [sigunguCd];
@@ -728,8 +729,10 @@ async function fetchMolitBldRgstHub(
         continue;
       }
 
-      const items = json?.response?.body?.items?.item;
-      if (Array.isArray(items) && items.length > 0) {
+      const item = json?.response?.body?.items?.item;
+      const items = Array.isArray(item) ? item : item ? [item] : [];
+      if (String(json?.response?.header?.resultCode) === '00') answered = true;
+      if (items.length > 0) {
         return items.map((it: any) => ({
           mgmBldrgstPk: String(it.mgmBldrgstPk || ''),
           bldNm: String(it.bldNm || '').trim(),
@@ -742,12 +745,12 @@ async function fetchMolitBldRgstHub(
           mainPurpsCd: String(it.mainPurpsCd || ''),
           mainPurpsCdNm: String(it.mainPurpsCdNm || ''),
           strctCd: String(it.strctCd || ''),
-          strctCdNm: String(it.strctCdNm || '철근콘크리트구조'),
+          strctCdNm: String(it.strctCdNm || ''),
           roofCd: String(it.roofCd || ''),
-          roofCdNm: String(it.roofCdNm || '(철근)콘크리트 평슬래브'),
-          grndFlrCnt: Number(it.grndFlrCnt || 1),
+          roofCdNm: String(it.roofCdNm || ''),
+          grndFlrCnt: Number(it.grndFlrCnt || 0),
           ugrndFlrCnt: Number(it.ugrndFlrCnt || 0),
-          heit: Number(it.heit || (Number(it.grndFlrCnt || 1) * 3.3)),
+          heit: Number(it.heit || 0),
           platArea: Number(it.platArea || 0),
           archArea: Number(it.archArea || 0),
           totArea: Number(it.totArea || 0),
@@ -762,7 +765,7 @@ async function fetchMolitBldRgstHub(
     }
   }
 
-  return [];
+  return answered ? [] : null;
 }
 
 // -----------------------------------------------------------------------------
@@ -949,13 +952,14 @@ export async function GET(req: NextRequest) {
   if (service === 'building-register' || service === 'all') {
     if (buildingKey && buildingKey.length > 5) {
       const liveBld = await fetchMolitBldRgstHub(buildingKey, sigunguCd, bjdongCd, bun, ji);
-      if (liveBld.length > 0) {
+      // 번지까지 지정한 조회는 '대장 없음'도 답이다
+      if (liveBld && (liveBld.length > 0 || bun)) {
         result.buildingRegisters = liveBld;
         result.sourceStatus.buildingRegister = 'live_api';
       }
     }
 
-    if (result.buildingRegisters.length === 0) {
+    if (result.sourceStatus.buildingRegister !== 'live_api') {
       // 내장 검증 데이터셋 폴백: 해당 시·군과 일치하는 항목만 (다른 시·군 자료를 섞지 않음)
       const s51 = sigunguCd.startsWith('51') ? sigunguCd : '51' + sigunguCd.slice(2);
       const s42 = sigunguCd.startsWith('42') ? sigunguCd : '42' + sigunguCd.slice(2);

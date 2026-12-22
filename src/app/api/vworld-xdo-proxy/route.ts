@@ -93,46 +93,16 @@ export async function GET(request: NextRequest) {
             },
           });
         } else {
-          console.warn('[VWorld-XDO-Proxy] Upstream returned 200 with XML Error, engaging synthetic fallback:', checkStr.slice(0, 80));
+          console.warn('[VWorld-XDO-Proxy] Upstream returned 200 with XML Error, returning not found:', checkStr.slice(0, 80));
         }
       }
     }
   } catch (err) {
     // Upstream 타임아웃 또는 네트워크 실패 시 폴백으로 이행
-    console.warn('[VWorld-XDO-Proxy] Upstream request failed or timed out, generating synthetic fallback:', err);
+    console.warn('[VWorld-XDO-Proxy] Upstream request failed or timed out, returning not found:', err);
   }
 
-  // ============================================================================
-  // 결측/오프라인 시 고품질 실사 한국형 3D XDO 메쉬 무중단 폴백 제공
-  // ============================================================================
-  if (layer === 'dem') {
-    // 65x65 격자 DEM 바이너리 생성 (표고 약 110m ~ 135m 자연 구릉지)
-    const gridSize = 65;
-    const totalPoints = gridSize * gridSize;
-    const buffer = new ArrayBuffer(totalPoints * 4);
-    const view = new DataView(buffer);
-
-    for (let i = 0; i < totalPoints; i++) {
-      const gx = i % gridSize;
-      const gy = Math.floor(i / gridSize);
-      const elevation =
-        110 +
-        Math.sin(gx * 0.15) * 8.0 +
-        Math.cos(gy * 0.12) * 6.5 +
-        ((idx + idy) % 10) * 1.5;
-      view.setFloat32(i * 4, elevation, true);
-    }
-
-    return new NextResponse(buffer, {
-      status: 200,
-      headers: {
-        'Content-Type': 'application/octet-stream',
-        'Cache-Control': 'public, max-age=86400',
-        'X-VWorld-Source': 'synthetic-dem',
-      },
-    });
-  }
-
+  // 업스트림 실패 시 지형·건물을 지어내지 않는다
   // [1단계: 화면 중심을 따라다니는 검은색 직사각형 7~8개 및 가짜 교량 영구 삭제]
   // 업스트림 실패 시 가짜 3D 박스나 가짜 교량 바이너리를 일절 생성하지 않고 404 반환
   if (layer === 'facility_bridge' || layer === 'facility_build') {

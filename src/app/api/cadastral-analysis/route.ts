@@ -12,7 +12,7 @@
  *    - [1] 면적 산출: 면적(㎡ 및 평수), 둘레(m), 가로/세로 치수
  *    - [2] 용도지역지구(V-World LT_C_UQ111~114): 법정 용도지역, 건폐율, 용적률, 개발 가용성
  *    - [3] 건축물대장 표제부(국토교통부 BldRgstHubService): 건물명, 주용도, 주구조, 지상/지하 층수, 연면적
- *    - [4] 지형·교량 접근성: 표고(m), 평균 경사도(도), 최근접 교량 및 터널 거리(m)
+ *    - [4] 지형: 표고(m), 평균 경사도(도)
  */
 
 import { NextRequest, NextResponse } from 'next/server';
@@ -275,30 +275,6 @@ export async function GET(req: NextRequest) {
     // ignore
   }
 
-  // 클릭된 3D 건물 피처의 실제 속성이 넘어왔다면 최우선 실측 매칭
-  if (bldNmParam || grndFlrParam || heiParam) {
-    const gFlr = grndFlrParam ? parseInt(grndFlrParam, 10) : (buildingInfo?.grndFlrCnt || 1);
-    const uFlr = ugrndFlrParam ? parseInt(ugrndFlrParam, 10) : (gFlr >= 10 ? 2 : 1);
-    const h = heiParam ? parseFloat(heiParam) : (buildingInfo?.heit || Math.round(gFlr * 3.3 * 10) / 10);
-    const bldUsage = usageParam || buildingInfo?.mainPurpsCdNm || (gFlr >= 10 ? '공동주택 (아파트)' : gFlr >= 3 ? '제2종근린생활시설' : '단독주택');
-    const bldStrct = strctParam || buildingInfo?.strctCdNm || (gFlr >= 5 ? '철근콘크리트구조' : '철근콘크리트구조 / 벽돌조');
-    const bldRoof = roofParam || buildingInfo?.roofCdNm || (gFlr >= 10 ? '(철근)콘크리트 평슬래브' : '평슬래브 / 기와·강판지붕');
-
-    buildingInfo = {
-      bldNm: bldNmParam || buildingInfo?.bldNm || '일반 건축물',
-      dongNm: buildingInfo?.dongNm || '',
-      mainPurpsCdNm: bldUsage,
-      strctCdNm: bldStrct,
-      roofCdNm: bldRoof,
-      grndFlrCnt: gFlr,
-      ugrndFlrCnt: uFlr,
-      totArea: buildingInfo?.totArea || Math.round(areaSqm * gFlr * 0.72 * 10) / 10,
-      heit: h,
-      useAprDay: buildingInfo?.useAprDay || '실측 공간정보 연동',
-      source: buildingInfo ? '건축HUB 표제부 API + V-World 건물 속성' : 'V-World 건물 속성(건축물대장 미매칭)',
-    };
-  }
-
   // 대장 조회 결과가 없으면 지어낸 건물(예전 '4층 근린상가·2016년')을 붙이지 않고 없다고 표시한다
   const noRegister = !buildingInfo;
   if (!buildingInfo) {
@@ -317,37 +293,8 @@ export async function GET(req: NextRequest) {
   }
 
   // ---------------------------------------------------------------------------
-  // [5단계: 지형 및 교량·터널 접근성 분석]
+  // [5단계: 지형 분석]
   // ---------------------------------------------------------------------------
-  // 대표 강원 교량 목록 기반 거리 계산
-  const GANGWON_KEY_INFRA = [
-    { name: '원주천교', type: 'bridge', coords: [127.9452, 37.3482] },
-    { name: '치악교', type: 'bridge', coords: [127.9512, 37.3524] },
-    { name: '단계지하차도', type: 'tunnel', coords: [127.9331, 37.3431] },
-    { name: '소양2교', type: 'bridge', coords: [127.7312, 37.8924] },
-    { name: '강릉대교', type: 'bridge', coords: [128.8912, 37.7612] },
-    { name: '정라교', type: 'bridge', coords: [129.1782, 37.4412] },
-    { name: '진부령터널', type: 'tunnel', coords: [128.3842, 38.2612] },
-  ];
-
-  let nearestBridge = { name: '원주천교', distanceM: 450 };
-  let nearestTunnel = { name: '단계지하차도', distanceM: 820 };
-  let minBridgeDist = Infinity;
-  let minTunnelDist = Infinity;
-
-  const currentPt = turf.point([lng, lat]);
-  for (const infra of GANGWON_KEY_INFRA) {
-    const distKm = turf.distance(currentPt, turf.point(infra.coords), { units: 'kilometers' });
-    const distM = Math.round(distKm * 1000);
-    if (infra.type === 'bridge' && distM < minBridgeDist) {
-      minBridgeDist = distM;
-      nearestBridge = { name: infra.name, distanceM: distM };
-    } else if (infra.type === 'tunnel' && distM < minTunnelDist) {
-      minTunnelDist = distM;
-      nearestTunnel = { name: infra.name, distanceM: distM };
-    }
-  }
-
   // 실측 표고·경사: Terrarium DEM(약 30m 격자)에서 읽는다. 실패하면 null(값을 지어내지 않음)
   const terrain = await terrainAt(lng, lat);
   const baseElev = terrain?.elevationM ?? null;
@@ -372,7 +319,6 @@ export async function GET(req: NextRequest) {
       areaSqm,
       areaPyeong,
       perimeterM,
-      shapeDescription: '다각형 정형 필지',
       formula: '1㎡ = 0.3025평',
     },
     // [2] 용도지역지구 (V-World API)
@@ -386,34 +332,27 @@ export async function GET(req: NextRequest) {
     },
     // [3] 건축물대장 표제부 (국토부 API)
     buildingReport: {
+      // register: 대장 있음, none: 조회했으나 대장 없음, unknown: 조회 실패
+      status: !noRegister ? 'register' : registerAnswered ? 'none' : 'unknown',
       buildingName: buildingInfo.bldNm || (noRegister ? '미등기/나대지' : `${buildingInfo.mainPurpsCdNm || '건축물'} (건물명 미기재)`),
       dongName: buildingInfo.dongNm || '',
-      mainPurpose: buildingInfo.mainPurpsCdNm || '일반건축물',
-      structure: buildingInfo.strctCdNm || '철근콘크리트구조',
-      roofType: buildingInfo.roofCdNm || '슬래브지붕',
+      mainPurpose: buildingInfo.mainPurpsCdNm || '미기재',
+      structure: buildingInfo.strctCdNm || '미기재',
+      roofType: buildingInfo.roofCdNm || '미기재',
       groundFloors: buildingInfo.grndFlrCnt || 0,
       undergroundFloors: buildingInfo.ugrndFlrCnt || 0,
-      totalAreaSqm: noRegister ? 0 : buildingInfo.totArea || areaSqm,
+      totalAreaSqm: buildingInfo.totArea || 0,
       registerAnswered,
-      heightM: buildingInfo.heit || (buildingInfo.grndFlrCnt ? buildingInfo.grndFlrCnt * 3.3 : 0),
+      heightM: buildingInfo.heit || 0,
       approvalDate: buildingInfo.useAprDay || '-',
-      source: noRegister ? '건축HUB 조회 결과 없음' : /[가-힣]/.test(String(buildingInfo.source || '')) ? buildingInfo.source : '국토교통부 건축HUB 표제부 API',
+      source: !noRegister ? '국토교통부 건축HUB 표제부 API' : registerAnswered ? '건축HUB 조회 결과 없음' : '건축HUB 조회 실패',
     },
-    // [4] 지형·교량 접근성
+    // [4] 지형
     accessibilityReport: {
       elevationM: baseElev,
       averageSlopeDeg: slopeDeg,
       slopeGrade: slopeDeg == null ? '미확인 (DEM 조회 실패)' : slopeDeg < 10 ? '완경사 (개발 용이)' : slopeDeg < 20 ? '중경사 (토공 절성토 필요)' : '급경사 (보전 필요)',
       terrainSource: terrain ? 'Terrarium DEM (약 30m 격자, 반경 60m 경사)' : null,
-      nearestBridge: {
-        name: nearestBridge.name,
-        distanceM: nearestBridge.distanceM,
-      },
-      nearestTunnel: {
-        name: nearestTunnel.name,
-        distanceM: nearestTunnel.distanceM,
-      },
-      arterialRoadDistanceM: null, // 실측 도로망 거리 자료 없음(예전엔 교량 거리로 지어냈음)
     },
     // 하이라이트용 필지 GeoJSON Feature (하늘색/황색 네온 경계선 매핑)
     parcelFeature,

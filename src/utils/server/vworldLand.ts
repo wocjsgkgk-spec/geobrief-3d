@@ -1,3 +1,4 @@
+import * as turf from '@turf/turf';
 import { assertSafeUpstreamUrl } from '@/utils/securityValidator';
 import { getVworldDomain } from '@/utils/vworldDomain';
 
@@ -25,6 +26,73 @@ export async function fetchZoneName(lng: number, lat: number, key: string): Prom
   return names.find(Boolean) ?? null;
 }
 
+/** 다각형 안 용도지역별 면적 비율(%), 넓은 순. 하나라도 조회에 실패하면 비율이 틀어지므로 null. */
+export async function fetchZoneShares(
+  polygon: GeoJSON.Feature<GeoJSON.Polygon | GeoJSON.MultiPolygon>,
+  key: string
+): Promise<{ name: string; pct: number }[] | null> {
+  const [w, s, e, n] = turf.bbox(polygon);
+  try {
+    const layers = await Promise.all(
+      ZONE_LAYERS.map(async (layer) => {
+        const url = assertSafeUpstreamUrl(
+          `https://api.vworld.kr/req/data?service=data&request=GetFeature&data=${layer}&key=${encodeURIComponent(key)}&domain=${encodeURIComponent(
+            getVworldDomain()
+          )}&geomFilter=BOX(${w},${s},${e},${n})&crs=EPSG:4326&size=1000&geometry=true&attribute=true`
+        );
+        const res = await fetch(url, { signal: AbortSignal.timeout(6000), cache: 'no-store' });
+        const r = (await res.json())?.response;
+        if (r?.status !== 'OK' && r?.status !== 'NOT_FOUND') throw new Error(`${layer} ${r?.status}`);
+        return (r.result?.featureCollection?.features ?? []) as GeoJSON.Feature<GeoJSON.Polygon | GeoJSON.MultiPolygon>[];
+      })
+    );
+    const sqm = new Map<string, number>();
+    for (const f of layers.flat()) {
+      const inter = turf.intersect(turf.featureCollection([polygon, f]));
+      const name = String(f.properties?.uname || '');
+      if (inter && name) sqm.set(name, (sqm.get(name) ?? 0) + turf.area(inter));
+    }
+    const total = [...sqm.values()].reduce((a, b) => a + b, 0);
+    if (!total) return null;
+    return [...sqm]
+      .sort((a, b) => b[1] - a[1])
+      .map(([name, v]) => ({ name, pct: Math.round((v / total) * 100) }))
+      .filter((z) => z.pct >= 1);
+  } catch (err) {
+    console.warn('[vworldLand] 용도지역 구성 조회 실패:', err);
+    return null;
+  }
+}
+
+/** 필지들의 연도별 개별공시지가를 면적가중해 최신 연도 대비 비율로 돌려준다. 모든 표본에 값이 있는 연도만 쓴다. */
+export async function fetchPriceIndex(parcels: { pnu: string; overlapSqm: number }[], key: string): Promise<Map<number, number> | null> {
+  const rows = await Promise.all(
+    parcels.map(async (p) => {
+      try {
+        const url = assertSafeUpstreamUrl(
+          `https://api.vworld.kr/ned/data/getIndvdLandPriceAttr?key=${encodeURIComponent(key)}&domain=${encodeURIComponent(getVworldDomain())}&pnu=${p.pnu}&format=json&numOfRows=100&pageNo=1`
+        );
+        const res = await fetch(url, { signal: AbortSignal.timeout(4000), cache: 'no-store' });
+        const byYear = new Map<number, number>();
+        for (const f of (await res.json())?.indvdLandPrices?.field ?? []) {
+          const y = Number(f.stdrYear), v = Number(f.pblntfPclnd);
+          if (y > 0 && v > 0) byYear.set(y, v);
+        }
+        return byYear.size ? { w: p.overlapSqm, byYear } : null;
+      } catch {
+        return null;
+      }
+    })
+  );
+  const ok = rows.filter((r): r is NonNullable<typeof r> => !!r);
+  if (ok.length < 3) return null;
+  const sum = new Map<number, number>();
+  for (const y of ok[0].byYear.keys()) if (ok.every((r) => r.byYear.has(y))) sum.set(y, ok.reduce((a, r) => a + r.w * r.byYear.get(y)!, 0));
+  if (sum.size < 2) return null;
+  const last = sum.get(Math.max(...sum.keys()))!;
+  return new Map([...sum].map(([y, v]) => [y, v / last]));
+}
+
 const JIMOK: Record<string, string> = {
   전: '전', 답: '답', 과: '과수원', 목: '목장용지', 임: '임야', 광: '광천지', 염: '염전', 대: '대', 장: '공장용지', 학: '학교용지',
   차: '주차장', 주: '주유소용지', 창: '창고용지', 도: '도로', 철: '철도용지', 제: '제방', 천: '하천', 구: '구거', 유: '유지', 양: '양어장',
@@ -36,8 +104,11 @@ export function jimokFromJibun(jibun: unknown): string | null {
   return JIMOK[String(jibun ?? '').trim().match(/\d\s*([가-힣])$/)?.[1] ?? ''] ?? null;
 }
 
-/** 부지 안 지목별 면적(약칭 키)에서 가장 넓은 지목 */
+/** 도로·하천처럼 공공용이라 거래·보상 비교 대상이 되지 않는 지목(약칭) */
+export const PUBLIC_JIMOK = new Set(['도', '천', '구', '제', '유', '철', '수']);
+
+/** 부지 안 지목별 면적(약칭 키)에서 공공용지를 뺀 가장 넓은 지목 */
 export function dominantJimok(jimokSqm: Record<string, number>): string | null {
-  const top = Object.entries(jimokSqm).sort((a, b) => b[1] - a[1])[0]?.[0];
+  const top = Object.entries(jimokSqm).filter(([k]) => !PUBLIC_JIMOK.has(k)).sort((a, b) => b[1] - a[1])[0]?.[0];
   return top ? JIMOK[top] ?? null : null;
 }

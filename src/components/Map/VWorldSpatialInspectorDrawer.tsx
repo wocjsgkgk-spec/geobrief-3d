@@ -154,29 +154,17 @@ export const VWorldSpatialInspectorDrawer: React.FC<VWorldInspectorProps> = ({
   const pnu = cadastralReport?.target?.pnu || raw.realPnu || raw.pnu || '-';
   const jimok = cadastralReport?.target?.jimok || raw.jimok || '미확인';
 
-  const levels = raw.realLevels || selectedBuilding?.levels || cadastralReport?.buildingReport?.groundFloors || 3;
-  const underLevels = cadastralReport?.buildingReport?.undergroundFloors || 0;
-  const height = raw.realHeight || selectedBuilding?.height || cadastralReport?.buildingReport?.heightM || Math.round(levels * 3.2);
-
-  const mainStructure =
-    raw.realStruct ||
-    cadastralReport?.buildingReport?.structure ||
-    raw.strctCdNm ||
-    raw['상부구조 / 형식'] ||
-    '철근콘크리트조';
-
-  const roofType =
-    raw.realRoof ||
-    cadastralReport?.buildingReport?.roofType ||
-    raw.roofCdNm ||
-    (height >= 25 ? '슬래브지붕' : '기와지붕');
-
-  const mainPurpose =
-    raw.realUse ||
-    cadastralReport?.buildingReport?.mainPurpose ||
-    raw.main_purps_cd_nm ||
-    raw['시설구분'] ||
-    categoryLabel;
+  // 건축물대장 값이 먼저다. raw.real*는 대장이 없는 건물에 3D 모델용으로 추정해 둔 값이라 '추정'으로 표시한다
+  const register = cadastralReport?.buildingReport?.status === 'register' ? cadastralReport.buildingReport : null;
+  const modelLevels: number = raw.realLevels || selectedBuilding?.levels || 0;
+  const modelHeight: number = raw.realHeight || selectedBuilding?.height || 0;
+  const levels: number = register?.groundFloors || modelLevels || 1;
+  const underLevels = register?.undergroundFloors || 0;
+  const height: number = register?.heightM || modelHeight;
+  const levelsText = register?.groundFloors ? `지상 ${levels}층${underLevels ? ` (지하 ${underLevels}층)` : ''}` : modelLevels ? `약 ${modelLevels}층 (추정)` : '-';
+  const heightText = register?.heightM ? `${height} m` : modelHeight ? `약 ${modelHeight} m (추정)` : '-';
+  const mainStructure = register?.structure || raw['상부구조 / 형식'] || '미확인';
+  const mainPurpose = register?.mainPurpose || raw['시설구분'] || (raw.realUse ? `${raw.realUse} (추정)` : '미확인');
 
   // 연면적은 건축물대장 값만 쓴다(예전엔 대지면적×층수×0.55로 지어냈다). 0이면 '-' 표시
   const totalAreaSqm = Number(cadastralReport?.buildingReport?.totalAreaSqm) || 0;
@@ -195,9 +183,6 @@ export const VWorldSpatialInspectorDrawer: React.FC<VWorldInspectorProps> = ({
   const elevM: number | null = cadastralReport?.accessibilityReport?.elevationM ?? null;
   const slopeDeg: number | null = cadastralReport?.accessibilityReport?.averageSlopeDeg ?? null;
   const slopeGrade = cadastralReport?.accessibilityReport?.slopeGrade || (cadastralReport ? '미확인' : '조회 중');
-  const arterialDist: number | null = cadastralReport?.accessibilityReport?.arterialRoadDistanceM ?? null;
-  const nearestBridge = cadastralReport?.accessibilityReport?.nearestBridge;
-  const nearestTunnel = cadastralReport?.accessibilityReport?.nearestTunnel;
 
   // [국토교통부 토지 실거래가] PNU 앞 5자리(시·군 코드)와 주소의 읍·면·동으로 최근 24개월의 같은 지목·용도지역 거래를 받는다
   const [tradeData, setTradeData] = useState<any | null>(null);
@@ -239,16 +224,13 @@ export const VWorldSpatialInspectorDrawer: React.FC<VWorldInspectorProps> = ({
     setIsPriceLoading(true);
     setLandPriceApiData(null); // 앞서 본 건물·부지의 가격이 새 대상에 남지 않게
 
-    const targetPnu = cadastralReport?.target?.pnu || selectedBuilding?.rawProperties?.pnu || '';
-    const targetArea = cadastralReport?.areaReport?.areaSqm || selectedBuilding?.rawProperties?.areaSqm || '';
     const targetRegion = cadastralReport?.target?.regionId || 'wonju';
 
     const params = new URLSearchParams();
     params.set('lng', String(lng));
     params.set('lat', String(lat));
     params.set('regionId', targetRegion);
-    if (targetPnu) params.set('pnu', targetPnu);
-    if (targetArea) params.set('areaSqm', String(targetArea));
+    // 필지·면적은 서버가 좌표로 직접 찾는다. 지적 보고서를 기다려 넘기면 같은 조회를 두 번 하게 된다
     if (militarySite?.id) params.set('siteId', militarySite.id);
 
     fetch(`/api/land-valuation?${params.toString()}`)
@@ -271,10 +253,8 @@ export const VWorldSpatialInspectorDrawer: React.FC<VWorldInspectorProps> = ({
     };
   }, [
     isOpen,
-    selectedBuilding?.center?.[0],
-    selectedBuilding?.center?.[1],
-    cadastralReport?.target?.pnu,
-    cadastralReport?.areaReport?.areaSqm,
+    selectedBuilding?.center?.[0] ?? cadastralReport?.target?.coords?.[0],
+    selectedBuilding?.center?.[1] ?? cadastralReport?.target?.coords?.[1],
     militarySite?.id,
   ]);
 
@@ -293,7 +273,7 @@ export const VWorldSpatialInspectorDrawer: React.FC<VWorldInspectorProps> = ({
     // 0은 건축HUB가 실제로 '없음'이라고 답했을 때만 지장물 없음으로 본다(시간 초과면 모름 → 추정)
     const effBldArea = militarySite
       ? undefined
-      : cadastralReport && (totalAreaSqm > 0 || cadastralReport?.buildingReport?.registerAnswered)
+      : totalAreaSqm > 0 || cadastralReport?.buildingReport?.status === 'none'
       ? totalAreaSqm
       : undefined;
 
@@ -333,7 +313,7 @@ export const VWorldSpatialInspectorDrawer: React.FC<VWorldInspectorProps> = ({
   ]);
 
   // [다관점 종합 판단] 데이터가 없는 관점은 '판단 불가'로 남긴다
-  const { siteOpinions, marketRatio } = useMemo(() => {
+  const { siteOpinions, marketRatio, nearIc, nearRail } = useMemo(() => {
     const center = (militarySite?.center || selectedBuilding?.center || cadastralReport?.target?.coords) as [number, number] | undefined;
     const access = center ? analyzeAccessibility(center) : null;
     const row = (c: string) => access?.rows.find((r) => r.category === c);
@@ -361,6 +341,7 @@ export const VWorldSpatialInspectorDrawer: React.FC<VWorldInspectorProps> = ({
       compensationTotalText: realPrice && knownArea ? compensationAnalysis.valuation3Tier.tier3.totalAmountFormatted : null,
       compensationWon: realPrice && knownArea ? compensationAnalysis.valuation3Tier.tier3.breakdown.landCompensation : null,
       zoneName: siteZone || null,
+      zoneShares: landPriceApiData?.zoning?.shares ?? null,
       maxVlRat: legalMax ?? null,
       slopeDeg,
       elevationM: elevM,
@@ -372,7 +353,7 @@ export const VWorldSpatialInspectorDrawer: React.FC<VWorldInspectorProps> = ({
       surroundings: center && facilities ? analyzeSurroundings(center, facilities) : null,
       surroundingsAsOf: facilities?.asOf ?? null,
     };
-    return { siteOpinions: buildSiteOpinions(input), marketRatio: tradeRatio(input) };
+    return { siteOpinions: buildSiteOpinions(input), marketRatio: tradeRatio(input), nearIc: row('expressway_ic'), nearRail: row('railway_ktx') };
   }, [militarySite, selectedBuilding?.center, cadastralReport, landPriceApiData, tradeData, facilities, realizationMultiplier, targetFAR, compensationAnalysis, siteJimok, siteZone, maxVlRat, slopeDeg, elevM]);
 
   // PPT 내보내기가 마지막으로 분석한 땅의 의견을 싣도록 공유한다
@@ -808,7 +789,7 @@ ${[...siteOpinions.uses, ...siteOpinions.stakeholders].map((v) => `- [${STANCE_S
                         <div key={h.year} className="bg-[#0b1812] p-1 rounded border border-[#1b3023]">
                           <span className="text-slate-400 block">{h.year}년</span>
                           <span className="font-bold text-white block">
-                            {Math.round(h.pricePerSqm / 10000).toLocaleString()}만원
+                            {h.pricePerSqm.toLocaleString()}원
                           </span>
                           <span className="text-emerald-400 text-[8px]">
                             {h.changeRatePct > 0 ? `+${h.changeRatePct}%` : `${h.changeRatePct}%`}
@@ -1244,7 +1225,7 @@ ${[...siteOpinions.uses, ...siteOpinions.stakeholders].map((v) => `- [${STANCE_S
                   [1] 건축물대장 표제부 정보
                 </span>
                 <span className="text-[9.5px] font-mono text-cyan-400 px-1.5 py-0.2 rounded bg-cyan-950 border border-cyan-800">
-                  국토교통부 API
+                  {register ? '건축물대장' : cadastralReport?.buildingReport?.status === 'none' ? '대장 없음' : '대장 미확인'}
                 </span>
               </div>
 
@@ -1265,12 +1246,12 @@ ${[...siteOpinions.uses, ...siteOpinions.stakeholders].map((v) => `- [${STANCE_S
                   <div>
                     <span className="text-[9.5px] text-slate-400 block">지상 / 지하 층수</span>
                     <span className="font-mono font-bold text-cyan-300 text-xs">
-                      지상 {levels}층 {underLevels > 0 ? `(지하 ${underLevels}층)` : ''}
+                      {levelsText}
                     </span>
                   </div>
                   <div>
-                    <span className="text-[9.5px] text-slate-400 block">실측 건물 높이</span>
-                    <span className="font-mono font-bold text-emerald-400 text-xs">{height} m</span>
+                    <span className="text-[9.5px] text-slate-400 block">건물 높이</span>
+                    <span className="font-mono font-bold text-emerald-400 text-xs">{heightText}</span>
                   </div>
                 </div>
                 <div className="pt-1 border-t border-[#17281e] flex justify-between items-center">
@@ -1365,16 +1346,12 @@ ${[...siteOpinions.uses, ...siteOpinions.stakeholders].map((v) => `- [${STANCE_S
                     {slopeDeg == null ? slopeGrade : `${slopeDeg}° (${slopeGrade})`}
                   </span>
                 </div>
-                <div>
-                  <span className="text-slate-400 block text-[9.5px]">간선도로 접근 거리</span>
-                  <span className="font-mono font-bold text-cyan-300 text-xs">{arterialDist == null ? '자료 없음' : `약 ${arterialDist} m`}</span>
-                </div>
-                <div>
-                  <span className="text-slate-400 block text-[9.5px]">인근 대교</span>
-                  <span className="font-medium text-slate-200">
-                    {nearestBridge ? `${nearestBridge.name} (${nearestBridge.distanceM}m)` : '원주천교'}
-                  </span>
-                </div>
+                {([['가까운 고속도로 IC', nearIc], ['가까운 철도역', nearRail]] as const).map(([label, r]) => (
+                  <div key={label}>
+                    <span className="text-slate-400 block text-[9.5px]">{label} (직선)</span>
+                    <span className="font-medium text-slate-200">{r ? `${r.facilityName} ${r.distanceKm}km` : '미확인'}</span>
+                  </div>
+                ))}
               </div>
             </div>
           )}

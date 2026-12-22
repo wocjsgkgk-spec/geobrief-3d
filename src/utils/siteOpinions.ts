@@ -31,6 +31,8 @@ export interface SiteOpinionInput {
   bcUpzoned: number | null;
   compensationTotalText: string | null;
   zoneName: string | null;
+  /** 부지 안 용도지역별 면적 비율(%). 필지 하나면 null */
+  zoneShares: { name: string; pct: number }[] | null;
   maxVlRat: number | null;
   slopeDeg: number | null;
   elevationM: number | null;
@@ -59,7 +61,7 @@ export function tradeRatio(i: Pick<SiteOpinionInput, 'trade' | 'officialPricePer
 }
 
 /** 아파트를 지을 수 없는 용도지역(국토계획법 시행령 별표): 분양 수입을 가정한 B/C가 성립하지 않는다 */
-const noApartment = (z: string) => /제1종전용주거|제1종일반주거|녹지|관리|농림|자연환경|전용공업|일반공업|유통상업/.test(z);
+const noApartment = (z: string) => /제1종전용주거|제1종일반주거|녹지|관리|농림|자연환경|미지정|전용공업|일반공업|유통상업/.test(z);
 
 const won = (n: number) => `${Math.round(n).toLocaleString()}원/㎡`;
 
@@ -102,12 +104,15 @@ export function buildSiteOpinions(i: SiteOpinionInput): { opinions: SiteOpinion[
     });
   }
 
+  // 가장 넓은 용도가 60%도 안 되면 그 용도 하나로 부지 전체를 긍정하지 않는다
+  const mixed = (i.zoneShares?.[0]?.pct ?? 100) < 60;
+
   // 2. 보상·사업성
   if (i.bcRatio != null && i.officialPricePerSqm) {
     const blocked = i.zoneName ? noApartment(i.zoneName) : false;
     ops.push({
       perspective: '보상·사업성',
-      stance: !i.zoneName ? 'unknown' : blocked ? 'caution' : (i.bcLow ?? i.bcRatio) >= 1 ? 'positive' : i.bcRatio >= 1 ? 'caution' : 'negative',
+      stance: !i.zoneName ? 'unknown' : blocked ? 'caution' : (i.bcLow ?? i.bcRatio) >= 1 && !mixed ? 'positive' : i.bcRatio >= 1 ? 'caution' : 'negative',
       headline: !i.zoneName ? '용도지역을 몰라 사업성 판단 불가'
         : blocked ? `${i.zoneName}에는 아파트를 지을 수 없음 — 분양 사업은 용도지역 변경이 전제`
         : (i.bcLow ?? i.bcRatio) >= 1 ? `B/C ${i.bcRatio} — 분양가가 15% 낮아도 1 이상`
@@ -117,6 +122,7 @@ export function buildSiteOpinions(i: SiteOpinionInput): { opinions: SiteOpinion[
         ...(i.compensationTotalText ? [`추정 보상금 ${i.compensationTotalText} (토지보상법 제70조 기준 추정)`] : []),
         ...(i.zoneName && !blocked && i.bcLow != null ? [`분양가 -15% / 기준 / +10%: B/C ${i.bcLow} / ${i.bcRatio} / ${i.bcHigh}`] : []),
         ...(i.bcUpzoned != null && (blocked || i.bcUpzoned !== i.bcRatio) ? [`용도 상향이 된다고 가정하면 B/C ${i.bcUpzoned} (기부채납·협의 기간 미반영)`] : []),
+        ...(mixed && i.zoneName ? [`부지 전체를 ${i.zoneName}으로 보고 계산한 값 — 다른 용도가 섞여 실제와 다를 수 있음`] : []),
         '분양가 평당 1,450만원은 지역과 무관한 가정값 — 감정평가·타당성조사로 확인 필요',
       ],
       source: '보상 엔진(추정) · V-World 개별공시지가',
@@ -128,12 +134,12 @@ export function buildSiteOpinions(i: SiteOpinionInput): { opinions: SiteOpinion[
   // 3. 용도·규제
   if (i.zoneName) {
     const z = i.zoneName;
-    const stance: Stance = /상업|주거|공업/.test(z) ? 'positive' : /보전|농림|생산/.test(z) ? 'negative' : 'caution';
+    const stance: Stance = mixed ? 'caution' : /상업|주거|공업/.test(z) ? 'positive' : /보전|농림|생산/.test(z) ? 'negative' : 'caution';
     ops.push({
       perspective: '용도·규제',
       stance,
-      headline: stance === 'positive' ? `${z} — 현 용도로 개발 가능` : stance === 'negative' ? `${z} — 보전·농림 목적이라 개발이 크게 제한됨` : `${z} — 개발 규모를 키우려면 도시관리계획 변경(용도 상향) 협의 필요`,
-      evidence: [i.maxVlRat ? `법정 용적률 상한 ${i.maxVlRat}%` : '용적률 상한 미확인'],
+      headline: /미지정/.test(z) ? '세부 용도지역 미지정 — 정해지기 전에는 보전녹지지역 기준 적용(국토계획법 제79조)' : mixed ? `용도가 섞인 부지 (${i.zoneShares!.slice(0, 2).map((s) => `${s.name} ${s.pct}%`).join(', ')}) — 구역별로 나눠 검토 필요` : stance === 'positive' ? `${z} — 현 용도로 개발 가능` : stance === 'negative' ? `${z} — 보전·농림 목적이라 개발이 크게 제한됨` : `${z} — 개발 규모를 키우려면 도시관리계획 변경(용도 상향) 협의 필요`,
+      evidence: [...(i.zoneShares && i.zoneShares.length > 1 ? [`부지 구성: ${i.zoneShares.map((s) => `${s.name} ${s.pct}%`).join(', ')} — 가장 넓은 용도로 판단`] : []), i.maxVlRat ? `법정 용적률 상한 ${i.maxVlRat}%` : '용적률 상한 미확인'],
       source: 'V-World 용도지역',
     });
   } else {
@@ -209,7 +215,7 @@ export function buildSiteOpinions(i: SiteOpinionInput): { opinions: SiteOpinion[
       stance: cagr >= 1 ? 'positive' : cagr >= -1 ? 'caution' : 'negative',
       headline: `공시지가 연평균 ${cagr >= 0 ? '+' : ''}${cagr.toFixed(1)}% (${first.year}→${last.year})`,
       evidence: h.map((r) => `${r.year}년 ${won(r.pricePerSqm)}`),
-      source: 'V-World 개별공시지가 연도별 이력',
+      source: i.isMilitarySite ? 'V-World 개별공시지가 이력(부지 내 넓은 필지 최대 8곳의 변동률)' : 'V-World 개별공시지가 연도별 이력',
     });
   } else {
     ops.push({ perspective: '가격 추세', stance: 'unknown', headline: '확정 공시지가 이력이 부족해 추세 판단 불가', evidence: [], source: '-' });

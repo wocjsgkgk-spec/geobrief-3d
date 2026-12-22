@@ -20,7 +20,7 @@ import path from 'path';
 import * as turf from '@turf/turf';
 import { findGangwonRegionByCoords, getGangwonRegionByIdOrName } from '@/constants/gangwon18Regions';
 import { GANGWON_18_MILITARY_SITES } from '@/constants/gangwon18MilitarySites';
-import { dominantJimok, fetchZoneName, jimokFromJibun } from '@/utils/server/vworldLand';
+import { PUBLIC_JIMOK, dominantJimok, fetchPriceIndex, fetchZoneName, fetchZoneShares, jimokFromJibun } from '@/utils/server/vworldLand';
 import { assertSafeUpstreamUrl } from '@/utils/securityValidator';
 import { getVworldDomain } from '@/utils/vworldDomain';
 import { summarizeParcelsInPolygon } from '@/utils/parcelsInPolygon';
@@ -362,7 +362,7 @@ export async function GET(req: NextRequest) {
 
   // 필지번호·주소를 지어내지 않는다: 예전 기본값(…11000100420000, '중앙로 42-1')은 실제 다른 필지라 그 공시지가가 조회될 수 있었다
   let pnu = pnuParam || (matchedMilitarySite as any)?.pnu || '';
-  let address = addressParam || (matchedMilitarySite as any)?.address || (matchedMilitarySite ? `강원특별자치도 ${matchedMilitarySite.regionName} ${matchedMilitarySite.district}` : `강원특별자치도 ${regionName} (필지 조회 실패)`);
+  let address = addressParam || (matchedMilitarySite as any)?.address || (matchedMilitarySite ? matchedMilitarySite.district : `강원특별자치도 ${regionName} (필지 조회 실패)`);
   let jibun = '-';
   let jimok = matchedMilitarySite ? '국유지(군용지)' : '대';
   let zoningName = matchedMilitarySite ? matchedMilitarySite.zoning : '제2종일반주거지역';
@@ -385,6 +385,8 @@ export async function GET(req: NextRequest) {
   const siteParcelTask = matchedMilitarySite?.polygon && vKey
     ? summarizeParcelsInPolygon(matchedMilitarySite.polygon).catch(() => null)
     : Promise.resolve(null);
+  // 부지는 중심점 하나가 아니라 전체 면적에서 가장 넓은 용도지역으로 판단한다
+  const zoneSharesTask = matchedMilitarySite?.polygon && vKey ? fetchZoneShares(matchedMilitarySite.polygon, vKey) : Promise.resolve(null);
   if (vKey) {
     // 용도지역·연속지적은 서로 독립: 동시에 조회해 V-World가 느릴 때 대기 시간이 합쳐지지 않게
     await Promise.all([
@@ -480,12 +482,25 @@ export async function GET(req: NextRequest) {
     }
   }
 
+  const zoneShares = await zoneSharesTask;
+  if (zoneShares) {
+    zoningName = zoneShares[0].name;
+    zoningFetched = true;
+  }
+
   const siteParcels = await siteParcelTask;
   if (siteParcels && siteParcels.avgPricePerSqm > 0) {
     rawPricePerSqm = siteParcels.avgPricePerSqm;
     vworldPriceFetched = true;
     priceSource = 'vworld_cbnd_site_area_weighted';
     realHistory.clear(); // 중심 필지 한 곳의 연도별 이력은 부지 평균과 맞지 않으므로 쓰지 않는다
+    // 대신 부지에서 넓은 필지 8곳의 실제 공시 이력 변동률을 부지 평균 단가에 적용한다
+    const sample = siteParcels.parcels.filter((p) => p.jiga > 0 && !PUBLIC_JIMOK.has(p.jimok) && /^\d{19}$/.test(p.pnu)).slice(0, 8);
+    const index = await fetchPriceIndex(sample, vKey);
+    if (index) {
+      priceYear = Math.max(...index.keys());
+      for (const [y, ratio] of index) realHistory.set(y, Math.round(rawPricePerSqm * ratio));
+    }
   }
 
   // 실제 용도지역의 법정 상한(국토계획법 시행령 제84·85조): 예전엔 지역과 무관하게 60/250%로 고정이었다
@@ -495,6 +510,8 @@ export async function GET(req: NextRequest) {
     ['유통상업', 80, 1100], ['전용공업', 70, 300], ['일반공업', 70, 350], ['준공업', 70, 400], ['보전녹지', 20, 80],
     ['생산녹지', 20, 100], ['자연녹지', 20, 100], ['보전관리', 20, 80], ['생산관리', 20, 80], ['계획관리', 40, 100],
     ['농림', 20, 80], ['자연환경보전', 20, 80],
+    // 국토계획법 제79조: 세부 용도가 정해지지 않은 도시지역은 보전녹지지역 기준을 따른다
+    ['도시지역미지정', 20, 80], ['용도미지정', 20, 80],
   ];
   const limit = LEGAL_LIMITS.find(([k]) => zoningName.replace(/\s/g, '').includes(k));
   if (limit) [, maxBcRat, maxVlRat] = limit;
@@ -589,6 +606,7 @@ export async function GET(req: NextRequest) {
     },
     zoning: {
       fetched: zoningFetched,
+      shares: zoneShares,
       zoneName: zoningFetched ? zoningName : `${zoningName} (V-World 조회 실패 — 기본값, 확인 필요)`,
       maxBcRat,
       maxVlRat,

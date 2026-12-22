@@ -9,7 +9,7 @@ const base = {
   trade: { status: 'connected', comparable: { level: 'near', scope: '무실동', count: 42, q1: 1100000, median: 1300000, q3: 1500000, trades: [] } },
   jimok: '대', areaSqm: 12000, bcLow: 1.1, bcHigh: 1.4, bcUpzoned: 1.3, compensationWon: 12000 * 1300000, surroundingsAsOf: '2026-12-22',
   surroundings: [['school', '학교', 0.5], ['hospital', '병원', 1], ['market', '마트·시장', 0.8], ['bus', '버스터미널', 2], ['park', '공원', 2]].map(([kind, label, km]) => ({ kind, label, name: 'ㄱ', km, within1km: 1 })),
-  assumedRealizationMultiplier: 1.55, bcRatio: 1.3, compensationTotalText: '10억', zoneName: '제2종일반주거지역', maxVlRat: 250,
+  assumedRealizationMultiplier: 1.55, bcRatio: 1.3, compensationTotalText: '10억', zoneName: '제2종일반주거지역', zoneShares: null, maxVlRat: 250,
   slopeDeg: 4, elevationM: 120, nearestIcKm: 3, nearestIcName: '남원주 IC', nearestRailKm: 2, nearestRailName: '원주역', isMilitarySite: false,
 };
 const run = (o) => {
@@ -42,4 +42,10 @@ const pick = pickComparables(ts, '지정면 가곡리', '대', '계획관리지�
 assert.deepEqual([pick.scope, pick.count, pick.q1, pick.median, pick.q3], ['지정면', 5, 2, 3, 4]);
 assert.equal(pickComparables(ts, '흥업면 매지리', '대', '계획관리지역').level, 'sigungu');
 assert.equal(pickComparables(ts, '지정면 가곡리', '전', '계획관리지역'), null);
+// 가장 넓은 용도가 60% 미만이면 개발 가능이라고 단정하지 않는다
+const mix = run({ zoneShares: [{ name: '제2종일반주거지역', pct: 46 }, { name: '자연녹지지역', pct: 39 }] });
+assert.deepEqual([mix.of('용도·규제').stance, mix.of('보상·사업성').stance], ['caution', 'caution']);
+const undef = run({ zoneName: '도시지역미지정', maxVlRat: 80 });
+assert.match(undef.of('용도·규제').headline, /보전녹지/);
+assert.equal(undef.of('보상·사업성').stance, 'caution');
 console.log('판단 규칙 검증 통과');

@@ -5988,9 +5988,7 @@ export const MapViewer: React.FC = () => {
           ...props,
           '건물명': bldName,
           '주용도': category,
-          '주구조': props.realStruct || props.strctCdNm || '철근콘크리트조',
-          '지붕형식': props.realRoof || props.roofCdNm || '슬래브지붕',
-          '실측높이': `${Math.round(height * 10) / 10}m`,
+          '모델 높이': `${Math.round(height * 10) / 10}m`,
           '지상층수': `${levels}층`,
         },
       });
