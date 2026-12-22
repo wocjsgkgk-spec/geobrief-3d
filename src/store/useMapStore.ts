@@ -104,6 +104,7 @@ import { generateStrategicFacilities, STRATEGIC_SITES_3D } from '@/constants/str
 import { generateSpiralPreset, generateApproachPreset } from '@/utils/cinematicPathInterpolator';
 import { MilitarySiteUtilizationEngine } from '@/lib/vendor/militarySiteUtilizationEngine';
 import type { CloudProject } from '@/lib/supabase';
+import type { SiteAnalysisSummary } from '@/utils/siteOpinions';
 
 export const SAMPLE_3D_TILES_PRESETS: Record<
   Tile3DPresetId,
@@ -409,6 +410,8 @@ interface MapStoreState {
   setHoveredInfrastructureRow: (row: AccessibilityRowData | null) => void;
   updateAccessibilityRow: (rowId: string, customNote: string) => void;
   // 3단 보고서 슬라이드 팩 및 PPTX 내보내기
+  /** 인스펙터가 마지막으로 분석한 땅의 의견(PPT 5번 슬라이드용, 저장하지 않음) */
+  siteAnalysis: SiteAnalysisSummary | null;
   slidePackSignal: number | null;
   slidePackProgress: SlidePackProgress;
   triggerSlidePackExport: () => void;
@@ -1224,6 +1227,7 @@ export const useMapStore = create<MapStoreState>()(
       // 3단 보고서 슬라이드 팩 및 PPTX 내보내기
       slidePackSignal: null,
       slidePackProgress: DEFAULT_SLIDE_PACK_PROGRESS,
+      siteAnalysis: null,
       triggerSlidePackExport: () => set({ slidePackSignal: Date.now() }),
       setSlidePackProgress: (progress) =>
         set((state) => ({

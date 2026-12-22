@@ -20,6 +20,7 @@ import path from 'path';
 import * as turf from '@turf/turf';
 import { findGangwonRegionByCoords, getGangwonRegionByIdOrName } from '@/constants/gangwon18Regions';
 import { GANGWON_18_MILITARY_SITES } from '@/constants/gangwon18MilitarySites';
+import { dominantJimok, fetchZoneName, jimokFromJibun } from '@/utils/server/vworldLand';
 import { assertSafeUpstreamUrl } from '@/utils/securityValidator';
 import { getVworldDomain } from '@/utils/vworldDomain';
 import { summarizeParcelsInPolygon } from '@/utils/parcelsInPolygon';
@@ -387,32 +388,12 @@ export async function GET(req: NextRequest) {
   if (vKey) {
     // 용도지역·연속지적은 서로 독립: 동시에 조회해 V-World가 느릴 때 대기 시간이 합쳐지지 않게
     await Promise.all([
-      (async () => {
-      try {
-        const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 2800);
-
-        // 용도지역 조회
-        const zUrl = assertSafeUpstreamUrl(
-          `https://api.vworld.kr/req/data?service=data&request=GetFeature&data=LT_C_UQ111&key=${encodeURIComponent(
-            vKey
-          )}&domain=${encodeURIComponent(getVworldDomain())}&geomFilter=POINT(${qLng}%20${qLat})&crs=EPSG:4326&size=1&geometry=false&attribute=true`
-        );
-        const zRes = await fetch(zUrl, { signal: controller.signal, cache: 'no-store' });
-        if (zRes.ok) {
-          const zData = await zRes.json();
-          const feat = zData?.response?.result?.featureCollection?.features?.[0];
-          const rawZone = feat?.properties?.uname || feat?.properties?.uq111_nm || feat?.properties?.spfc_nm;
-          if (rawZone) {
-            zoningName = rawZone;
-            zoningFetched = true;
-          }
+      fetchZoneName(qLng, qLat, vKey).then((name) => {
+        if (name) {
+          zoningName = name;
+          zoningFetched = true;
         }
-        clearTimeout(timeoutId);
-      } catch {
-        // ignore
-      }
-      })(),
+      }),
       (async () => {
       // 연속지적도 질의 (지목 및 PNU)
       try {
@@ -430,7 +411,8 @@ export async function GET(req: NextRequest) {
           const feat = cbndData?.response?.result?.featureCollection?.features?.[0];
           if (feat?.properties) {
             pnu = String(feat.properties.pnu || feat.properties.PNU || pnu);
-            jimok = String(feat.properties.jimok || feat.properties.JIMOK || jimok);
+            // 군부지는 중심 필지가 아니라 부지 전체 지목을 아래에서 정한다
+            if (!matchedMilitarySite) jimok = String(feat.properties.jimok || feat.properties.JIMOK || jimokFromJibun(feat.properties.jibun) || jimok);
             const rawBon = feat.properties.bonbun || '';
             const rawBu = feat.properties.bubun || '';
             if (rawBon) jibun = rawBu ? `${rawBon}-${rawBu}번지` : `${rawBon}번지`;
@@ -520,10 +502,7 @@ export async function GET(req: NextRequest) {
   // 4. 공시지가 산출 (API 실패 시 하이브리드 강원 18 벤치마크 기반 무중단 산출)
   if (!vworldPriceFetched || rawPricePerSqm <= 0) {
     const baseBenchmark = resolveBenchmarkPrice(benchmark, zoningName, jimok);
-    // 좌표 기반 해시 미세 변동 (동일 동네 내 현실적 편차 ±12% 반영)
-    const coordSeed = Math.abs(Math.sin(lat * 12345.67 + lng * 76543.21));
-    const noiseFactor = 0.88 + coordSeed * 0.24; // 0.88 ~ 1.12
-    rawPricePerSqm = Math.round((baseBenchmark * noiseFactor) / 1000) * 1000;
+    rawPricePerSqm = baseBenchmark;
     priceSource = 'gangwon18_spatial_benchmark_matrix';
   }
 
@@ -609,6 +588,7 @@ export async function GET(req: NextRequest) {
       history,
     },
     zoning: {
+      fetched: zoningFetched,
       zoneName: zoningFetched ? zoningName : `${zoningName} (V-World 조회 실패 — 기본값, 확인 필요)`,
       maxBcRat,
       maxVlRat,
@@ -634,6 +614,7 @@ export async function GET(req: NextRequest) {
           avgPricePerSqm: siteParcels.avgPricePerSqm,
           landValueWon: siteParcels.landValueWon,
           jimokSqm: siteParcels.jimokSqm,
+          dominantJimok: dominantJimok(siteParcels.jimokSqm),
           truncated: siteParcels.truncated,
         }
       : null,

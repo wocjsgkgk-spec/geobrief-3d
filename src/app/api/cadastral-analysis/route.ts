@@ -10,12 +10,13 @@
  *
  * 2. 4대 실측 분석 리포트 카드 생성:
  *    - [1] 면적 산출: 면적(㎡ 및 평수), 둘레(m), 가로/세로 치수
- *    - [2] 용도지역지구(V-World LT_C_UQ111): 법정 용도지역, 건폐율, 용적률, 개발 가용성
+ *    - [2] 용도지역지구(V-World LT_C_UQ111~114): 법정 용도지역, 건폐율, 용적률, 개발 가용성
  *    - [3] 건축물대장 표제부(국토교통부 BldRgstHubService): 건물명, 주용도, 주구조, 지상/지하 층수, 연면적
  *    - [4] 지형·교량 접근성: 표고(m), 평균 경사도(도), 최근접 교량 및 터널 거리(m)
  */
 
 import { NextRequest, NextResponse } from 'next/server';
+import { fetchZoneName, jimokFromJibun } from '@/utils/server/vworldLand';
 import { terrainAt } from '@/utils/server/terrariumDem';
 import fs from 'fs';
 import path from 'path';
@@ -97,7 +98,7 @@ export async function GET(req: NextRequest) {
   let parcelSource: string = 'synthetic';
   let pnu = pnuParam || '';
   let jibun = '';
-  let jimok = '대';
+  let jimok = '';
 
   // 1-A. 로컬 지적도 검색 (원주 등 로컬 geojson 보유 지역)
   try {
@@ -140,42 +141,7 @@ export async function GET(req: NextRequest) {
   // 1-B. 브이월드 LP_PA_CBND_BUBUN WFS 실시간 호출 (로컬 미보유 시·군 또는 미매칭 필지)
   const vKey = getVworldKey();
   // 용도지역 조회는 필지 조회와 독립이라 먼저 시작해 두고 3단계에서 기다린다(V-World가 느릴 때 대기 시간이 합쳐지지 않게)
-  let zoningName = '제2종일반주거지역';
-  let zoningRule = ZONING_REGULATION_RULES['제2종일반주거지역'];
-  const zoningTask = (async () => {
-  if (vKey) {
-    try {
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 2600);
-
-      const zUrl = assertSafeUpstreamUrl(
-        `https://api.vworld.kr/req/data?service=data&request=GetFeature&data=LT_C_UQ111&key=${encodeURIComponent(
-          vKey
-        )}&domain=${encodeURIComponent(getVworldDomain())}&geomFilter=POINT(${lng}%20${lat})&crs=EPSG:4326&size=1&geometry=false&attribute=true`
-      );
-
-      const zRes = await fetch(zUrl, { signal: controller.signal, cache: 'no-store' });
-      clearTimeout(timeoutId);
-
-      if (zRes.ok) {
-        const zData = await zRes.json();
-        const item = zData?.response?.result?.featureCollection?.features?.[0];
-        const rawZone = item?.properties?.uname || item?.properties?.uq111_nm || item?.properties?.UQ111_NM || item?.properties?.spfc_nm || '';
-        if (rawZone) {
-          zoningName = rawZone;
-          for (const key of Object.keys(ZONING_REGULATION_RULES)) {
-            if (rawZone.includes(key) || key.includes(rawZone)) {
-              zoningRule = ZONING_REGULATION_RULES[key];
-              break;
-            }
-          }
-        }
-      }
-    } catch {
-      // ignore
-    }
-  }
-  })();
+  const zoningTask = vKey ? fetchZoneName(lng, lat, vKey) : Promise.resolve(null);
   if (!parcelFeature && vKey) {
     try {
       const controller = new AbortController();
@@ -253,8 +219,8 @@ export async function GET(req: NextRequest) {
   const props = (parcelFeature && parcelFeature.properties) ? parcelFeature.properties : {};
   pnu = String(props.pnu || props.PNU || pnu || '');
   const rawJibun = props.jibun || props.JIBUN || (props.bonbun ? `${props.bonbun}-${props.bubun || 0}` : '');
-  jibun = String(rawJibun || '42-1번지');
-  jimok = String(props.jimok || props.JIMOK || '대');
+  jibun = String(rawJibun || '-');
+  jimok = String(props.jimok || props.JIMOK || jimokFromJibun(rawJibun) || '미확인');
 
   // ---------------------------------------------------------------------------
   // [2단계: 면적 및 둘레 정밀 산출]
@@ -279,7 +245,8 @@ export async function GET(req: NextRequest) {
   // ---------------------------------------------------------------------------
   // [3단계: 브이월드 용도지역지구 (LT_C_UQ111 ~ UQ115) 실시간 조회]
   // ---------------------------------------------------------------------------
-  await zoningTask; // 1단계와 동시에 시작한 용도지역 조회 결과
+  const zoningName = await zoningTask; // 1단계와 동시에 시작한 조회. 실패하면 null(기본 용도지역을 지어내지 않음)
+  const zoningRule = zoningName ? Object.values(ZONING_REGULATION_RULES).find((r) => zoningName.includes(r.name)) : undefined;
 
   // ---------------------------------------------------------------------------
   // [4단계: 건축물대장 표제부 (국토교통부 BldRgstHubService) 및 V-World SPBD]
@@ -395,7 +362,7 @@ export async function GET(req: NextRequest) {
       coords: [lng, lat],
       regionId,
       regionName,
-      address: `강원특별자치도 ${regionName} ${jibun}`,
+      address: String(props.addr || `강원특별자치도 ${regionName} ${jibun}`),
       pnu,
       jibun,
       jimok,
@@ -411,10 +378,10 @@ export async function GET(req: NextRequest) {
     // [2] 용도지역지구 (V-World API)
     zoningReport: {
       zoneName: zoningName,
-      maxBcRat: zoningRule.maxBcRat,
-      maxVlRat: zoningRule.maxVlRat,
-      feasibility: zoningRule.feasibility,
-      description: zoningRule.desc,
+      maxBcRat: zoningRule?.maxBcRat ?? null,
+      maxVlRat: zoningRule?.maxVlRat ?? null,
+      feasibility: zoningRule?.feasibility ?? '용도지역 미확인 — 토지이음 확인 필요',
+      description: zoningRule?.desc ?? '',
       legalBasis: '국토의 계획 및 이용에 관한 법률 제36조 및 강원특별자치도 도시계획조례',
     },
     // [3] 건축물대장 표제부 (국토부 API)

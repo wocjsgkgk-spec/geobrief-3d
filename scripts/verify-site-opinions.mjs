@@ -1,11 +1,14 @@
 // 다관점 판단 규칙 자체 검증: node scripts/verify-site-opinions.mjs (Node 22.18+ 타입 제거 실행)
 import assert from 'node:assert/strict';
 import { buildSiteOpinions } from '../src/utils/siteOpinions.ts';
+import { pickComparables } from '../src/utils/landTradeStats.ts';
 
 const base = {
-  officialPricePerSqm: 836200, officialPriceRealtime: true,
+  officialPricePerSqm: 836200, 
   priceHistory: [{ year: 2024, pricePerSqm: 828200, status: '확정공시' }, { year: 2026, pricePerSqm: 836200, status: '최신공시' }],
-  trade: { status: 'connected', medianPerSqm: 1300000, count: 42, scope: '무실동' },
+  trade: { status: 'connected', comparable: { level: 'near', scope: '무실동', count: 42, q1: 1100000, median: 1300000, q3: 1500000, trades: [] } },
+  jimok: '대', areaSqm: 12000, bcLow: 1.1, bcHigh: 1.4, bcUpzoned: 1.3, compensationWon: 12000 * 1300000, surroundingsAsOf: '2026-12-22',
+  surroundings: [['school', '학교', 0.5], ['hospital', '병원', 1], ['market', '마트·시장', 0.8], ['bus', '버스터미널', 2], ['park', '공원', 2]].map(([kind, label, km]) => ({ kind, label, name: 'ㄱ', km, within1km: 1 })),
   assumedRealizationMultiplier: 1.55, bcRatio: 1.3, compensationTotalText: '10억', zoneName: '제2종일반주거지역', maxVlRat: 250,
   slopeDeg: 4, elevationM: 120, nearestIcKm: 3, nearestIcName: '남원주 IC', nearestRailKm: 2, nearestRailName: '원주역', isMilitarySite: false,
 };
@@ -16,12 +19,27 @@ const run = (o) => {
 };
 
 assert.match(run({}).summary, /추진 검토 가능/);
-const empty = run({ trade: null, officialPricePerSqm: null, bcRatio: null, zoneName: null, slopeDeg: null, elevationM: null, priceHistory: [] });
+const empty = run({ trade: null, officialPricePerSqm: null, bcRatio: null, zoneName: null, slopeDeg: null, surroundings: null, bcLow: null, bcHigh: null, bcUpzoned: null, compensationWon: null, elevationM: null, priceHistory: [] });
 assert.match(empty.summary, /근거 데이터가 부족/); // 접근성 하나만으로 추진 가능이라 하지 않는다
 assert.match(empty.of('시세').headline, /조회 중/);
-const failed = { medianPerSqm: null, count: 0, scope: '' };
+const failed = { comparable: null };
 assert.match(run({ trade: { ...failed, status: 'error' } }).of('시세').headline, /조회 실패/);
 assert.match(run({ trade: { ...failed, status: 'not_registered' } }).of('시세').headline, /미연결/);
-assert.match(run({ trade: { ...failed, status: 'connected' } }).of('시세').headline, /실거래가 없어/);
+assert.match(run({ trade: { ...failed, status: 'connected' } }).of('시세').headline, /5건 미만/);
 assert.match(run({ slopeDeg: 22, nearestIcKm: 25, bcRatio: 0.8 }).summary, /재검토/);
+// 녹지에서는 B/C가 높아도 사업성 긍정으로 말하지 않고, 아파트는 용도변경이 필요하다고 적는다
+const green = run({ zoneName: '자연녹지지역', maxVlRat: 100 });
+assert.equal(green.of('보상·사업성').stance, 'caution');
+assert.match(green.uses.find((u) => u.title.startsWith('주거')).cons[0], /용도지역 변경/);
+assert(!run({}).uses[0].cons.length && run({ zoneName: '농림지역' }).of('용도·규제').stance === 'negative');
+// 시·군 전체 거래나 군부지 평균 공시지가로는 배율을 내지 않는다
+const wide = { status: 'connected', comparable: { ...base.trade.comparable, level: 'sigungu' } };
+for (const o of [{ trade: wide }, { isMilitarySite: true }]) assert.match(run(o).of('시세').headline, /바로 쓰기는 어려움/);
+// 비교 사례: 지분·다른 지목은 빼고, 리 → 면 → 시·군 순으로 넓힌다
+const t = (umdNm, pricePerSqm, x = {}) => ({ ymd: '2026-01-01', umdNm, jimok: '대', landUse: '계획관리지역', areaSqm: 1, amountManwon: 1, pricePerSqm, share: false, ...x });
+const ts = [...[1, 2, 3, 4].map((p) => t('지정면 가곡리', p)), t('지정면 간현리', 5), t('지정면 가곡리', 900, { share: true }), t('지정면 가곡리', 900, { jimok: '임야' }), t('문막읍 문막리', 100)];
+const pick = pickComparables(ts, '지정면 가곡리', '대', '계획관리지역');
+assert.deepEqual([pick.scope, pick.count, pick.q1, pick.median, pick.q3], ['지정면', 5, 2, 3, 4]);
+assert.equal(pickComparables(ts, '흥업면 매지리', '대', '계획관리지역').level, 'sigungu');
+assert.equal(pickComparables(ts, '지정면 가곡리', '전', '계획관리지역'), null);
 console.log('판단 규칙 검증 통과');

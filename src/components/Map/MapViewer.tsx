@@ -7798,6 +7798,7 @@ export const MapViewer: React.FC = () => {
           polygonArea,
           defenseResult: defenseAnalysisResult,
           accessibilityResult,
+          siteAnalysis: useMapStore.getState().siteAnalysis,
         });
 
         setSlidePackProgress({

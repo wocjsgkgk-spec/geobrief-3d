@@ -212,7 +212,7 @@ export class LandCompensationEngine {
    * 토지보상 및 타당성 분석 일괄 산출
    */
   public static calculate(input: LandCompensationInput): CompensationFeasibilityAnalysis {
-    const basePrice = Math.max(input.basePricePerSqm, 50000);
+    const basePrice = Math.max(input.basePricePerSqm, 1); // 임야·농지는 ㎡당 수백~수천 원도 정상값이다
     const area = Math.max(input.areaSqm, 100);
     // 0은 '건물 없음'(대장 없는 필지)이므로 그대로 둔다. 값을 모를 때(undefined)만 대지면적×0.5로 추정
     const bldArea = input.buildingAreaSqm ?? area * 0.5;
@@ -262,13 +262,13 @@ export class LandCompensationEngine {
       },
       tier2: {
         title: '현실화율 반영 추정 시세',
-        subtitle: '인근 실거래가 및 탁상감정 추정액',
+        subtitle: '공시지가 × 배율 가정',
         totalAmount: tier2Total,
         totalAmountFormatted: formatKoreanWon(tier2Total),
         pricePerSqm: tier2PricePerSqm,
         pricePerPyeong: tier2Pyeong,
         multiplier: realMult,
-        basis: `공시지가 현실화율 ${realMult.toFixed(2)}배 적용 (국토교통부 실거래가 공개시스템 유사 거래사례 기준)`,
+        basis: `공시지가 현실화율 ${realMult.toFixed(2)}배 가정 적용`,
       },
       tier3: {
         title: '토지보상법 추정 보상금',

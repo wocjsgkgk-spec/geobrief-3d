@@ -29,6 +29,7 @@ Thumbs.db
 .env*
 /scratch/
 public/data/*
+!public/data/gangwon-facilities.json
 !public/data/vworld/
 public/data/vworld/*
 !public/data/vworld/converted/

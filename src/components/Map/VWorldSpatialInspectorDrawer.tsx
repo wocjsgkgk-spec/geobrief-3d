@@ -3,7 +3,9 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { booleanPointInPolygon } from '@turf/turf';
 import { useMapStore } from '@/store/useMapStore';
-import { buildSiteOpinions, type Stance } from '@/utils/siteOpinions';
+import { buildSiteOpinions, tradeRatio, type SiteOpinionInput, type Stance } from '@/utils/siteOpinions';
+import { analyzeSurroundings, type FacilityData } from '@/utils/siteSurroundings';
+import type { LandTrade } from '@/utils/landTradeStats';
 import { analyzeAccessibility } from '@/utils/infrastructureAnalysis';
 import { getGangwon18MilitarySiteById } from '@/constants/gangwon18MilitarySites';
 import {
@@ -84,6 +86,13 @@ export interface VWorldInspectorProps {
   onSetSiteCenter: () => void;
 }
 
+const STANCE_STYLE: Record<Stance, [string, string]> = {
+  positive: ['긍정', 'text-emerald-300 border-emerald-600/60 bg-emerald-950/60'],
+  caution: ['주의', 'text-amber-300 border-amber-600/60 bg-amber-950/50'],
+  negative: ['부정', 'text-rose-300 border-rose-600/60 bg-rose-950/50'],
+  unknown: ['판단 불가', 'text-slate-400 border-slate-600/60 bg-slate-900/60'],
+};
+
 export const VWorldSpatialInspectorDrawer: React.FC<VWorldInspectorProps> = ({
   isOpen,
   onClose,
@@ -143,7 +152,7 @@ export const VWorldSpatialInspectorDrawer: React.FC<VWorldInspectorProps> = ({
   const regionName = cadastralReport?.target?.regionName || '강원특별자치도 원주시';
   const address = cadastralReport?.target?.address || raw.realAddress || raw.rd_nm || raw.address || '-';
   const pnu = cadastralReport?.target?.pnu || raw.realPnu || raw.pnu || '-';
-  const jimok = cadastralReport?.target?.jimok || raw.jimok || '대';
+  const jimok = cadastralReport?.target?.jimok || raw.jimok || '미확인';
 
   const levels = raw.realLevels || selectedBuilding?.levels || cadastralReport?.buildingReport?.groundFloors || 3;
   const underLevels = cadastralReport?.buildingReport?.undergroundFloors || 0;
@@ -177,10 +186,10 @@ export const VWorldSpatialInspectorDrawer: React.FC<VWorldInspectorProps> = ({
   const parcelAreaPyeong = cadastralReport?.areaReport?.areaPyeong || Math.round(parcelAreaSqm * 0.3025);
   const perimeterM = cadastralReport?.areaReport?.perimeterM || 0;
 
-  const zoneName = cadastralReport?.zoningReport?.zoneName || raw['용도지역'] || '제2종일반주거지역';
-  const maxBcRat = cadastralReport?.zoningReport?.maxBcRat || raw.bcRat || 60;
-  const maxVlRat = cadastralReport?.zoningReport?.maxVlRat || raw.vlRat || 250;
-  const zoningFeasibility = cadastralReport?.zoningReport?.feasibility || '법정 건폐율·용적률 준수 시 일반 개발 행위 허가 구역';
+  const zoneName = cadastralReport?.zoningReport?.zoneName || raw['용도지역'] || '미확인';
+  const maxBcRat: number | null = cadastralReport?.zoningReport?.maxBcRat ?? null;
+  const maxVlRat: number | null = cadastralReport?.zoningReport?.maxVlRat ?? null;
+  const zoningFeasibility = cadastralReport?.zoningReport?.feasibility || '용도지역 미확인 — 토지이음 확인 필요';
 
   // 실측값이 없으면 null(예전 기본값 135m·4.2°·45m를 실측처럼 보여 줬음). 0m·0°도 실제 값이므로 ??를 쓴다
   const elevM: number | null = cadastralReport?.accessibilityReport?.elevationM ?? null;
@@ -190,21 +199,34 @@ export const VWorldSpatialInspectorDrawer: React.FC<VWorldInspectorProps> = ({
   const nearestBridge = cadastralReport?.accessibilityReport?.nearestBridge;
   const nearestTunnel = cadastralReport?.accessibilityReport?.nearestTunnel;
 
-  // [국토교통부 토지 실거래가] PNU 앞 5자리(시·군 코드)와 주소의 읍·면·동으로 최근 12개월 거래를 받는다
+  // [국토교통부 토지 실거래가] PNU 앞 5자리(시·군 코드)와 주소의 읍·면·동으로 최근 24개월의 같은 지목·용도지역 거래를 받는다
   const [tradeData, setTradeData] = useState<any | null>(null);
   const tradePnu = String(cadastralReport?.target?.pnu || landPriceApiData?.target?.pnu || raw.pnu || '');
-  const tradeUmd = String(landPriceApiData?.target?.address || address || '').split(/\s+/).find((t) => /(동|읍|면)$/.test(t) && !/특별자치도|도$/.test(t)) || '';
+  // '강원특별자치도 원주시 지정면 가곡리 12' → '지정면 가곡리'(실거래 자료의 표기와 같음)
+  const tradeUmd = String(landPriceApiData?.target?.address || address || '').split(/\s+/).slice(2).filter((t) => /(동|읍|면|리|\d가)$/.test(t)).join(' ');
+  const siteZone: string = landPriceApiData?.zoning?.fetched ? String(landPriceApiData.zoning.zoneName).split('/')[0].trim() : cadastralReport?.zoningReport?.zoneName || '';
+  const siteJimok: string = landPriceApiData?.siteParcelSummary?.dominantJimok || (landPriceApiData?.militarySiteInfo ? '' : landPriceApiData?.target?.jimok) || '';
   useEffect(() => {
     setTradeData(null);
     // 공시지가 응답에 읍·면·동 주소가 있어 그 뒤에 한 번만 조회한다
     if (!isOpen || isPriceLoading || !/^\d{5}/.test(tradePnu)) return;
     let alive = true;
-    fetch(`/api/land-trades?lawdCd=${tradePnu.slice(0, 5)}&umdNm=${encodeURIComponent(tradeUmd)}&months=12`)
+    fetch(`/api/land-trades?lawdCd=${tradePnu.slice(0, 5)}&umdNm=${encodeURIComponent(tradeUmd)}&jimok=${encodeURIComponent(siteJimok)}&landUse=${encodeURIComponent(siteZone)}&months=24`)
       .then((r) => r.json())
       .then((d) => { if (alive) setTradeData(d); })
       .catch(() => { if (alive) setTradeData({ success: false, status: 'error' }); });
     return () => { alive = false; };
-  }, [isOpen, isPriceLoading, tradePnu, tradeUmd]);
+  }, [isOpen, isPriceLoading, tradePnu, tradeUmd, siteJimok, siteZone]);
+
+  // [주변 생활시설] 강원 전역 OSM 시설 목록(정적 파일) — 처음 열 때 한 번만 받는다
+  const [facilities, setFacilities] = useState<FacilityData | null>(null);
+  useEffect(() => {
+    if (!isOpen || facilities) return;
+    fetch('/data/gangwon-facilities.json')
+      .then((r) => (r.ok ? r.json() : null))
+      .then(setFacilities)
+      .catch((err) => console.warn('[Inspector] 주변 시설 자료 조회 실패:', err));
+  }, [isOpen, facilities]);
 
   // [실시간 V-World 개별공시지가 API 백그라운드 호출]
   useEffect(() => {
@@ -311,26 +333,35 @@ export const VWorldSpatialInspectorDrawer: React.FC<VWorldInspectorProps> = ({
   ]);
 
   // [다관점 종합 판단] 데이터가 없는 관점은 '판단 불가'로 남긴다
-  const siteOpinions = useMemo(() => {
+  const { siteOpinions, marketRatio } = useMemo(() => {
     const center = (militarySite?.center || selectedBuilding?.center || cadastralReport?.target?.coords) as [number, number] | undefined;
     const access = center ? analyzeAccessibility(center) : null;
     const row = (c: string) => access?.rows.find((r) => r.category === c);
     const lp = landPriceApiData?.landPrice;
-    const liveZone = landPriceApiData?.zoning?.zoneName;
-    return buildSiteOpinions({
-      officialPricePerSqm: lp?.pricePerSqm ?? null,
-      officialPriceRealtime: Boolean(landPriceApiData?.sourceMeta?.isRealtimeVworld || landPriceApiData?.siteParcelSummary),
+    const realPrice: number | null = landPriceApiData?.sourceMeta?.isRealtimeVworld ? lp.pricePerSqm : null;
+    // 보상 계산기는 면적을 모르면 1,250㎡를 가정하므로 의견에는 실제 면적만 쓴다
+    const knownArea: number | null = militarySite?.areaSqm || Number(cadastralReport?.areaReport?.areaSqm) || null;
+    const legalMax = landPriceApiData?.zoning?.fetched ? landPriceApiData.zoning.maxVlRat : maxVlRat;
+    const currentFar = Math.min(targetFAR, legalMax ?? targetFAR);
+    const bc = (far: number, salePriceFactor = 1) =>
+      realPrice
+        ? LandCompensationEngine.calculate({ ...compensationAnalysis.input, targetFAR: far, buildingUnitCostManwon: 1450 * salePriceFactor }).financialSummary.bcRatio
+        : null;
+    const input: SiteOpinionInput = {
+      officialPricePerSqm: realPrice,
       priceHistory: lp?.history ?? [],
-      trade: tradeData
-        ? tradeData.success
-          ? { status: tradeData.status, medianPerSqm: tradeData.stats?.medianPerSqm ?? null, count: tradeData.stats?.count ?? 0, scope: tradeData.scope, period: tradeData.period }
-          : { status: tradeData.status || 'error', medianPerSqm: null, count: 0, scope: '' }
-        : null,
+      trade: tradeData ? { status: tradeData.status || 'error', comparable: tradeData.comparable ?? null, period: tradeData.period } : null,
+      jimok: siteJimok || null,
+      areaSqm: knownArea,
       assumedRealizationMultiplier: realizationMultiplier,
-      bcRatio: lp?.pricePerSqm ? compensationAnalysis.financialSummary.bcRatio : null,
-      compensationTotalText: lp?.pricePerSqm ? compensationAnalysis.valuation3Tier.tier3.totalAmountFormatted : null,
-      zoneName: cadastralReport?.zoningReport?.zoneName || raw['용도지역'] || (liveZone && !liveZone.includes('조회 실패') ? liveZone : null),
-      maxVlRat: cadastralReport?.zoningReport?.maxVlRat ?? null,
+      bcRatio: bc(currentFar),
+      bcLow: bc(currentFar, 0.85),
+      bcHigh: bc(currentFar, 1.1),
+      bcUpzoned: bc(targetFAR),
+      compensationTotalText: realPrice && knownArea ? compensationAnalysis.valuation3Tier.tier3.totalAmountFormatted : null,
+      compensationWon: realPrice && knownArea ? compensationAnalysis.valuation3Tier.tier3.breakdown.landCompensation : null,
+      zoneName: siteZone || null,
+      maxVlRat: legalMax ?? null,
       slopeDeg,
       elevationM: elevM,
       nearestIcKm: row('expressway_ic')?.distanceKm ?? null,
@@ -338,8 +369,18 @@ export const VWorldSpatialInspectorDrawer: React.FC<VWorldInspectorProps> = ({
       nearestRailKm: row('railway_ktx')?.distanceKm ?? null,
       nearestRailName: row('railway_ktx')?.facilityName ?? null,
       isMilitarySite: Boolean(militarySite),
-    });
-  }, [militarySite, selectedBuilding?.center, cadastralReport, landPriceApiData, tradeData, realizationMultiplier, compensationAnalysis, raw, slopeDeg, elevM]);
+      surroundings: center && facilities ? analyzeSurroundings(center, facilities) : null,
+      surroundingsAsOf: facilities?.asOf ?? null,
+    };
+    return { siteOpinions: buildSiteOpinions(input), marketRatio: tradeRatio(input) };
+  }, [militarySite, selectedBuilding?.center, cadastralReport, landPriceApiData, tradeData, facilities, realizationMultiplier, targetFAR, compensationAnalysis, siteJimok, siteZone, maxVlRat, slopeDeg, elevM]);
+
+  // PPT 내보내기가 마지막으로 분석한 땅의 의견을 싣도록 공유한다
+  useEffect(() => {
+    if (!isOpen) return;
+    // 새 땅을 조회하는 동안은 비운다: 앞 땅의 가격으로 낸 의견이 새 땅 이름으로 남지 않게
+    useMapStore.setState({ siteAnalysis: landPriceApiData && !isPriceLoading ? { target: `${militarySite?.name ?? address}`, ...siteOpinions } : null });
+  }, [isOpen, isPriceLoading, landPriceApiData, militarySite?.name, address, siteOpinions]);
 
   // NVIDIA Auto-Ontology 복합 인허가 & 규제 지식 그래프 리포트
   const ontologyReport = useMemo(() => {
@@ -380,6 +421,10 @@ export const VWorldSpatialInspectorDrawer: React.FC<VWorldInspectorProps> = ({
 - PNU: ${pnu} (지목: ${jimok})
 - 공부상 면적: ${compensationAnalysis.input.areaSqm.toLocaleString()}㎡ (${Math.round(compensationAnalysis.input.areaSqm * 0.3025).toLocaleString()}평)
 - 용도지역: ${zoneName}
+
+■ [다관점 종합 판단] ${siteOpinions.summary}
+${siteOpinions.opinions.map((o) => `- [${STANCE_STYLE[o.stance][0]}] ${o.perspective}: ${o.headline}`).join('\n')}
+${[...siteOpinions.uses, ...siteOpinions.stakeholders].map((v) => `- [${STANCE_STYLE[v.stance][0]}] ${v.title}: ${[...v.pros.map((p) => `+${p}`), ...v.cons.map((c) => `-${c}`)].join(' / ') || '근거 부족'}`).join('\n')}
 
 ■ [💰 토지가격 & 토지보상법 산정액]
 - ㎡당 개별공시지가: ${compensationAnalysis.valuation3Tier.tier1.pricePerSqm.toLocaleString()}원 (평당 ${compensationAnalysis.valuation3Tier.tier1.pricePerPyeong.toLocaleString()}원)
@@ -558,7 +603,7 @@ export const VWorldSpatialInspectorDrawer: React.FC<VWorldInspectorProps> = ({
               <div className="text-[11px] font-semibold text-white bg-[#0f2a20] rounded-lg px-2.5 py-1.5 border border-sky-800/50">{siteOpinions.summary}</div>
               <ul className="space-y-1.5">
                 {siteOpinions.opinions.map((o) => {
-                  const [label, cls] = ({ positive: ['긍정', 'text-emerald-300 border-emerald-600/60 bg-emerald-950/60'], caution: ['주의', 'text-amber-300 border-amber-600/60 bg-amber-950/50'], negative: ['부정', 'text-rose-300 border-rose-600/60 bg-rose-950/50'], unknown: ['판단 불가', 'text-slate-400 border-slate-600/60 bg-slate-900/60'] } as Record<Stance, [string, string]>)[o.stance];
+                  const [label, cls] = STANCE_STYLE[o.stance];
                   return (
                     <li key={o.perspective} className="text-[10.5px] leading-snug bg-[#0c1611] rounded-lg p-2 border border-[#1b2f23]">
                       <div className="flex items-start gap-1.5">
@@ -576,6 +621,51 @@ export const VWorldSpatialInspectorDrawer: React.FC<VWorldInspectorProps> = ({
                   );
                 })}
               </ul>
+
+              {tradeData?.comparable && (
+                <details className="bg-[#0c1611] rounded-lg p-2 border border-[#1b2f23] text-[10px]">
+                  <summary className="cursor-pointer font-bold text-sky-300">비교 거래 {tradeData.comparable.count}건 중 최근 {tradeData.comparable.trades.length}건</summary>
+                  <table className="w-full mt-1.5 text-right font-mono text-slate-300">
+                    <thead className="text-slate-500">
+                      <tr><th className="text-left font-normal">계약일</th><th className="text-left font-normal">위치</th><th className="font-normal">면적(㎡)</th><th className="font-normal">원/㎡</th></tr>
+                    </thead>
+                    <tbody>
+                      {tradeData.comparable.trades.map((t: LandTrade, idx: number) => (
+                        <tr key={idx} className="border-t border-[#17281e]">
+                          <td className="text-left">{t.ymd}</td><td className="text-left font-sans">{t.umdNm}</td><td>{t.areaSqm.toLocaleString()}</td><td>{t.pricePerSqm.toLocaleString()}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </details>
+              )}
+              {marketRatio != null && (
+                <button
+                  type="button"
+                  onClick={() => setRealizationMultiplier(Math.round(marketRatio * 100) / 100)}
+                  className="w-full py-1.5 rounded-lg border border-amber-600/60 bg-amber-950/40 text-amber-200 text-[10.5px] font-bold hover:bg-amber-900/50"
+                >
+                  추정 시세를 인근 실거래 배율 {marketRatio.toFixed(2)}배로 다시 계산
+                </button>
+              )}
+
+              {([['활용 방안별 의견', siteOpinions.uses], ['이해관계자별 관점', siteOpinions.stakeholders]] as const).map(([heading, views]) => (
+                <div key={heading} className="space-y-1.5 pt-1">
+                  <div className="text-[11px] font-bold text-sky-300">{heading}</div>
+                  {views.map((v) => (
+                    <div key={v.title} className="text-[10.5px] leading-snug bg-[#0c1611] rounded-lg p-2 border border-[#1b2f23]">
+                      <div className="flex items-center gap-1.5">
+                        <span className={`shrink-0 px-1.5 py-0.5 rounded border text-[9.5px] font-bold ${STANCE_STYLE[v.stance][1]}`}>{STANCE_STYLE[v.stance][0]}</span>
+                        <span className="font-bold text-slate-200">{v.title}</span>
+                      </div>
+                      <ul className="mt-1 text-[10px]">
+                        {v.pros.map((p) => <li key={p} className="text-emerald-300">＋ {p}</li>)}
+                        {v.cons.map((c) => <li key={c} className="text-amber-300">－ {c}</li>)}
+                      </ul>
+                    </div>
+                  ))}
+                </div>
+              ))}
             </div>
           )}
 
@@ -748,9 +838,9 @@ export const VWorldSpatialInspectorDrawer: React.FC<VWorldInspectorProps> = ({
                     </div>
                     <input
                       type="range"
-                      min="1.0"
-                      max="2.5"
-                      step="0.05"
+                      min={Math.min(1, realizationMultiplier)}
+                      max={Math.max(2.5, realizationMultiplier)}
+                      step="0.01"
                       value={realizationMultiplier}
                       onChange={(e) => setRealizationMultiplier(parseFloat(e.target.value))}
                       className="w-full accent-amber-500 h-1 bg-slate-800 rounded cursor-pointer"
@@ -1242,11 +1332,11 @@ export const VWorldSpatialInspectorDrawer: React.FC<VWorldInspectorProps> = ({
                 <div className="grid grid-cols-2 gap-2 pt-1 border-t border-[#17281e]">
                   <div>
                     <span className="text-[9.5px] text-slate-400 block">법정 건폐율 상한</span>
-                    <span className="font-mono font-bold text-emerald-400">최대 {maxBcRat}% 이하</span>
+                    <span className="font-mono font-bold text-emerald-400">{maxBcRat == null ? '미확인' : `최대 ${maxBcRat}% 이하`}</span>
                   </div>
                   <div>
                     <span className="text-[9.5px] text-slate-400 block">법정 용적률 상한</span>
-                    <span className="font-mono font-bold text-emerald-400">최대 {maxVlRat}% 이하</span>
+                    <span className="font-mono font-bold text-emerald-400">{maxVlRat == null ? '미확인' : `최대 ${maxVlRat}% 이하`}</span>
                   </div>
                 </div>
               </div>

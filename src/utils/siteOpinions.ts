@@ -2,6 +2,9 @@
  * 유휴지·필지 다관점 판단 — 관점마다 근거 수치와 출처를 붙인 규칙 기반 참고 의견을 낸다.
  * 데이터가 없는 관점은 '판단 불가'로 두고 값을 지어내지 않는다. 감정평가·관계기관 협의를 대신하지 않는다.
  */
+import type { ComparableTrades } from './landTradeStats';
+import type { Surrounding } from './siteSurroundings';
+
 export type Stance = 'positive' | 'caution' | 'negative' | 'unknown';
 
 export interface SiteOpinion {
@@ -14,11 +17,18 @@ export interface SiteOpinion {
 
 export interface SiteOpinionInput {
   officialPricePerSqm: number | null;
-  officialPriceRealtime: boolean;
   priceHistory: { year: number; pricePerSqm: number; status?: string }[];
-  trade: { status: string; medianPerSqm: number | null; count: number; scope: string; period?: { from: string; to: string } } | null;
+  trade: { status: string; comparable: ComparableTrades | null; period?: { from: string; to: string } } | null;
+  jimok: string | null;
+  areaSqm: number | null;
   assumedRealizationMultiplier: number;
+  /** 현행 용도지역 상한과 목표 용적률 중 낮은 쪽으로 계산한 B/C */
   bcRatio: number | null;
+  /** 분양가를 바꿔 본 B/C(현행 용적률) */
+  bcLow: number | null;
+  bcHigh: number | null;
+  /** 목표 용적률(용도 상향 전제) B/C */
+  bcUpzoned: number | null;
   compensationTotalText: string | null;
   zoneName: string | null;
   maxVlRat: number | null;
@@ -29,71 +39,102 @@ export interface SiteOpinionInput {
   nearestRailKm: number | null;
   nearestRailName: string | null;
   isMilitarySite: boolean;
+  surroundings: Surrounding[] | null;
+  surroundingsAsOf: string | null;
+  compensationWon: number | null;
 }
+
+/** 활용 방안·이해관계자별 의견: 유리한 점과 불리한 점을 함께 적는다 */
+export interface SiteView {
+  title: string;
+  stance: Stance;
+  pros: string[];
+  cons: string[];
+}
+
+/** 인근 실거래 중앙값 ÷ 공시지가. 부지 평균 공시지가(군부지)나 시·군 전체 거래로는 계산하지 않는다. */
+export function tradeRatio(i: Pick<SiteOpinionInput, 'trade' | 'officialPricePerSqm' | 'isMilitarySite'>): number | null {
+  const c = i.trade?.comparable;
+  return c?.level === 'near' && i.officialPricePerSqm && !i.isMilitarySite ? c.median / i.officialPricePerSqm : null;
+}
+
+/** 아파트를 지을 수 없는 용도지역(국토계획법 시행령 별표): 분양 수입을 가정한 B/C가 성립하지 않는다 */
+const noApartment = (z: string) => /제1종전용주거|제1종일반주거|녹지|관리|농림|자연환경|전용공업|일반공업|유통상업/.test(z);
 
 const won = (n: number) => `${Math.round(n).toLocaleString()}원/㎡`;
 
-export function buildSiteOpinions(i: SiteOpinionInput): { opinions: SiteOpinion[]; summary: string } {
+export function buildSiteOpinions(i: SiteOpinionInput): { opinions: SiteOpinion[]; summary: string; uses: SiteView[]; stakeholders: SiteView[] } {
   const ops: SiteOpinion[] = [];
 
-  // 1. 시세 — 실거래 중앙값과 공시지가 비교
-  if (i.trade && i.trade.status !== 'not_registered' && i.trade.medianPerSqm && i.officialPricePerSqm) {
-    const ratio = i.trade.medianPerSqm / i.officialPricePerSqm;
-    const gap = Math.abs(ratio - i.assumedRealizationMultiplier) / i.assumedRealizationMultiplier;
+  // 1. 시세 — 같은 지목·용도지역의 실거래와 공시지가 비교
+  const c = i.trade?.comparable;
+  if (c) {
+    const range = `㎡당 ${c.q1.toLocaleString()}~${c.q3.toLocaleString()}원, 중앙값 ${won(c.median)} (${c.scope} ${i.jimok}·${i.zoneName} ${c.count}건)`;
+    const ratio = tradeRatio(i);
+    const gap = ratio ? Math.abs(ratio - i.assumedRealizationMultiplier) / i.assumedRealizationMultiplier : null;
     ops.push({
       perspective: '시세',
-      stance: gap > 0.3 ? 'caution' : 'positive',
-      headline: gap > 0.3
-        ? `실거래 시세가 공시지가의 ${ratio.toFixed(2)}배로, 보상 추정에 쓴 배율(${i.assumedRealizationMultiplier}배)과 ${Math.round(gap * 100)}% 차이 — 배율 재검토 필요`
-        : `실거래 시세가 공시지가의 ${ratio.toFixed(2)}배로, 보상 추정 배율(${i.assumedRealizationMultiplier}배)과 부합`,
+      stance: gap != null && gap <= 0.3 ? 'positive' : 'caution',
+      headline: ratio == null
+        ? `비교 거래 중앙값 ${won(c.median)} — 이 땅의 시세로 바로 쓰기는 어려움`
+        : gap! > 0.3
+        ? `인근 실거래가 공시지가의 ${ratio.toFixed(2)}배 — 시세 추정에 쓴 배율(${i.assumedRealizationMultiplier}배)과 차이가 큼`
+        : `인근 실거래가 공시지가의 ${ratio.toFixed(2)}배 — 시세 추정 배율(${i.assumedRealizationMultiplier}배)과 비슷`,
       evidence: [
-        `실거래 ㎡당 중앙값 ${won(i.trade.medianPerSqm)} (${i.trade.scope}, ${i.trade.count}건${i.trade.period ? `, ${i.trade.period.from}~${i.trade.period.to}` : ''})`,
-        `개별공시지가 ${won(i.officialPricePerSqm)}`,
-        '지목·면적·도로조건이 다른 거래가 섞인 중앙값이라 개별 필지 시세와 다를 수 있음',
+        range,
+        ...(i.officialPricePerSqm ? [`개별공시지가 ${won(i.officialPricePerSqm)}`] : []),
+        ...(c.level === 'sigungu' ? ['인근 거래가 5건 미만이라 시·군 전체로 넓힘 — 위치 차이가 커서 배율은 계산하지 않음'] : []),
+        '지분 거래·해제 거래 제외. 도로 조건·모양 차이는 반영되지 않음',
       ],
-      source: '국토교통부 토지 매매 신고자료 · V-World 개별공시지가',
+      source: `국토교통부 토지 매매 신고자료${i.trade?.period ? ` ${i.trade.period.from}~${i.trade.period.to}` : ''}`,
     });
   } else {
     ops.push({
       perspective: '시세',
       stance: 'unknown',
-      headline: i.trade?.status === 'not_registered'
-        ? '실거래가 미연결 — data.go.kr "국토교통부_토지 매매 신고 자료" 활용신청 후 판단 가능'
-        : !i.trade ? '실거래가 조회 중'
+      headline: !i.trade ? '실거래가 조회 중'
+        : i.trade.status === 'not_registered' ? '실거래가 미연결 — data.go.kr 활용신청 확인 필요'
         : i.trade.status === 'error' ? '실거래가 조회 실패 — 잠시 후 다시 확인'
-        : i.trade.count === 0 ? '최근 실거래가 없어 시세 판단 불가' : '실거래·공시지가가 없어 시세 판단 불가',
-      evidence: [`현재 보상 추정은 공시지가 × 가정 배율 ${i.assumedRealizationMultiplier}배로 계산됨(실거래 미반영)`],
+        : !i.zoneName || !i.jimok ? '용도지역·지목을 몰라 비교할 거래를 고를 수 없음'
+        : `같은 조건(${i.jimok}·${i.zoneName})의 최근 거래가 5건 미만이라 판단 불가`,
+      evidence: [`시세 추정은 공시지가 × 가정 배율 ${i.assumedRealizationMultiplier}배로 계산됨(실거래 미반영)`],
       source: '국토교통부 토지 매매 신고자료',
     });
   }
 
   // 2. 보상·사업성
   if (i.bcRatio != null && i.officialPricePerSqm) {
+    const blocked = i.zoneName ? noApartment(i.zoneName) : false;
     ops.push({
       perspective: '보상·사업성',
-      stance: i.bcRatio >= 1.2 ? 'positive' : i.bcRatio >= 1.0 ? 'caution' : 'negative',
-      headline: i.bcRatio >= 1.2 ? `B/C ${i.bcRatio} — 사업성 양호` : i.bcRatio >= 1.0 ? `B/C ${i.bcRatio} — 손익분기 근접, 조건부` : `B/C ${i.bcRatio} — 현 가정으로는 사업성 부족`,
+      stance: !i.zoneName ? 'unknown' : blocked ? 'caution' : (i.bcLow ?? i.bcRatio) >= 1 ? 'positive' : i.bcRatio >= 1 ? 'caution' : 'negative',
+      headline: !i.zoneName ? '용도지역을 몰라 사업성 판단 불가'
+        : blocked ? `${i.zoneName}에는 아파트를 지을 수 없음 — 분양 사업은 용도지역 변경이 전제`
+        : (i.bcLow ?? i.bcRatio) >= 1 ? `B/C ${i.bcRatio} — 분양가가 15% 낮아도 1 이상`
+        : i.bcRatio >= 1 ? `B/C ${i.bcRatio} — 분양가가 15% 낮으면 ${i.bcLow}로 손실`
+        : `B/C ${i.bcRatio} — 현 가정으로는 사업성 부족`,
       evidence: [
         ...(i.compensationTotalText ? [`추정 보상금 ${i.compensationTotalText} (토지보상법 제70조 기준 추정)`] : []),
-        i.officialPriceRealtime ? '공시지가는 V-World 실시간값' : '공시지가 조회 실패 — 추정 단가 사용',
-        '분양가·공사비 등 가정값에 민감하므로 감정평가·타당성조사로 확인 필요',
+        ...(i.zoneName && !blocked && i.bcLow != null ? [`분양가 -15% / 기준 / +10%: B/C ${i.bcLow} / ${i.bcRatio} / ${i.bcHigh}`] : []),
+        ...(i.bcUpzoned != null && (blocked || i.bcUpzoned !== i.bcRatio) ? [`용도 상향이 된다고 가정하면 B/C ${i.bcUpzoned} (기부채납·협의 기간 미반영)`] : []),
+        '분양가 평당 1,450만원은 지역과 무관한 가정값 — 감정평가·타당성조사로 확인 필요',
       ],
       source: '보상 엔진(추정) · V-World 개별공시지가',
     });
   } else {
-    ops.push({ perspective: '보상·사업성', stance: 'unknown', headline: '공시지가가 없어 보상·사업성 판단 불가', evidence: [], source: '-' });
+    ops.push({ perspective: '보상·사업성', stance: 'unknown', headline: '실제 공시지가가 없어 보상·사업성 판단 불가', evidence: [], source: '-' });
   }
 
   // 3. 용도·규제
   if (i.zoneName) {
     const z = i.zoneName;
-    const stance: Stance = /상업|준주거|일반주거|공업/.test(z) ? 'positive' : /녹지|관리|농림|자연환경/.test(z) ? 'caution' : 'caution';
+    const stance: Stance = /상업|주거|공업/.test(z) ? 'positive' : /보전|농림|생산/.test(z) ? 'negative' : 'caution';
     ops.push({
       perspective: '용도·규제',
       stance,
-      headline: stance === 'positive' ? `${z} — 현 용도로 개발 가능` : `${z} — 개발 규모를 키우려면 도시관리계획 변경(용도 상향) 협의 필요`,
+      headline: stance === 'positive' ? `${z} — 현 용도로 개발 가능` : stance === 'negative' ? `${z} — 보전·농림 목적이라 개발이 크게 제한됨` : `${z} — 개발 규모를 키우려면 도시관리계획 변경(용도 상향) 협의 필요`,
       evidence: [i.maxVlRat ? `법정 용적률 상한 ${i.maxVlRat}%` : '용적률 상한 미확인'],
-      source: 'V-World 용도지역(LT_C_UQ111)',
+      source: 'V-World 용도지역',
     });
   } else {
     ops.push({ perspective: '용도·규제', stance: 'unknown', headline: '용도지역 조회 실패 — 판단 불가', evidence: [], source: '-' });
@@ -126,6 +167,25 @@ export function buildSiteOpinions(i: SiteOpinionInput): { opinions: SiteOpinion[
       ],
       source: 'OpenStreetMap 좌표(2026-12-22 확인)',
     });
+  }
+
+  // 생활 환경
+  const near = (k: Surrounding['kind']) => i.surroundings?.find((s) => s.kind === k);
+  const daily = (['school', 'hospital', 'market', 'bus'] as const).map(near).filter((s): s is Surrounding => !!s);
+  if (daily.length) {
+    const close = daily.filter((s) => s.km <= (s.kind === 'bus' ? 3 : 1.5)).length;
+    ops.push({
+      perspective: '주변 환경',
+      stance: close >= 3 ? 'positive' : close >= 1 ? 'caution' : 'negative',
+      headline: close >= 3 ? '학교·병원·마트 등 생활시설이 가까움' : close >= 1 ? '생활시설이 일부만 가까움' : '생활시설이 멀어 정주 여건이 약함',
+      evidence: [
+        ...i.surroundings!.map((s) => `${s.label}: ${s.name} ${s.km}km${s.within1km > 1 ? ` (1km 안 ${s.within1km}곳)` : ''}`),
+        '직선거리. OSM에 등록된 시설만 포함되어 빠진 곳이 있을 수 있음',
+      ],
+      source: `OpenStreetMap${i.surroundingsAsOf ? ` (${i.surroundingsAsOf})` : ''}`,
+    });
+  } else {
+    ops.push({ perspective: '주변 환경', stance: 'unknown', headline: '주변 시설 자료를 불러오지 못함', evidence: [], source: 'OpenStreetMap' });
   }
 
   // 6. 법적 확인사항 — 데이터로 판정하지 않고 확인 절차를 안내
@@ -169,5 +229,86 @@ export function buildSiteOpinions(i: SiteOpinionInput): { opinions: SiteOpinion[
       : pos >= Math.ceil(known.length / 2)
       ? `긍정 ${pos}/${known.length} — 추진 검토 가능(법적 확인 선행)`
       : `주의 요인 다수 — 보완 조사 후 판단`;
-  return { opinions: ops, summary: unknownCount ? `${summary} · 판단 불가 ${unknownCount}개 관점` : summary };
+  return {
+    opinions: ops,
+    summary: unknownCount ? `${summary} · 판단 불가 ${unknownCount}개 관점` : summary,
+    uses: buildUses(i),
+    stakeholders: buildStakeholders(i),
+  };
 }
+
+function view(title: string, facts: [boolean | null, string, string][], blocker?: string): SiteView {
+  const pros = facts.filter(([ok]) => ok === true).map(([, yes]) => yes);
+  const cons = [...(blocker ? [blocker] : []), ...facts.filter(([ok]) => ok === false).map(([, , no]) => no)];
+  const known = pros.length + cons.length;
+  const stance: Stance = known < 2 ? 'unknown' : blocker ? (pros.length > cons.length ? 'caution' : 'negative') : cons.length === 0 ? 'positive' : pros.length > cons.length ? 'positive' : pros.length ? 'caution' : 'negative';
+  return { title, stance, pros, cons };
+}
+
+/** 활용 방안별 의견. 모르는 조건(null)은 근거에 넣지 않는다. */
+function buildUses(i: SiteOpinionInput): SiteView[] {
+  const z = i.zoneName ?? '';
+  const km = (k: Surrounding['kind']) => i.surroundings?.find((s) => s.kind === k)?.km ?? null;
+  const within = (v: number | null, max: number) => (v == null ? null : v <= max);
+  const flat = i.slopeDeg == null ? null : i.slopeDeg < 10;
+  const big = i.areaSqm == null ? null : i.areaSqm >= 10000;
+  const slope: [boolean | null, string, string] = [flat, `경사 ${i.slopeDeg}°로 완만`, `경사 ${i.slopeDeg}° — 절·성토 부담`];
+  const need = (ok: RegExp, what: string) => (z && !ok.test(z) ? `${z}에서는 ${what} 용도지역 변경 필요` : undefined);
+  const preserve = /보전|농림|자연환경/.test(z);
+  return [
+    view('주거(공동주택)', [
+      [within(km('school'), 1.5), `학교 ${km('school')}km`, `학교가 ${km('school')}km로 멂`],
+      [within(km('market'), 1.5), `마트·시장 ${km('market')}km`, `마트·시장이 ${km('market')}km로 멂`],
+      [within(km('hospital'), 3), `병원 ${km('hospital')}km`, `병원이 ${km('hospital')}km로 멂`],
+      slope,
+    ], z && noApartment(z) ? `${z}에서는 아파트를 지으려면 용도지역 변경 필요` : undefined),
+    view('상업·업무', [
+      [within(km('bus'), 2), `버스터미널 ${km('bus')}km`, `버스터미널이 ${km('bus')}km로 멂`],
+      [within(km('office'), 2), `행정기관 ${km('office')}km`, `행정기관이 ${km('office')}km로 멂`],
+      [within(km('market'), 1), `기존 상권(마트·시장) ${km('market')}km`, '주변에 형성된 상권이 약함'],
+    ], need(/상업|준주거/, '대규모 상업시설에')),
+    view('산업·물류', [
+      [within(i.nearestIcKm, 7), `${i.nearestIcName} ${i.nearestIcKm}km`, `가장 가까운 IC가 ${i.nearestIcKm}km로 멂`],
+      [big, `면적 ${i.areaSqm?.toLocaleString()}㎡로 1만㎡ 이상`, `면적 ${i.areaSqm?.toLocaleString()}㎡로 단지 조성에 작음`],
+      slope,
+      [km('school') == null ? null : km('school')! > 0.5, '학교와 500m 이상 떨어짐', `학교가 ${km('school')}km로 가까워 소음·대형차 민원 우려`],
+    ], need(/공업|계획관리/, '공장·물류단지에')),
+    view('공공·의료·교육', [
+      [i.isMilitarySite ? true : null, '국·공유지 활용 협의 대상', ''],
+      [km('hospital') == null ? null : km('hospital')! > 3, `가장 가까운 병원이 ${km('hospital')}km — 의료시설 보완 수요`, `병원이 ${km('hospital')}km에 이미 있음`],
+      [km('library') == null ? null : km('library')! > 2, `도서관이 ${km('library')}km — 생활 SOC 보완 수요`, `도서관이 ${km('library')}km에 이미 있음`],
+      slope,
+    ], preserve ? `${z}이라 허용 시설이 제한됨` : undefined),
+    view('공원·보전', [
+      [z ? preserve || /녹지/.test(z) : null, `${z}의 지정 취지와 맞음`, `${z}이라 보전하면 개발 기회를 포기하게 됨`],
+      [flat == null ? null : !flat, `경사 ${i.slopeDeg}°로 개발보다 보전이 유리`, `경사 ${i.slopeDeg}°로 개발 여건이 좋음`],
+      [km('park') == null ? null : km('park')! > 1, `가장 가까운 공원이 ${km('park')}km — 녹지 수요`, `공원이 ${km('park')}km에 이미 있음`],
+    ]),
+  ];
+}
+
+/** 이해관계자별 관점 */
+function buildStakeholders(i: SiteOpinionInput): SiteView[] {
+  const comp = i.compensationWon && i.areaSqm ? i.compensationWon / i.areaSqm : null;
+  const c = i.trade?.comparable?.level === 'near' && !i.isMilitarySite ? i.trade.comparable : null;
+  const park = i.surroundings?.find((s) => s.kind === 'park');
+  return [
+    view(i.isMilitarySite ? '토지 관리청(국방부)' : '토지 소유자', [
+      [comp && c ? comp >= c.median : null, `추정 보상 단가 ${comp ? won(comp) : ''}가 인근 거래 중앙값 이상`, `추정 보상 단가 ${comp ? won(comp) : ''}가 인근 거래 중앙값 ${c ? won(c.median) : ''}보다 낮아 협의가 어려울 수 있음`],
+      [i.isMilitarySite ? true : null, '기부대양여로 대체시설 확보 가능', ''],
+      [i.isMilitarySite ? false : null, '', '대체시설 이전이 끝나야 처분 가능'],
+      [i.zoneName ? !/보전|농림|생산/.test(i.zoneName) : null, '직접 활용·매각 선택지가 있음', `${i.zoneName}이라 직접 개발 선택지가 좁음`],
+    ]),
+    view('사업 시행자', [
+      [i.bcRatio == null || !i.zoneName ? null : !noApartment(i.zoneName) && i.bcRatio >= 1, `현행 용도 기준 B/C ${i.bcRatio}`, i.zoneName && noApartment(i.zoneName) ? '용도지역 변경 전에는 분양 수입을 낼 수 없음' : `현행 용도 기준 B/C ${i.bcRatio}로 부족`],
+      [i.bcLow == null || !i.zoneName || noApartment(i.zoneName) ? null : i.bcLow >= 1, '분양가 15% 하락도 견딤', `분양가가 15% 내리면 B/C ${i.bcLow}`],
+      [i.slopeDeg == null ? null : i.slopeDeg < 10, '토공 부담 적음', '토공비 증가 위험'],
+    ]),
+    view('지자체·주민', [
+      [park ? park.km > 1 : null, '공원·생활시설을 함께 넣으면 지역 수요에 맞음', '공원이 이미 가까워 일자리·주거 등 다른 수요 확인 필요'],
+      [i.zoneName ? !/녹지|관리|농림|자연환경/.test(i.zoneName) : null, '기존 시가지 안이라 기반시설 부담이 적음', '도로·상하수도 등 기반시설을 새로 깔아야 할 수 있음'],
+    ]),
+  ];
+}
+
+export type SiteAnalysisSummary = { target: string } & ReturnType<typeof buildSiteOpinions>;

@@ -4,6 +4,9 @@ import {
   DefenseAnalysisResult,
   AccessibilityAnalysisResult,
 } from '@/types/map';
+import type { SiteAnalysisSummary, Stance } from '@/utils/siteOpinions';
+
+const STANCE_LABEL: Record<Stance, string> = { positive: '긍정', caution: '주의', negative: '부정', unknown: '판단 불가' };
 
 export interface SlidePackParams {
   images: {
@@ -16,6 +19,8 @@ export interface SlidePackParams {
   polygonArea: PolygonArea | null;
   defenseResult: DefenseAnalysisResult | null;
   accessibilityResult: AccessibilityAnalysisResult | null;
+  /** 인스펙터에서 마지막으로 분석한 땅. 있으면 5번 슬라이드(종합 판단)를 붙인다 */
+  siteAnalysis: SiteAnalysisSummary | null;
 }
 
 /**
@@ -28,6 +33,7 @@ export async function generateSlidePackPptx({
   polygonArea,
   defenseResult,
   accessibilityResult,
+  siteAnalysis,
 }: SlidePackParams): Promise<void> {
   const PptxGenJS = (await import('pptxgenjs')).default;
   const pptx = new PptxGenJS();
@@ -615,10 +621,10 @@ export async function generateSlidePackPptx({
   });
 
   // 비행안전 고도제한 요약 표
-  const maxSurf = defenseResult?.maxSurfaceHeight || 45;
-  const maxSea = defenseResult?.maxSeaLevelHeight || 130;
-  const floors = defenseResult?.recommendedFloors || '지상 12층 이하 권장';
-  const shieldingNote = defenseResult?.shieldingContourApplicable
+  const maxSurf = defenseResult?.maxSurfaceHeight;
+  const maxSea = defenseResult?.maxSeaLevelHeight;
+  const floors = defenseResult?.recommendedFloors || '미분석';
+  const shieldingNote = !defenseResult ? '미분석' : defenseResult.shieldingContourApplicable
     ? '적용 가능 (인근 자연장애물 능선 기준 완화 가능)'
     : '엄격 적용 (장애물 제한표면 엄수)';
 
@@ -629,11 +635,11 @@ export async function generateSlidePackPptx({
     ],
     [
       { text: '지표 기준 허용고', options: { bold: true, color: TEXT_WHITE, fontSize: 8 } },
-      { text: `${maxSurf} m 이하`, options: { bold: true, color: TEXT_AMBER, fontSize: 8 } },
+      { text: maxSurf == null ? '미분석' : `${maxSurf} m 이하`, options: { bold: true, color: TEXT_AMBER, fontSize: 8 } },
     ],
     [
       { text: '해발 표고 한계선', options: { bold: true, color: TEXT_WHITE, fontSize: 8 } },
-      { text: `EL. ${maxSea} m 이하`, options: { bold: true, color: TEXT_AMBER, fontSize: 8 } },
+      { text: maxSea == null ? '미분석' : `EL. ${maxSea} m 이하`, options: { bold: true, color: TEXT_AMBER, fontSize: 8 } },
     ],
     [
       { text: '권장 건축 층수', options: { bold: true, color: TEXT_WHITE, fontSize: 8 } },
@@ -667,7 +673,7 @@ export async function generateSlidePackPptx({
     line: { color: '10B981', width: 0.8 },
   });
 
-  s4.addText('【 미래 전략 개발 제언 】', {
+  s4.addText('【 활용 방안별 의견 】', {
     x: 7.05,
     y: 3.45,
     w: 2.3,
@@ -678,12 +684,10 @@ export async function generateSlidePackPptx({
     bold: true,
   });
 
-  const recommendations = [
-    '1. 민군 복합 첨단 R&D 실증단지 (드론·AI 테스트베드)',
-    '2. 분지 지형을 활용한 스마트 밀리터리 물류·비축 기지',
-    '3. 고도제한(지상 12층) 내 저밀도 친환경 스마트시티',
-    '4. 국방부-지자체 상생 토지 교환 및 국유재산 특별법 활용',
-  ];
+  // 분석한 땅이 없으면 제언을 지어내지 않는다
+  const recommendations = siteAnalysis
+    ? siteAnalysis.uses.filter((u) => u.stance !== 'unknown').map((u) => `${STANCE_LABEL[u.stance]} · ${u.title}`)
+    : ['필지를 클릭해 공간 분석을 실행하면', '활용 방안별 의견이 여기에 실립니다.'];
 
   s4.addText(recommendations.join('\n'), {
     x: 7.05,
@@ -695,6 +699,33 @@ export async function generateSlidePackPptx({
     color: 'CBD5E1',
     lineSpacing: 11,
   });
+
+  // =========================================================================
+  // 슬라이드 5 [종합 판단]: 인스펙터의 다관점·활용 방안·이해관계자 의견
+  // =========================================================================
+  if (siteAnalysis) {
+    const COLOR: Record<Stance, string> = { positive: TEXT_EMERALD, caution: TEXT_AMBER, negative: 'FB7185', unknown: TEXT_MUTED };
+    const FONT = 'Malgun Gothic';
+    const s5 = pptx.addSlide();
+    s5.background = { color: BG_CONTENT };
+    s5.addText('종합 판단 (참고 의견)', { x: 0.5, y: 0.3, w: 9, h: 0.35, fontSize: 15, fontFace: FONT, color: TEXT_WHITE, bold: true });
+    s5.addText(`${siteAnalysis.target} — ${siteAnalysis.summary}`, { x: 0.5, y: 0.65, w: 9, h: 0.3, fontSize: 9, fontFace: FONT, color: TEXT_MUTED });
+    const cell = (text: string, color = 'CBD5E1', bold = false) => ({ text, options: { color, bold, fontSize: 7 } });
+    const table = { border: { color: '243247', pt: 1 }, valign: 'middle' as const, fontFace: FONT, margin: 0.04 };
+    s5.addTable(
+      siteAnalysis.opinions.map((o) => [cell(STANCE_LABEL[o.stance], COLOR[o.stance], true), cell(o.perspective, TEXT_WHITE, true), cell(o.headline)]),
+      { x: 0.5, y: 1.05, w: 4.4, colW: [0.6, 0.95, 2.85], ...table }
+    );
+    s5.addTable(
+      [...siteAnalysis.uses, ...siteAnalysis.stakeholders].map((v) => [
+        cell(STANCE_LABEL[v.stance], COLOR[v.stance], true),
+        cell(v.title, TEXT_WHITE, true),
+        cell([v.pros[0] && `+ ${v.pros[0]}`, v.cons[0] && `- ${v.cons[0]}`].filter(Boolean).join('\n') || '근거 부족'),
+      ]),
+      { x: 5.1, y: 1.05, w: 4.4, colW: [0.6, 1.15, 2.65], ...table }
+    );
+    s5.addText('규칙 기반 참고 의견이며 감정평가·법률 자문이 아님. 시설: © OpenStreetMap contributors', { x: 0.5, y: 5.28, w: 9, h: 0.25, fontSize: 7, fontFace: FONT, color: '64748B' });
+  }
 
   // =========================================================================
   // 파워포인트 파일 저장 및 브라우저 다운로드 트리거
