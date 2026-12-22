@@ -366,6 +366,7 @@ export async function GET(req: NextRequest) {
   let jimok = matchedMilitarySite ? '국유지(군용지)' : '대';
   let zoningName = matchedMilitarySite ? matchedMilitarySite.zoning : '제2종일반주거지역';
   let maxBcRat = 60;
+  let zoningFetched = Boolean(matchedMilitarySite);
   let maxVlRat = 250;
 
   // 3. 브이월드 연속지적도(LP_PA_CBND_BUBUN) 및 용도지역(LT_C_UQ111) 실시간 질의
@@ -404,6 +405,7 @@ export async function GET(req: NextRequest) {
           const rawZone = feat?.properties?.uname || feat?.properties?.uq111_nm || feat?.properties?.spfc_nm;
           if (rawZone) {
             zoningName = rawZone;
+            zoningFetched = true;
           }
         }
         clearTimeout(timeoutId);
@@ -564,8 +566,8 @@ export async function GET(req: NextRequest) {
   const militaryZoneType = matchedMilitarySite
     ? '군사기지 및 군사시설 이전부지 (기부대양여 대상)'
     : isMilitaryZone
-    ? '군사시설 제한보호구역 (작전성 검토 협의대상)'
-    : '군사규제 해제·완화 구역 (일반 개발 행위 허가구역)';
+    ? '군사시설보호구역 해당 가능성 있음 (접경권·지목 기준 추정) — 토지이음 토지이용계획확인서로 확인 필요'
+    : '군사시설보호구역 여부 미확인 — 토지이음 토지이용계획확인서로 확인 필요';
 
   // 7. 가격 등급 판정
   let priceLevel = '일반 시가지 토지';
@@ -607,7 +609,7 @@ export async function GET(req: NextRequest) {
       history,
     },
     zoning: {
-      zoneName: zoningName,
+      zoneName: zoningFetched ? zoningName : `${zoningName} (V-World 조회 실패 — 기본값, 확인 필요)`,
       maxBcRat,
       maxVlRat,
       militaryRestricted: isMilitaryZone,

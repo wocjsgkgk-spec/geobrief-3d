@@ -75,7 +75,7 @@ export const AccessibilityTableOverlay: React.FC = () => {
     : '부지 면적 산출 중';
 
   const defaultIcText = icRow
-    ? `${icRow.facilityName} (직선 ${icRow.distanceKm} km / 차량 ${icRow.travelTimeText})`
+    ? `${icRow.facilityName} (직선 ${icRow.distanceKm} km / ${icRow.travelTimeText})`
     : '인근 고속도로 IC 분석 중';
 
   const defaultRailText = railRow
@@ -83,7 +83,7 @@ export const AccessibilityTableOverlay: React.FC = () => {
     : '인근 철도망 분석 중';
 
   const defaultRoadText = roadRow
-    ? `${roadRow.facilityName} (직선 ${roadRow.distanceKm} km / 차량 ${roadRow.travelTimeText})`
+    ? `${roadRow.facilityName} (직선 ${roadRow.distanceKm} km / ${roadRow.travelTimeText})`
     : '인근 간선국도 분석 중';
 
   const handleStartEdit = (key: string, currentVal: string) => {

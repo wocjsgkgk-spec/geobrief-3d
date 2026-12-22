@@ -7,18 +7,18 @@ import {
 } from '@/types/infrastructure';
 import { KEY_INFRASTRUCTURES } from '@/constants/keyInfrastructures';
 
-// 차량 이동 소요시간 환산 (국도 및 진입로 평균 시속 55km/h 기준)
+// 직선거리를 평균 시속 55km/h로 나눈 환산값. 실제 도로 주행 시간이 아니므로 표시에 '직선 환산'을 붙인다.
 export function calculateTravelTimeText(distanceKm: number): { minutes: number; text: string } {
   // 최소 1분
   const minutes = Math.max(1, Math.round((distanceKm / 55) * 60));
   if (minutes < 60) {
-    return { minutes, text: `약 ${minutes}분` };
+    return { minutes, text: `직선 환산 약 ${minutes}분` };
   }
   const hours = Math.floor(minutes / 60);
   const remainMins = minutes % 60;
   return {
     minutes,
-    text: remainMins > 0 ? `약 ${hours}시간 ${remainMins}분` : `약 ${hours}시간`,
+    text: remainMins > 0 ? `직선 환산 약 ${hours}시간 ${remainMins}분` : `직선 환산 약 ${hours}시간`,
   };
 }
 
@@ -36,7 +36,7 @@ export function analyzeAccessibility(
     { category: 'expressway_ic', categoryLabel: '고속도로 IC', defaultNote: '' },
     { category: 'railway_ktx', categoryLabel: '철도역 / KTX', defaultNote: '' },
     { category: 'national_road', categoryLabel: '주 간선국도', defaultNote: '' },
-    { category: 'public_military', categoryLabel: '행정·군 거점', defaultNote: '' },
+    { category: 'public_military', categoryLabel: '행정 거점', defaultNote: '' },
   ];
 
   const rows: AccessibilityRowData[] = categories.map((catConfig) => {

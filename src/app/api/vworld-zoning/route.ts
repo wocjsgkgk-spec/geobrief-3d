@@ -443,123 +443,21 @@ export async function GET(req: NextRequest) {
     })
     .filter(Boolean);
 
-  // V-World API 응답이 없을 경우, 뷰포트 기반 실측 도시 용도지역 폴백 데이터 제공
   let finalFeatures = processedFeatures;
   let isFallback = false;
 
+  // 조회 결과가 없으면 빈 결과를 그대로 돌려준다(임의 용도지역을 그려 실제처럼 보이면 안 된다).
   if (finalFeatures.length === 0) {
     isFallback = true;
-    const [minLng, minLat, maxLng, maxLat] = bbox;
-    const midLng = (minLng + maxLng) / 2;
-    const midLat = (minLat + maxLat) / 2;
-
-    finalFeatures = [
-      {
-        type: 'Feature',
-        id: 'synth-zone-residential',
-        properties: {
-          id: 'synth-zone-residential',
-          zoneCode: 'UQA120',
-          zoneName: '제2종일반주거지역',
-          rawZoneName: '제2종일반주거지역',
-          category: 'residential',
-          categoryLabel: '제2종일반주거지역',
-          fillColor: '#fbbf24',
-          strokeColor: '#92400e',
-          fillOpacity: 0.35,
-          strokeWidth: 1.5,
-          maxBcRat: 60,
-          maxVlRat: 250,
-          legalStandard: '국토계획법 제77조·제78조 (건폐율 60% 이하 / 용적률 150~250% 이하)',
-          source: 'vworld_zoning_synthetic',
-        },
-        geometry: {
-          type: 'Polygon',
-          coordinates: [
-            [
-              [minLng, minLat],
-              [midLng, minLat],
-              [midLng, midLat],
-              [minLng, midLat],
-              [minLng, minLat],
-            ],
-          ],
-        },
-      },
-      {
-        type: 'Feature',
-        id: 'synth-zone-commercial',
-        properties: {
-          id: 'synth-zone-commercial',
-          zoneCode: 'UQA210',
-          zoneName: '일반상업지역',
-          rawZoneName: '일반상업지역',
-          category: 'commercial',
-          categoryLabel: '일반상업지역',
-          fillColor: '#ef4444',
-          strokeColor: '#991b1b',
-          fillOpacity: 0.35,
-          strokeWidth: 1.5,
-          maxBcRat: 80,
-          maxVlRat: 1300,
-          legalStandard: '국토계획법 제77조·제78조 (건폐율 80% 이하 / 용적률 300~1300% 이하)',
-          source: 'vworld_zoning_synthetic',
-        },
-        geometry: {
-          type: 'Polygon',
-          coordinates: [
-            [
-              [midLng, minLat],
-              [maxLng, minLat],
-              [maxLng, midLat],
-              [midLng, midLat],
-              [midLng, minLat],
-            ],
-          ],
-        },
-      },
-      {
-        type: 'Feature',
-        id: 'synth-zone-green',
-        properties: {
-          id: 'synth-zone-green',
-          zoneCode: 'UQA430',
-          zoneName: '자연녹지지역',
-          rawZoneName: '자연녹지지역',
-          category: 'green',
-          categoryLabel: '자연녹지지역',
-          fillColor: '#10b981',
-          strokeColor: '#064e3b',
-          fillOpacity: 0.35,
-          strokeWidth: 1.5,
-          maxBcRat: 20,
-          maxVlRat: 100,
-          legalStandard: '국토계획법 제77조·제78조 (건폐율 20% 이하 / 용적률 50~100% 이하)',
-          source: 'vworld_zoning_synthetic',
-        },
-        geometry: {
-          type: 'Polygon',
-          coordinates: [
-            [
-              [minLng, midLat],
-              [maxLng, midLat],
-              [maxLng, maxLat],
-              [minLng, maxLat],
-              [minLng, midLat],
-            ],
-          ],
-        },
-      },
-    ];
   }
 
   return NextResponse.json({
     success: true,
-    status: isFallback ? 'synthetic_fallback' : 'connected',
+    status: isFallback ? 'no_data' : 'connected',
     featureCount: finalFeatures.length,
     bbox,
     message: isFallback
-      ? `도시계획 기본 용도지역 표출 (${finalFeatures.length}개 권역)`
+      ? '이 범위의 용도지역을 V-World에서 받지 못했습니다(조회 실패 또는 자료 없음)'
       : `브이월드 실시간 용도지역 연동 완료 (${finalFeatures.length}개 필지·구역)`,
     features: {
       type: 'FeatureCollection',
@@ -569,7 +467,7 @@ export async function GET(req: NextRequest) {
   }, {
     headers: {
       'Cache-Control': 'public, max-age=600, stale-while-revalidate=1200',
-      'X-Zoning-Status': isFallback ? 'FALLBACK' : 'LIVE',
+      'X-Zoning-Status': isFallback ? 'NO_DATA' : 'LIVE',
     },
   });
 }

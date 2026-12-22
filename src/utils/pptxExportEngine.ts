@@ -149,7 +149,7 @@ export async function generateSlidePackPptx({
 
   const areaText = polygonArea
     ? `${polygonArea.sqm.toLocaleString()} ㎡ (약 ${polygonArea.pyeong.toLocaleString()} 평)`
-    : '부지 지정 대기 중 (약 33,000 ㎡ / 10,000 평 규모)';
+    : '부지 미지정 (면적 미산정)';
 
   const metaRows = [
     [
@@ -291,7 +291,7 @@ export async function generateSlidePackPptx({
       { text: '고속도로 IC', options: { bold: true, color: TEXT_WHITE, fontSize: 8 } },
       { text: icRow?.facilityName || '남춘천 IC', options: { color: TEXT_WHITE, fontSize: 8 } },
       {
-        text: icRow ? `${icRow.distanceKm}km (${icRow.travelTimeText})` : '8.2km (약 8분)',
+        text: icRow ? `${icRow.distanceKm}km (${icRow.travelTimeText})` : '미산정 (부지 미지정)',
         options: { bold: true, color: TEXT_EMERALD, fontSize: 8 },
       },
     ],
@@ -299,7 +299,7 @@ export async function generateSlidePackPptx({
       { text: '철도/KTX', options: { bold: true, color: TEXT_WHITE, fontSize: 8 } },
       { text: railRow?.facilityName || '춘천역', options: { color: TEXT_WHITE, fontSize: 8 } },
       {
-        text: railRow ? `${railRow.distanceKm}km (${railRow.travelTimeText})` : '12.4km (약 12분)',
+        text: railRow ? `${railRow.distanceKm}km (${railRow.travelTimeText})` : '미산정 (부지 미지정)',
         options: { bold: true, color: TEXT_EMERALD, fontSize: 8 },
       },
     ],
@@ -307,7 +307,7 @@ export async function generateSlidePackPptx({
       { text: '주요 국도', options: { bold: true, color: TEXT_WHITE, fontSize: 8 } },
       { text: roadRow?.facilityName || '국도 46호선', options: { color: TEXT_WHITE, fontSize: 8 } },
       {
-        text: roadRow ? `${roadRow.distanceKm}km (${roadRow.travelTimeText})` : '1.5km (약 2분)',
+        text: roadRow ? `${roadRow.distanceKm}km (${roadRow.travelTimeText})` : '미산정 (부지 미지정)',
         options: { bold: true, color: TEXT_EMERALD, fontSize: 8 },
       },
     ],
@@ -315,7 +315,7 @@ export async function generateSlidePackPptx({
       { text: '관할 행정청', options: { bold: true, color: TEXT_WHITE, fontSize: 8 } },
       { text: govRow?.facilityName || `${regionName}청`, options: { color: TEXT_WHITE, fontSize: 8 } },
       {
-        text: govRow ? `${govRow.distanceKm}km (${govRow.travelTimeText})` : '6.0km (약 6분)',
+        text: govRow ? `${govRow.distanceKm}km (${govRow.travelTimeText})` : '미산정 (부지 미지정)',
         options: { bold: true, color: TEXT_EMERALD, fontSize: 8 },
       },
     ],
@@ -467,7 +467,7 @@ export async function generateSlidePackPptx({
   s3.addText(
     polygonArea
       ? `${polygonArea.sqm.toLocaleString()} ㎡ (약 ${polygonArea.pyeong.toLocaleString()} 평)`
-      : '33,058 ㎡ (약 10,000 평)',
+      : '부지 미지정 (면적 미산정)',
     {
       x: 7.05,
       y: 1.88,

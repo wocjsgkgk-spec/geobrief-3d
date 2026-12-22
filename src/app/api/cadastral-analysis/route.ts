@@ -6,7 +6,7 @@
  * 1. 연속지적도(LSMD_CONT_LDREG / LP_PA_CBND_BUBUN) 필지 탐색:
  *    - 1순위: 로컬 인제스트 데이터(public/data/cadastral/) 0ms 공간 인덱스 매칭
  *    - 2순위: 브이월드 Data 2.0 API (LP_PA_CBND_BUBUN) 실시간 WFS 호출
- *    - 3순위: 반경 40m 가상 필지 폴리곤 자동 생성 (100% 무중단 보장)
+ *    - 3순위: 없음 — 필지를 못 찾으면 502로 실패를 알린다(가상 필지를 지어내지 않음)
  *
  * 2. 4대 실측 분석 리포트 카드 생성:
  *    - [1] 면적 산출: 면적(㎡ 및 평수), 둘레(m), 가로/세로 치수
@@ -232,33 +232,12 @@ export async function GET(req: NextRequest) {
     }
   }
 
-  // 1-D. 가상 필지 폴리곤 생성 (연속지적도 API 미응답 시 100% 무중단 보장)
+  // 1-D. 연속지적도에서 필지를 못 찾으면 실패로 돌려준다(가상 지번·PNU·면적을 지어내 실제 필지처럼 보이면 안 된다).
   if (!parcelFeature) {
-    // 35m x 45m 사각형 폴리곤 생성
-    const rLng = 0.00038;
-    const rLat = 0.00032;
-    parcelFeature = {
-      type: 'Feature',
-      properties: {
-        pnu: `${region?.admCode || '51130'}11000100420000`,
-        jibun: '산 42-1',
-        jimok: '대',
-        isSynthetic: true,
-      },
-      geometry: {
-        type: 'Polygon',
-        coordinates: [
-          [
-            [lng - rLng, lat - rLat],
-            [lng + rLng, lat - rLat],
-            [lng + rLng, lat + rLat],
-            [lng - rLng, lat + rLat],
-            [lng - rLng, lat - rLat],
-          ],
-        ],
-      },
-    };
-    parcelSource = 'synthetic_buffer';
+    return NextResponse.json(
+      { success: false, message: '연속지적도에서 이 위치의 필지를 찾지 못했습니다. 잠시 후 다시 시도하세요.' },
+      { status: 502 }
+    );
   }
 
   // [국토지리정보원 표준 7-파라미터 좌표 보정] EPSG:5174/5179/5186 -> EPSG:4326 오차 0m 정합
