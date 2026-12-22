@@ -711,7 +711,7 @@ export const KEY_INFRASTRUCTURES: InfrastructurePoint[] = [
     category: 'expressway_ic',
     categoryKor: '고속도로 IC',
     routeOrUnit: '서울양양고속도로',
-    coords: [127.6862, 37.7809],
+    coords: [128.1439, 37.7896],
     description: 'OSM 좌표 (2026-12-22 확인)',
   },
   {
