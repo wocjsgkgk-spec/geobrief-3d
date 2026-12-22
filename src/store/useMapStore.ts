@@ -267,7 +267,7 @@ export function createStampPolygon(
   return poly;
 }
 
-export const WONJU_DEFAULT_CENTER: [number, number] = [127.9340, 37.3440];
+export const WONJU_DEFAULT_CENTER: [number, number] = GANGWON_MILITARY_SITES[0].center;
 export const WONJU_DEFAULT_POLYGON = GANGWON_MILITARY_SITES[0].polygon;
 export const WONJU_DEFAULT_AREA: PolygonArea = { sqm: 310000, pyeong: 93775 };
 
@@ -694,8 +694,8 @@ export const useMapStore = create<MapStoreState>()(
   persist(
     (set, get) => ({
       viewport: {
-        longitude: 127.9340,
-        latitude: 37.3440,
+        longitude: WONJU_DEFAULT_CENTER[0],
+        latitude: WONJU_DEFAULT_CENTER[1],
         zoom: 15.6,
         pitch: 55,
         bearing: 20,
@@ -2468,7 +2468,7 @@ export const useMapStore = create<MapStoreState>()(
           terrainEnabled: true,
           terrainExaggeration: 1.0,
           selectedRegionId: defaultRegion.id,
-          selectedIdleSiteId: 'camp-long-wonju',
+          selectedIdleSiteId: 'wj-1st-logistics', // 위 기본 도형과 같은 부지
           showSlopeAnalysis: false,
           showTerrainProfile: false,
           isPresentationMode: false,
@@ -2668,6 +2668,14 @@ export const useMapStore = create<MapStoreState>()(
           }
           // 예전 고정 기본값으로 저장된 날짜는 비워 오늘 날짜가 나오게
           if (state?.metadata?.date === '2026. 10. 13') state.metadata = { ...state.metadata, date: '' };
+          // 예전 기본 중심(부지 도형보다 1.7km 남쪽)이 저장돼 있으면 등록 좌표로 옮긴다
+          if (state?.polygonCenter?.[0] === 127.934 && state.polygonCenter[1] === 37.344) {
+            state.polygonCenter = WONJU_DEFAULT_CENTER;
+            const { longitude, latitude } = state.viewport;
+            if (Math.abs(longitude - 127.934) < 1e-4 && Math.abs(latitude - 37.344) < 1e-4) {
+              state.viewport = { ...state.viewport, longitude: WONJU_DEFAULT_CENTER[0], latitude: WONJU_DEFAULT_CENTER[1] };
+            }
+          }
           if (state && state.completedPolygon && state.polygonCenter) {
             state.defenseAnalysisResult = analyzeDefenseRegulations(
               state.completedPolygon,
