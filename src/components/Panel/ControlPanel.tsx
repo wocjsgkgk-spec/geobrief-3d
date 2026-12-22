@@ -2831,7 +2831,7 @@ export const ControlPanel: React.FC = () => {
               부지 구역을 지정하면 규제 판정이 실행됩니다
             </div>
             <p className="text-[10px] text-slate-500 leading-relaxed">
-              상단 드로잉, 면적 스탬프 또는 좌표 입력으로 부지를 생성하면 군사시설보호구역 3단 분류, 3D 비행안전 고도제한면 및 군 협의 소견서가 자동 산출됩니다.
+              상단 드로잉, 면적 스탬프 또는 좌표 입력으로 부지를 생성하면 토지이용계획에 등록된 군사시설보호구역·비행안전구역과 그 밖의 행위제한을 조회합니다.
             </p>
           </div>
         ) : !defenseAnalysisResult ? (
@@ -2844,7 +2844,7 @@ export const ControlPanel: React.FC = () => {
             <div className="p-3 rounded-lg bg-[#18201b] border border-[#29352c] space-y-2">
               <div className="flex items-center justify-between">
                 <span className="text-[10px] uppercase font-bold text-slate-400">
-                  보호구역 3단 분류 판정
+                  군사 관련 지정 (토지이용계획)
                 </span>
                 <span
                   className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
@@ -2875,6 +2875,16 @@ export const ControlPanel: React.FC = () => {
                 />
                 <span>{defenseAnalysisResult.zoneName}</span>
               </div>
+              {defenseAnalysisResult.findings.length > 0 && (
+                <ul className="space-y-0.5 text-[10px] text-slate-300 max-h-40 overflow-y-auto">
+                  {defenseAnalysisResult.findings.map((f) => (
+                    <li key={f.name}>
+                      <span className={f.stance === 'negative' ? 'text-rose-300 font-semibold' : f.stance === 'positive' ? 'text-emerald-300 font-semibold' : 'text-amber-300 font-semibold'}>{f.name}</span>
+                      <span className="text-slate-400"> — {f.note}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
 
               <div className="space-y-1 text-[11px] text-slate-300 bg-[#121713] p-2 rounded border border-[#212b23]">
                 <div className="flex justify-between">
@@ -2884,7 +2894,7 @@ export const ControlPanel: React.FC = () => {
                   </span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-slate-400">관할 부대:</span>
+                  <span className="text-slate-400">협의 경로:</span>
                   <span className="text-slate-200 font-medium truncate max-w-[190px] text-right">
                     {defenseAnalysisResult.jurisdiction}
                   </span>
@@ -2938,47 +2948,13 @@ export const ControlPanel: React.FC = () => {
                 </div>
               </label>
 
-              {defenseAnalysisResult.hasFlightSafetyZone ? (
-                <div className="space-y-2 text-xs">
-                  <div className="grid grid-cols-2 gap-2">
-                    <div className="p-2 bg-[#121713] rounded border border-[#212b23]">
-                      <span className="text-[10px] text-slate-400 block">지표면 기준 허용고도</span>
-                      <span className="text-sm font-mono font-bold text-rose-400">
-                        +{defenseAnalysisResult.maxSurfaceHeight} m
-                      </span>
-                    </div>
-                    <div className="p-2 bg-[#121713] rounded border border-[#212b23]">
-                      <span className="text-[10px] text-slate-400 block">해발 표고 (EL.)</span>
-                      <span className="text-sm font-mono font-bold text-amber-400">
-                        EL. {defenseAnalysisResult.maxSeaLevelHeight} m
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="p-2 bg-[#121713] rounded border border-[#212b23] flex items-center justify-between text-[11px]">
-                    <span className="text-slate-400">권장 건축 규모:</span>
-                    <span className="font-bold text-emerald-400">
-                      {defenseAnalysisResult.recommendedFloors}
-                    </span>
-                  </div>
-
-                  {defenseAnalysisResult.airfield && (
-                    <div className="text-[10px] text-slate-400 bg-black/30 p-2 rounded space-y-0.5">
-                      <div className="text-slate-300 font-semibold">
-                        📍 {defenseAnalysisResult.airfield.name} (이격 {defenseAnalysisResult.distanceToAirfieldKm}km)
-                      </div>
-                      <div className="text-slate-400 font-sans">
-                        {defenseAnalysisResult.airfield.shieldingNotes}
-                      </div>
-                    </div>
-                  )}
-                </div>
-              ) : (
-                <div className="p-2 rounded bg-[#121713] border border-[#212b23] text-[11px] text-slate-400 flex items-center gap-1.5">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 flex-shrink-0" />
-                  <span>반경 12km 이내 군 비행장 직간접 장애물 제한 표면 비저촉</span>
-                </div>
-              )}
+              <div className="p-2 rounded bg-[#121713] border border-[#212b23] text-[11px] text-slate-300 leading-relaxed">
+                {defenseAnalysisResult.hasFlightSafetyZone
+                  ? `비행안전구역 지정 필지가 있습니다. 3D 면은 이해를 돕는 가정 높이 ${defenseAnalysisResult.assumedCeilingM}m이며 법정 고도가 아닙니다. 허용 높이는 인허가 부서에서 확인하세요.`
+                  : defenseAnalysisResult.classification === 'unknown'
+                  ? defenseAnalysisResult.feasibilityDescription
+                  : '조회한 필지에 비행안전구역 지정이 없어 3D 면을 그리지 않습니다.'}
+              </div>
             </div>
 
             {/* 3) 군 협의 소견서 텍스트 자동 생성 & 클립보드 복사 */}
@@ -2986,7 +2962,7 @@ export const ControlPanel: React.FC = () => {
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold text-slate-200 flex items-center gap-1.5">
                   <FileText className="w-3.5 h-3.5 text-emerald-400" />
-                  관할 부대 작전성 검토 의견 초안
+                  토지이용규제 사전검토 초안
                 </span>
                 <button
                   type="button"
@@ -3016,7 +2992,7 @@ export const ControlPanel: React.FC = () => {
                 />
               </div>
               <p className="text-[10px] text-slate-500">
-                도정·국방 협력관실 브리핑 보고서 및 군 협의 사전신청 서식에 바로 인용 가능합니다.
+                자동 작성한 초안입니다. 제출 전 토지이용계획확인서로 확인하세요.
               </p>
             </div>
           </div>
@@ -4156,7 +4132,7 @@ export const ControlPanel: React.FC = () => {
                 <span className="font-extrabold font-mono text-sky-300 text-sm bg-sky-950/80 px-2 py-0.5 rounded border border-sky-700/60">
                   EL. {waterLevel.elevation} m
                   <span className="text-[10px] text-sky-400 font-normal ml-1">
-                    (+{waterLevel.relativeRiseMeters ?? Math.max(0, waterLevel.elevation - 80)}m 상승)
+                    {waterLevel.baseElevation != null && `(저지대 지반 +${Math.max(0, waterLevel.elevation - waterLevel.baseElevation)}m)`}
                   </span>
                 </span>
               </div>
@@ -4164,9 +4140,10 @@ export const ControlPanel: React.FC = () => {
               {/* 고도 조절 슬라이더 (50m ~ 300m, 1m 단위) */}
               <input
                 type="range"
-                min={50}
-                max={300}
+                min={waterLevel.baseElevation ?? waterLevel.elevation}
+                max={(waterLevel.baseElevation ?? waterLevel.elevation) + 60}
                 step={1}
+                disabled={waterLevel.baseElevation == null}
                 value={waterLevel.elevation}
                 onChange={(e) =>
                   setWaterLevel({ elevation: parseInt(e.target.value, 10) })
@@ -4175,24 +4152,19 @@ export const ControlPanel: React.FC = () => {
               />
 
               <div className="flex justify-between text-[9px] text-slate-400 font-mono">
-                <span>하천기준 EL. 70m</span>
-                <span>EL. 175m</span>
-                <span>EL. 300m (홍수 고지대)</span>
+                <span>{waterLevel.baseElevation == null ? '지형 자료를 읽는 중' : `저지대 지반 EL. ${waterLevel.baseElevation}m`}</span>
+                <span>{waterLevel.baseElevation != null && `EL. ${waterLevel.baseElevation + 60}m`}</span>
               </div>
 
               {/* 수위 상승분 퀵 프리셋 버튼 (+1m ~ +30m) */}
               <div className="grid grid-cols-6 gap-1 pt-0.5">
                 {[
-                  { label: '+1m', el: 81 },
-                  { label: '+3m', el: 83 },
-                  { label: '+5m', el: 85 },
-                  { label: '+10m', el: 90 },
-                  { label: '+20m', el: 100 },
-                  { label: '+30m', el: 110 },
-                ].map((item) => (
+                  1, 3, 5, 10, 20, 30,
+                ].map((rise) => ({ label: `+${rise}m`, el: (waterLevel.baseElevation ?? 0) + rise })).map((item) => (
                   <button
                     key={item.el}
                     type="button"
+                    disabled={waterLevel.baseElevation == null}
                     onClick={() => setWaterLevel({ elevation: item.el })}
                     className={`py-1 px-0.5 rounded text-[9px] font-mono font-bold transition-all border text-center ${
                       waterLevel.elevation === item.el
@@ -4231,7 +4203,7 @@ export const ControlPanel: React.FC = () => {
                         : 'bg-emerald-950 text-emerald-300 border-emerald-700'
                     }`}
                   >
-                    {waterLevel.floodRiskLevel || '안전'}
+                    {waterLevel.totalBuildingCount ? waterLevel.floodRiskLevel : '자료 없음'}
                   </span>
                 </div>
 
@@ -4242,12 +4214,12 @@ export const ControlPanel: React.FC = () => {
                       {waterLevel.floodedBuildingCount ?? 0}
                       <span className="text-[10px] text-slate-300 font-normal">
                         {' '}
-                        / {waterLevel.totalBuildingCount ?? 1280}동
+                        / {waterLevel.totalBuildingCount ?? 0}동
                       </span>
                     </span>
                   </div>
                   <div className="p-1.5 rounded bg-sky-950/60 border border-sky-800/40">
-                    <span className="text-slate-400 block text-[9px]">유역 침수율</span>
+                    <span className="text-slate-400 block text-[9px]">침수 비율(반경 1.5km)</span>
                     <span className="font-mono font-bold text-sky-300 text-sm">
                       {waterLevel.floodRatio ?? 0}%
                     </span>
@@ -4266,16 +4238,10 @@ export const ControlPanel: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="text-[9.5px] text-sky-200/90 bg-sky-950/40 p-1.5 rounded border border-sky-800/30 flex items-center justify-between">
-                  <span className="text-slate-400">🌊 취약 하천 유역:</span>
-                  <span className="font-bold text-sky-300">
-                    {waterLevel.primaryBasin || '원주천 및 섬강 유역 저지대'}
-                  </span>
-                </div>
               </div>
 
               <div className="text-[9.5px] text-sky-200/80 bg-sky-950/30 p-1.5 rounded border border-sky-800/30 leading-relaxed">
-                💡 실시간 3D 심도 버퍼로 표고 이하의 저지대 지형에 반투명 에메랄드 블루(#0284C7) 수면 메쉬가 실시간 렌더링됩니다.
+                💡 지반 높이만 비교한 참고값입니다. 제방·배수시설과 하천 연결은 반영하지 않습니다. 침수 이력·위험은 홍수위험지도로 확인하세요.
               </div>
             </div>
           )}

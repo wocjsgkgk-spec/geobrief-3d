@@ -9,10 +9,10 @@
  *    - Tier 3: 토지보상법 제70조 기준 추정 보상금 = 표준지공시지가 × 시점수정 × 지역/개별요인 × 기타요인(1.45배) + 지장물 + 간접보상
  *
  * 2. 4대 맞춤형 보상 및 취득 전략:
- *    - 방안 A: 국방부 기부대양여 (군사기지 및 군사시설 이전 특별법 & 국유재산법 제55조)
+ *    - 방안 A: 국방부 기부대양여 (국방·군사시설 사업에 관한 법률 제12조 & 국유재산법 제13·55조)
  *    - 방안 B: 토지보상법 협의취득 및 수용재결 6단계 로드맵 (토지보상법 제19조~제34조)
  *    - 방안 C: 대토보상 (제63조) & 보상채권 혼합형 전략 (초기 현금 절감)
- *    - 방안 D: 군사기지법 규제 감가 및 매수청구권 검토 (군사기지법 제13조~제16조)
+ *    - 방안 D: 군사기지법 규제 감가 및 매수청구권 검토 (군사기지법 제13조·제17조)
  *
  * 3. 경제적 타당성(B/C 분석) 및 실시간 리액티브 시뮬레이션
  */
@@ -42,6 +42,7 @@ export interface LandCompensationInput {
   jimok?: string;                  // 지목 (대, 잡, 임, 전, 답, 군용지 등)
   isMilitarySite?: boolean;        // 군 유휴부지 여부
   regionName?: string;             // 시·군명 (원주시, 춘천시 등)
+  militaryZones?: string[];        // 토지이용계획에 지정된 군사시설보호구역명(없으면 빈 배열, 모르면 생략)
   subregion?: string;              // 권역 (중부내륙, 북부접경, 동해안, 남부고원)
 
   // 동적 슬라이더 파라미터 (미지정 시 기본값 자동 적용)
@@ -305,7 +306,7 @@ export class LandCompensationEngine {
     const strategyA: StrategyA_DonationTransfer = {
       strategyId: 'strategy_a',
       title: '방안 A: 국방부 기부대양여 사업',
-      legalBasis: '군사기지 및 군사시설 이전 특별법 제5조 / 국유재산법 제55조',
+      legalBasis: '국방·군사시설 사업에 관한 법률 제12조 / 국유재산법 제13조·제55조',
       applicableSite: input.isMilitarySite
         ? '군 유휴지 및 이전 군사시설 (최적합 판정)'
         : '국공유지 및 대체시설 수용 가능 부지',
@@ -434,32 +435,26 @@ export class LandCompensationEngine {
     };
 
     // 방안 D: 군사기지법 규제 감가 및 매수청구권 검토
-    const discountPct = input.isMilitarySite || input.subregion?.includes('북부') ? 28 : 18;
+    // 감가율은 시장 자료가 아니라 가정이다. 지정된 보호구역이 없거나 모르면 감가하지 않는다
+    const zones = input.militaryZones;
+    const discountPct = !zones?.length ? 0 : zones.some((z) => z.startsWith('통제')) ? 28 : 18;
     const discountedTotalEok = Math.round((((tier2Total * (100 - discountPct)) / 100) / 100000000) * 10) / 10;
-    const potentialGainEok = Math.round((((tier2Total * 1.45) - (tier2Total * (100 - discountPct) / 100)) / 100000000) * 10) / 10;
+    const potentialGainEok = Math.round((tier2Total * discountPct / 100 / 100000000) * 10) / 10; // 해제 시 감가분만 회복한다고 본다
 
     const strategyD: StrategyD_MilitaryDevaluation = {
       strategyId: 'strategy_d',
       title: '방안 D: 군사기지법 규제 감가 및 매수청구권 검토',
-      legalBasis: '군사기지 및 군사시설 보호법 제13조 ~ 제16조',
-      militaryRestrictionLevel: input.isMilitarySite
-        ? '군사기지 영내 및 작전보호구역'
-        : '군사시설 제한보호구역 (고도제한 및 협의구역)',
+      legalBasis: '군사기지 및 군사시설 보호법 제13조·제17조',
+      militaryRestrictionLevel: zones ? zones.join('·') || '지정된 군사시설보호구역 없음' : '보호구역 지정 여부 미확인',
       discountRatePercent: discountPct,
       discountedValue: discountedTotalEok,
-      buyoutClaimEligible: Boolean(input.isMilitarySite || (input.jimok === '임' && discountPct >= 25)),
+      buyoutClaimEligible: Boolean(zones?.length),
       buyoutClaimCondition:
         '군사작전상 사용제한으로 인해 종래의 용도대로 사용할 수 없어 토지효용이 현저히 감소한 경우 국방부에 매수 청구 가능',
       deregulationUpsideValue: potentialGainEok,
-      potentialGainPercent: Math.round(((potentialGainEok / discountedTotalEok) * 100)),
-      pros: [
-        `군사규제로 인한 ${discountPct}% 감가 평가로 저렴한 초기 취득단가 적용 가능`,
-        `향후 규제 완화 또는 지구단위계획 수립 시 약 ${potentialGainEok}억원의 막대한 개발이익 창출`,
-      ],
-      cons: [
-        '관할 군단/사단과의 작전성 검토 협의 불발 시 건축 인허가 지연 리스크',
-        '군사시설 보호구역 해제 고시까지 최소 6~12개월 행정 소요',
-      ],
+      potentialGainPercent: discountedTotalEok > 0 ? Math.round((potentialGainEok / discountedTotalEok) * 100) : 0,
+      pros: discountPct ? [`보호구역 감가율 ${discountPct}%를 가정하면 해제 시 약 ${potentialGainEok}억원 회복`] : [],
+      cons: discountPct ? ['군 협의가 성립하지 않으면 인허가가 늦어지거나 불가', '보호구역 해제 여부와 시기는 예측할 수 없음'] : [],
     };
 
     // -------------------------------------------------------------------------
@@ -474,21 +469,21 @@ export class LandCompensationEngine {
       recommendedStrategyLabel = '국방부 기부대양여 사업 (최우선 권장)';
       recommendationReason =
         '대상 부지가 군사시설/국공유지이므로 국방부 기부대양여 제도를 활용할 때 토지매입비 현금 지출 없이 대체시설 기부만으로 종전부지를 전액 양여받아 최적의 수지타산을 확보할 수 있습니다.';
-    } else if (daetoPct >= 20 || totalCompEok >= 150) {
+    } else if (totalCompEok >= 150) {
       recommendedStrategy = 'strategy_c';
       recommendedStrategyLabel = '대토보상(제63조) & 채권 혼합 (현금 절감 권장)';
       recommendationReason =
         `총 보상비 규모가 약 ${totalCompEok}억원으로 대형 사업이므로, 대토보상(${daetoPct}%)과 보상채권(${bondPct}%)을 결합해 초기 현금 유동성을 ${cashSavingsEok}억원 절감하는 것이 가장 안전합니다.`;
-    } else if (input.subregion?.includes('북부') || discountPct >= 25) {
+    } else if (discountPct > 0) {
       recommendedStrategy = 'strategy_d';
-      recommendedStrategyLabel = '군사규제 감가 취득 후 보호구역 완화 종상향';
+      recommendedStrategyLabel = '보호구역 감가 취득 후 해제 협의';
       recommendationReason =
-        '군사시설 보호구역 감가율(-28%)을 반영하여 낮은 단가로 취득 후, 지자체 협의를 통해 군사보호구역을 해제/완화함으로써 개발이익을 극대화할 수 있습니다.';
+        `${zones!.join('·')} 지정으로 시세보다 ${discountPct}% 낮게(가정) 취득할 수 있으나, 해제 전에는 군 협의가 필요합니다.`;
     } else {
       recommendedStrategy = 'strategy_b';
       recommendedStrategyLabel = '토지보상법 표준 6단계 협의취득';
       recommendationReason =
-        '일반 민간 토지로서 감정평가 3인 추천을 통한 신속한 협의보상(협의율 80% 이상 목표)과 잔여부지 수용재결 로드맵을 적용하는 것이 공기 단축에 가장 효과적입니다.';
+        '일반 민간 토지이므로 감정평가에 따른 협의취득을 먼저 하고, 협의가 안 된 토지는 수용재결을 신청하는 표준 절차가 맞습니다.';
     }
 
     // -------------------------------------------------------------------------

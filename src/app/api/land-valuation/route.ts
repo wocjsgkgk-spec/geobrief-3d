@@ -20,7 +20,7 @@ import path from 'path';
 import * as turf from '@turf/turf';
 import { findGangwonRegionByCoords, getGangwonRegionByIdOrName } from '@/constants/gangwon18Regions';
 import { GANGWON_18_MILITARY_SITES } from '@/constants/gangwon18MilitarySites';
-import { PUBLIC_JIMOK, dominantJimok, fetchPriceIndex, fetchZoneName, fetchZoneShares, jimokFromJibun } from '@/utils/server/vworldLand';
+import { PUBLIC_JIMOK, dominantJimok, fetchLandUse, fetchPriceIndex, fetchZoneName, fetchZoneShares, jimokFromJibun } from '@/utils/server/vworldLand';
 import { assertSafeUpstreamUrl } from '@/utils/securityValidator';
 import { getVworldDomain } from '@/utils/vworldDomain';
 import { summarizeParcelsInPolygon } from '@/utils/parcelsInPolygon';
@@ -503,6 +503,10 @@ export async function GET(req: NextRequest) {
     }
   }
 
+  // 토지이용계획: 부지면 넓은 필지 12곳, 아니면 그 필지
+  const landUseParcels = siteParcels?.parcels.filter((p) => /^\d{19}$/.test(p.pnu)).slice(0, 12) ?? (matchedMilitarySite || !/^\d{19}$/.test(pnu) ? [] : [{ pnu, overlapSqm: areaSqm }]);
+  const landUse = vKey && landUseParcels.length ? await fetchLandUse(landUseParcels, vKey) : null;
+
   // 실제 용도지역의 법정 상한(국토계획법 시행령 제84·85조): 예전엔 지역과 무관하게 60/250%로 고정이었다
   const LEGAL_LIMITS: [string, number, number][] = [
     ['제1종전용주거', 50, 100], ['제2종전용주거', 50, 150], ['제1종일반주거', 60, 200], ['제2종일반주거', 60, 250],
@@ -552,19 +556,6 @@ export async function GET(req: NextRequest) {
     ];
   }
 
-  // 6. 군사시설 보호구역 및 규제 판정
-  const isMilitaryZone =
-    Boolean(matchedMilitarySite) ||
-    jimok.includes('군') ||
-    jimok.includes('국') ||
-    region?.subregion === '북부 접경권 (국방개혁 해체·이전 핵심지)';
-
-  const militaryZoneType = matchedMilitarySite
-    ? '군사기지 및 군사시설 이전부지 (기부대양여 대상)'
-    : isMilitaryZone
-    ? '군사시설보호구역 해당 가능성 있음 (접경권·지목 기준 추정) — 토지이음 토지이용계획확인서로 확인 필요'
-    : '군사시설보호구역 여부 미확인 — 토지이음 토지이용계획확인서로 확인 필요';
-
   // 7. 가격 등급 판정
   let priceLevel = '일반 시가지 토지';
   if (pricePerSqm >= 3000000) {
@@ -610,10 +601,9 @@ export async function GET(req: NextRequest) {
       zoneName: zoningFetched ? zoningName : `${zoningName} (V-World 조회 실패 — 기본값, 확인 필요)`,
       maxBcRat,
       maxVlRat,
-      militaryRestricted: isMilitaryZone,
-      militaryZoneType,
       regulationSummary: `건폐율 최대 ${maxBcRat}% 이하, 용적률 최대 ${maxVlRat}% 이하 준수`,
     },
+    landUse,
     militarySiteInfo: matchedMilitarySite
       ? {
           id: matchedMilitarySite.id,

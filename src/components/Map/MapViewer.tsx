@@ -146,8 +146,10 @@ import { calculateSunLight, safeSetLight } from '@/utils/sunLightCalculator';
 import {
   runViewshedSimulation as calculateViewshed,
   runCutFillCalculation as calculateCutFill,
+  lowestGroundNear,
   runFloodSimulation,
 } from '@/lib/vendor/spatialAnalysisEngine';
+import { loadLandUse } from '@/utils/defenseAnalysis';
 import { calculate3DMeasurement } from '@/utils/measure3D';
 import { MILITARY_IDLE_SITES } from '@/constants/militaryIdleSites';
 import { WaterLevelLayer } from './WaterLevelLayer';
@@ -4270,7 +4272,7 @@ export const MapViewer: React.FC = () => {
     }
 
     if (isVisible) {
-      const height = defenseAnalysisResult.maxSurfaceHeight;
+      const height = defenseAnalysisResult.assumedCeilingM;
       const slabMinHeight = Math.max(0, height - 2);
 
       const ceilingFeature: GeoJSON.Feature<GeoJSON.Polygon> = {
@@ -6882,73 +6884,91 @@ export const MapViewer: React.FC = () => {
     clearTacticalArrows,
   ]);
 
+  // 부지가 바뀌면 토지이용계획(보호구역·비행안전구역 등 실제 지정)을 받아 규제 판정을 갱신한다. 끌어 옮기는 동안은 기다린다
+  useEffect(() => {
+    if (!completedPolygon) return;
+    const ctrl = new AbortController();
+    const timer = setTimeout(async () => {
+      await loadLandUse(completedPolygon, ctrl.signal);
+      if (!ctrl.signal.aborted) useMapStore.getState().runDefenseAnalysis();
+    }, 800);
+    return () => {
+      clearTimeout(timer);
+      ctrl.abort();
+    };
+  }, [completedPolygon]);
+
   // 23. [강원 지형 저류·침수 수위(Water Level) 시뮬레이션 동기화]
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !isMapLoaded) return;
 
-    const center =
-      polygonCenter ||
-      (map
-        ? [map.getCenter().lng, map.getCenter().lat]
-        : [initialViewport.longitude, initialViewport.latitude]);
-
-    if (waterLevelLayerRef.current) {
-      waterLevelLayerRef.current.setVisible(waterLevel.enabled);
-      waterLevelLayerRef.current.setElevation(waterLevel.elevation);
-      waterLevelLayerRef.current.setCenter(center);
-    }
-
     const floodedSource = map.getSource('flooded-buildings-source') as maplibregl.GeoJSONSource;
-
-    if (waterLevel.enabled) {
-      // 실시간 저지대 지형 표고 기반 침수 위험 건물 및 유역 집계 (60fps 무지연)
-      const floodRes = runFloodSimulation(map, waterLevel.elevation, { center });
-
-      if (floodedSource) {
-        floodedSource.setData(floodRes.floodedPolygonsGeojson);
-      }
-      if (map.getLayer('flooded-buildings-fill')) {
-        map.setLayoutProperty('flooded-buildings-fill', 'visibility', 'visible');
-      }
-      if (map.getLayer('flooded-buildings-line')) {
-        map.setLayoutProperty('flooded-buildings-line', 'visibility', 'visible');
-      }
-
-      // 침수 위험 집계 상태 동기화 (불필요한 무한 렌더 방지를 위해 수치 변경 시만 갱신)
-      if (
-        waterLevel.floodedBuildingCount !== floodRes.floodedBuildingsCount ||
-        waterLevel.floodRiskLevel !== floodRes.overallRiskLevel
-      ) {
-        setWaterLevel({
-          floodedBuildingCount: floodRes.floodedBuildingsCount,
-          totalBuildingCount: floodRes.totalBuildingsCount,
-          floodRatio: floodRes.floodingRatio,
-          floodRiskLevel: floodRes.overallRiskLevel,
-          criticalCount: floodRes.riskBreakdown.criticalCount,
-          alertCount: floodRes.riskBreakdown.alertCount,
-          warningCount: floodRes.riskBreakdown.warningCount,
-          primaryBasin: floodRes.primaryBasinName,
-          relativeRiseMeters: floodRes.relativeRiseMeters,
-        });
-      }
-    } else {
-      if (floodedSource) {
-        floodedSource.setData({ type: 'FeatureCollection', features: [] });
-      }
-      if (map.getLayer('flooded-buildings-fill')) {
-        map.setLayoutProperty('flooded-buildings-fill', 'visibility', 'none');
-      }
-      if (map.getLayer('flooded-buildings-line')) {
-        map.setLayoutProperty('flooded-buildings-line', 'visibility', 'none');
-      }
+    const visibility = waterLevel.enabled ? 'visible' : 'none';
+    for (const id of ['flooded-buildings-fill', 'flooded-buildings-line']) {
+      if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', visibility);
     }
-  }, [
-    waterLevel.enabled,
-    waterLevel.elevation,
-    polygonCenter,
-    isMapLoaded,
-  ]);
+    waterLevelLayerRef.current?.setVisible(waterLevel.enabled);
+    waterLevelLayerRef.current?.setElevation(waterLevel.elevation);
+    if (!waterLevel.enabled) {
+      floodedSource?.setData({ type: 'FeatureCollection', features: [] });
+      return;
+    }
+
+    let lastKey = '';
+    const run = () => {
+      // 부지가 화면 밖이면 그곳의 정밀 지형·건물이 없으므로 지금 보는 곳을 기준으로 한다
+      const view = map.getCenter();
+      const center: [number, number] = polygonCenter && map.getBounds().contains(polygonCenter) ? polygonCenter : [view.lng, view.lat];
+      waterLevelLayerRef.current?.setCenter(center);
+      const base = lowestGroundNear(map, center);
+      if (base != null && (waterLevel.elevation < base - 5 || waterLevel.elevation > base + 60)) {
+        setWaterLevel({ baseElevation: base, elevation: base + 3 }); // 다른 지역 수위가 남아 있으면 이 지역 기준으로 다시 시작
+        return;
+      }
+      const floodRes = runFloodSimulation(map, waterLevel.elevation, center, realisticKoreanCityLayerRef.current?.getBuildingFootprints() ?? []);
+      // 결과가 그대로면 아무것도 바꾸지 않는다(setData가 다시 idle을 불러 반복되는 것을 막음)
+      const key = [...center, base, floodRes.totalBuildingsCount, floodRes.floodedBuildingsCount].join();
+      if (key === lastKey) return;
+      lastKey = key;
+      floodedSource?.setData(floodRes.floodedPolygonsGeojson);
+      setWaterLevel({
+        baseElevation: base ?? undefined,
+        floodedBuildingCount: floodRes.floodedBuildingsCount,
+        totalBuildingCount: floodRes.totalBuildingsCount,
+        floodRatio: floodRes.floodingRatio,
+        floodRiskLevel: floodRes.overallRiskLevel,
+        criticalCount: floodRes.riskBreakdown.criticalCount,
+        alertCount: floodRes.riskBreakdown.alertCount,
+        warningCount: floodRes.riskBreakdown.warningCount,
+      });
+    };
+    // 거친 지형만 있을 때 재면 기준 수위가 수십 m 틀리므로, 타일이 준비될 때까지 기다렸다가 센다
+    let timer: ReturnType<typeof setInterval> | undefined;
+    const runWhenReady = () => {
+      clearInterval(timer);
+      if (map.areTilesLoaded()) return run();
+      timer = setInterval(() => {
+        if (!map.areTilesLoaded()) return;
+        clearInterval(timer);
+        run();
+      }, 500);
+    };
+    const onMoveEnd = () => {
+      lastKey = '';
+      if (!map.areTilesLoaded()) setWaterLevel({ baseElevation: undefined, totalBuildingCount: 0, floodedBuildingCount: 0, floodRatio: 0, criticalCount: 0, alertCount: 0, warningCount: 0 });
+      runWhenReady();
+    };
+    if (waterLevel.baseElevation == null || map.areTilesLoaded()) runWhenReady();
+    else onMoveEnd(); // 다른 곳에서 잰 값이 저장돼 있으면 비우고 다시 잰다
+    map.on('moveend', onMoveEnd);
+    map.on('idle', run); // 건물이 늦게 도착하면 다시 센다
+    return () => {
+      clearInterval(timer);
+      map.off('moveend', onMoveEnd);
+      map.off('idle', run);
+    };
+  }, [waterLevel.enabled, waterLevel.elevation, polygonCenter, isMapLoaded]);
 
   // 24. [3D 계획·접근 축선 전술 화살표 (Tactical Arrow) 인터랙션 & GeoJSON 동기화]
   useEffect(() => {
@@ -8118,14 +8138,9 @@ export const MapViewer: React.FC = () => {
                   <span>3D 비행안전 고도제한면 (Ceiling)</span>
                 </div>
                 <div className="text-sm font-mono font-extrabold text-white">
-                  최대 허용: +{defenseAnalysisResult.maxSurfaceHeight}m{' '}
-                  <span className="text-[11px] text-rose-300 font-normal">
-                    (EL. {defenseAnalysisResult.maxSeaLevelHeight}m)
-                  </span>
+                  가정 높이 +{defenseAnalysisResult.assumedCeilingM}m
                 </div>
-                <div className="text-[11px] font-semibold text-amber-300 mt-0.5">
-                  {defenseAnalysisResult.recommendedFloors}
-                </div>
+                <div className="text-[11px] font-semibold text-amber-300 mt-0.5">법정 고도 아님 — 인허가 부서 확인 필요</div>
                 <div className="w-0 h-0 border-l-[6px] border-l-transparent border-r-[6px] border-r-transparent border-t-[6px] border-t-rose-500/80 absolute -bottom-[6px] left-1/2 -translate-x-1/2" />
               </div>
             </div>

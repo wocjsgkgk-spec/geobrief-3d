@@ -1,6 +1,7 @@
 import * as turf from '@turf/turf';
 import { assertSafeUpstreamUrl } from '@/utils/securityValidator';
 import { getVworldDomain } from '@/utils/vworldDomain';
+import type { LandUseInfo } from '@/utils/landUseZones';
 
 // 도시지역·관리·농림·자연환경보전지역이 서로 다른 레이어다. UQ111만 보면 농촌은 항상 '없음'이 된다
 const ZONE_LAYERS = ['LT_C_UQ111', 'LT_C_UQ112', 'LT_C_UQ113', 'LT_C_UQ114'];
@@ -91,6 +92,34 @@ export async function fetchPriceIndex(parcels: { pnu: string; overlapSqm: number
   if (sum.size < 2) return null;
   const last = sum.get(Math.max(...sum.keys()))!;
   return new Map([...sum].map(([y, v]) => [y, v / last]));
+}
+
+/** 필지들에 지정된 지역·지구(토지이용계획). '접함'은 그 필지에 적용되지 않으므로 뺀다. 한 필지도 못 받으면 null. */
+export async function fetchLandUse(parcels: { pnu: string; overlapSqm: number }[], key: string): Promise<LandUseInfo | null> {
+  const rows = await Promise.all(
+    parcels.map(async (p) => {
+      try {
+        const url = assertSafeUpstreamUrl(
+          `https://api.vworld.kr/ned/data/getLandUseAttr?key=${encodeURIComponent(key)}&domain=${encodeURIComponent(getVworldDomain())}&pnu=${p.pnu}&format=json&numOfRows=500&pageNo=1`
+        );
+        const res = await fetch(url, { signal: AbortSignal.timeout(5000), cache: 'no-store' });
+        const fields: any[] = (await res.json())?.landUses?.field ?? [];
+        if (!fields.length) return null; // 모든 필지에 용도지역 등이 있으므로 빈 응답은 조회 실패로 본다
+        const names = new Set(fields.filter((f) => f.cnflcAtNm !== '접함').map((f) => String(f.prposAreaDstrcCodeNm)));
+        return { sqm: p.overlapSqm, names, asOf: String(fields[0].lastUpdtDt || '') };
+      } catch {
+        return null;
+      }
+    })
+  );
+  const ok = rows.filter((r): r is NonNullable<typeof r> => !!r);
+  if (!ok.length) return null;
+  const total = ok.reduce((a, r) => a + r.sqm, 0) || 1;
+  const zones = [...new Set(ok.flatMap((r) => [...r.names]))].map((name) => {
+    const hit = ok.filter((r) => r.names.has(name));
+    return { name, parcels: hit.length, pct: Math.round((hit.reduce((a, r) => a + r.sqm, 0) / total) * 100) };
+  });
+  return { zones, checked: ok.length, asOf: ok[0].asOf || null };
 }
 
 const JIMOK: Record<string, string> = {

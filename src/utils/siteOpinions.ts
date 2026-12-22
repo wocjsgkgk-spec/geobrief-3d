@@ -4,6 +4,7 @@
  */
 import type { ComparableTrades } from './landTradeStats';
 import type { Surrounding } from './siteSurroundings';
+import { classifyLandUse, type LandUseInfo, type ZoneFinding } from './landUseZones.ts';
 
 export type Stance = 'positive' | 'caution' | 'negative' | 'unknown';
 
@@ -44,6 +45,7 @@ export interface SiteOpinionInput {
   surroundings: Surrounding[] | null;
   surroundingsAsOf: string | null;
   compensationWon: number | null;
+  landUse: LandUseInfo | null;
 }
 
 /** 활용 방안·이해관계자별 의견: 유리한 점과 불리한 점을 함께 적는다 */
@@ -194,15 +196,29 @@ export function buildSiteOpinions(i: SiteOpinionInput): { opinions: SiteOpinion[
     ops.push({ perspective: '주변 환경', stance: 'unknown', headline: '주변 시설 자료를 불러오지 못함', evidence: [], source: 'OpenStreetMap' });
   }
 
-  // 6. 법적 확인사항 — 데이터로 판정하지 않고 확인 절차를 안내
+  // 6. 법적 확인사항 — 토지이용계획에 등록된 지역·지구로 판정하고, 못 받으면 확인 절차만 안내
+  const findings = classifyLandUse(i.landUse);
+  const blockers = findings.filter((f) => f.stance === 'negative' && f.pct >= 50);
+  const limits = findings.filter((f) => f.stance !== 'positive');
+  const where = (f: ZoneFinding) => (i.landUse!.checked > 1 ? ` (필지 ${f.parcels}/${i.landUse!.checked}곳)` : '');
   ops.push({
     perspective: '법적 확인사항',
-    stance: 'caution',
-    headline: i.isMilitarySite
-      ? '군 이전부지 — 기부대양여 협의와 군사시설보호구역 해제 여부 확인 필요'
-      : '군사시설보호구역·개발제한 등 행위제한은 데이터로 판정하지 않음',
-    evidence: ['토지이음(eum.go.kr) 토지이용계획확인서로 지역·지구 지정 여부 확인'],
-    source: '안내',
+    stance: !i.landUse ? 'unknown' : blockers.length ? 'negative' : limits.length || i.isMilitarySite ? 'caution' : 'positive',
+    headline: !i.landUse
+      ? '지역·지구 지정을 조회하지 못함 — 토지이용계획확인서 확인 필요'
+      : blockers.length
+      ? `${blockers.map((f) => f.name).join('·')} — 해제 전에는 개발이 어려움`
+      : limits.length
+      ? `행위제한 지정 ${limits.length}건: ${limits.slice(0, 3).map((f) => f.name).join(', ')}${limits.length > 3 ? ' 등' : ''}`
+      : i.isMilitarySite
+      ? '주요 행위제한 지정 없음 — 기부대양여 협의 필요'
+      : '주요 행위제한 지정 없음',
+    evidence: [
+      ...findings.map((f) => `${f.name}${where(f)} — ${f.note}`),
+      ...(i.isMilitarySite && i.landUse ? ['군 이전부지: 국방·군사시설 사업에 관한 법률 제12조 기부대양여 협의 대상'] : []),
+      '최종 확인은 토지이음(eum.go.kr) 토지이용계획확인서로',
+    ],
+    source: i.landUse ? `V-World 토지이용계획(${i.landUse.asOf ?? '갱신일 미상'} 갱신)${i.isMilitarySite ? ' · 근사 경계 안 넓은 필지 최대 12곳' : ''}` : '안내',
   });
 
   // 7. 공시지가 추세
@@ -226,7 +242,9 @@ export function buildSiteOpinions(i: SiteOpinionInput): { opinions: SiteOpinion[
   const neg = known.filter((o) => o.stance === 'negative').length;
   const unknownCount = ops.filter((o) => o.stance === 'unknown').length;
   const summary =
-    unknownCount >= known.length
+    blockers.length
+      ? `${blockers[0].name} 지정 — 해제 전에는 추진 곤란`
+      : unknownCount >= known.length
       ? '판단 근거 데이터가 부족합니다'
       : neg >= 2
       ? `부정 요인 ${neg}개 — 현 조건에서는 추진 재검토 권고`

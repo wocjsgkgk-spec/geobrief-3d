@@ -7,17 +7,13 @@
  * 비정형 자연어 질의(Natural Language Query)를 실시간 파싱하여
  * 지자체·권역, 필요 면적, 허용 경사도, 군사규제 요건, 개발 목적 엔티티를 추출하고
  * 강원 18개 시·군 24개 핵심 군 유휴부지·전략 거점을 다차원 스코어링(0~100점)하여
- * 최적 후보지와 3D 비행 좌표 및 온톨로지 신호등 판정을 반환.
+ * 최적 후보지와 3D 비행 좌표를 반환.
  */
 
 import {
   GANGWON_18_MILITARY_SITES,
   Gangwon18MilitarySite,
 } from '@/constants/gangwon18MilitarySites';
-import {
-  SpatialOntologyEngine,
-  LegalOntologyAssessmentReport,
-} from './spatialOntologyEngine';
 
 export interface SemanticQueryEntities {
   rawQuery: string;
@@ -37,7 +33,6 @@ export interface SemanticQueryResult {
   score: number; // 0 ~ 100
   matchingBadges: string[];
   matchingRationale: string;
-  ontologyReport: LegalOntologyAssessmentReport;
 }
 
 /**
@@ -254,27 +249,7 @@ export function executeSemanticSpatialQuery(query: string): SemanticQueryResult[
 
     // 4) 군사 규제 및 인허가 적합도 (최대 15점)
     if (entities.militaryRegulations.length > 0) {
-      if (entities.militaryRegulations.includes('비행안전구역')) {
-        if (site.id.includes('airfield') || site.name.includes('비행장') || site.name.includes('항공대')) {
-          score += 15;
-          badges.push('비행안전구역');
-          rationaleParts.push('비행안전구역 고도제한 분석 대상');
-        }
-      }
-      if (entities.militaryRegulations.includes('제한보호구역')) {
-        if (!site.district.includes('민통선')) {
-          score += 15;
-          badges.push('제한보호구역');
-          rationaleParts.push('군사기지법 제13조 행정협의 가능 제한보호구역');
-        }
-      }
-      if (entities.militaryRegulations.includes('통제보호구역')) {
-        if (site.subregion === '북부 접경권' || site.district.includes('민통선')) {
-          score += 15;
-          badges.push('통제보호구역');
-          rationaleParts.push('민통선 북방 통제보호구역 저촉 부지');
-        }
-      }
+      // 부지별 보호구역·비행안전구역은 여기서 추정하지 않는다: 부지를 열면 토지이용계획으로 조회한다
       if (entities.militaryRegulations.includes('군사규제완화')) {
         if (site.currentStatus.includes('반환') || site.currentStatus.includes('기부대양여')) {
           score += 15;
@@ -323,25 +298,11 @@ export function executeSemanticSpatialQuery(query: string): SemanticQueryResult[
 
     // 최소 점수 40점 이상인 경우만 결과에 포함
     if (normalizedScore >= 40) {
-      const ontologyReport = SpatialOntologyEngine.assessLegalFeasibility({
-        siteId: site.id,
-        areaSqm: site.areaSqm,
-        averageSlopeDeg: slopeVal,
-      });
-
-      const verdictBadge =
-        ontologyReport.verdict === 'GREEN'
-          ? '🟢 개발적지'
-          : ontologyReport.verdict === 'YELLOW'
-          ? '🟡 조건부협의'
-          : '🔴 규제완화선행';
-
       results.push({
         site,
         score: normalizedScore,
-        matchingBadges: [verdictBadge, ...badges],
+        matchingBadges: badges,
         matchingRationale: rationaleParts.join(' · ') || '공간 지식 그래프 기반 적지 분석 일치',
-        ontologyReport,
       });
     }
   }

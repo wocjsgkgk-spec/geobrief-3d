@@ -8,10 +8,7 @@ import { analyzeSurroundings, type FacilityData } from '@/utils/siteSurroundings
 import type { LandTrade } from '@/utils/landTradeStats';
 import { analyzeAccessibility } from '@/utils/infrastructureAnalysis';
 import { getGangwon18MilitarySiteById } from '@/constants/gangwon18MilitarySites';
-import {
-  SpatialOntologyEngine,
-  LegalOntologyAssessmentReport,
-} from '@/lib/vendor/spatialOntologyEngine';
+import { classifyLandUse, isMilitaryZone, type LandUseInfo } from '@/utils/landUseZones';
 import {
   LandCompensationEngine,
   CompensationFeasibilityAnalysis,
@@ -40,8 +37,6 @@ import {
   AlertTriangle,
   CheckCircle2,
   HelpCircle,
-  GitBranch,
-  ArrowRight,
   ChevronDown,
   Coins,
   TrendingUp,
@@ -109,7 +104,6 @@ export const VWorldSpatialInspectorDrawer: React.FC<VWorldInspectorProps> = ({
 }) => {
   const [copied, setCopied] = useState(false);
   const [activeTab, setActiveTab] = useState<'all' | 'compensation' | 'ontology' | 'bld' | 'cadastral' | 'infra'>('compensation');
-  const [selectedFaq, setSelectedFaq] = useState<string | null>(null);
 
   // [토지보상 & 기부대양여 시뮬레이션 인터랙티브 상태]
   const [realizationMultiplier, setRealizationMultiplier] = useState(1.55); // 1.0x ~ 2.5x
@@ -258,6 +252,10 @@ export const VWorldSpatialInspectorDrawer: React.FC<VWorldInspectorProps> = ({
     militarySite?.id,
   ]);
 
+  // 토지이용계획(실제 지정). 조회 전·실패면 null
+  const landUse: LandUseInfo | null = landPriceApiData?.landUse ?? null;
+  const landUseFindings = useMemo(() => classifyLandUse(landUse), [landUse]);
+
   // [토지보상 & 기부대양여 시뮬레이터 0ms 리액티브 연산]
   const compensationAnalysis: CompensationFeasibilityAnalysis = useMemo(() => {
     const basePrice =
@@ -287,6 +285,7 @@ export const VWorldSpatialInspectorDrawer: React.FC<VWorldInspectorProps> = ({
       isMilitarySite: Boolean(militarySite || jimok?.includes('군') || jimok?.includes('국')),
       regionName: regionName,
       subregion: cadastralReport?.target?.subregion,
+      militaryZones: landUse ? landUseFindings.map((f) => f.name).filter(isMilitaryZone) : undefined,
       realizationMultiplier,
       daetoRatio,
       bondRatio,
@@ -350,6 +349,7 @@ export const VWorldSpatialInspectorDrawer: React.FC<VWorldInspectorProps> = ({
       nearestRailKm: row('railway_ktx')?.distanceKm ?? null,
       nearestRailName: row('railway_ktx')?.facilityName ?? null,
       isMilitarySite: Boolean(militarySite),
+      landUse,
       surroundings: center && facilities ? analyzeSurroundings(center, facilities) : null,
       surroundingsAsOf: facilities?.asOf ?? null,
     };
@@ -362,37 +362,6 @@ export const VWorldSpatialInspectorDrawer: React.FC<VWorldInspectorProps> = ({
     // 새 땅을 조회하는 동안은 비운다: 앞 땅의 가격으로 낸 의견이 새 땅 이름으로 남지 않게
     useMapStore.setState({ siteAnalysis: landPriceApiData && !isPriceLoading ? { target: `${militarySite?.name ?? address}`, ...siteOpinions } : null });
   }, [isOpen, isPriceLoading, landPriceApiData, militarySite?.name, address, siteOpinions]);
-
-  // NVIDIA Auto-Ontology 복합 인허가 & 규제 지식 그래프 리포트
-  const ontologyReport = useMemo(() => {
-    if (!isOpen || (!selectedBuilding && !cadastralReport)) {
-      return null;
-    }
-    return SpatialOntologyEngine.assessLegalFeasibility({
-      siteId: militarySite?.id,
-      pnu: pnu !== '-' ? pnu : undefined,
-      address: address !== '-' ? address : titleName,
-      areaSqm: militarySite?.areaSqm || parcelAreaSqm || totalAreaSqm || 33000,
-      averageSlopeDeg: slopeDeg ?? undefined,
-      currentZoning: zoneName,
-      groundElevationM: elevM ?? undefined,
-    });
-  }, [
-    isOpen,
-    Boolean(selectedBuilding),
-    Boolean(cadastralReport),
-    militarySite?.id,
-    selectedIdleSiteId,
-    pnu,
-    address,
-    titleName,
-    militarySite?.areaSqm,
-    parcelAreaSqm,
-    totalAreaSqm,
-    slopeDeg,
-    zoneName,
-    elevM,
-  ]);
 
   const handleCopy = () => {
     const text = `[GeoBrief 3D 실측 공간정보 & 토지보상 검토 리포트]
@@ -416,9 +385,8 @@ ${[...siteOpinions.uses, ...siteOpinions.stakeholders].map((v) => `- [${STANCE_S
 - B/C 편익비용비: ${compensationAnalysis.financialSummary.bcRatio} (${compensationAnalysis.financialSummary.feasibilityVerdict})
   (가정: 용적률 ${targetFAR}%, 분양가 평당 1,450만원, 건축비 ㎡당 232.8만원 - 국토부 기본형건축비 2026.9)
 
-■ [⚖️ 복합 인허가 & 규제 온톨로지]
-- 판정: ${ontologyReport?.verdictLabel || '-'} (${ontologyReport?.militaryRestrictionLevel || '-'})
-- 종상향 용적률: 최대 ${ontologyReport?.developmentSpec.targetFarPct || 0}%`;
+■ [⚖️ 토지이용규제]
+${landUseFindings.map((f) => `- ${f.name}: ${f.note}`).join('\n') || (landUse ? '- 주요 행위제한 지정 없음' : '- 조회하지 못함')}`;
 
     navigator.clipboard.writeText(text);
     setCopied(true);
@@ -430,7 +398,7 @@ ${[...siteOpinions.uses, ...siteOpinions.stakeholders].map((v) => `- [${STANCE_S
   };
 
   // [렌더링 가드] 모든 훅 호출 완료 후 안전한 null 반환
-  if (!isOpen || (!selectedBuilding && !cadastralReport) || !ontologyReport) {
+  if (!isOpen || (!selectedBuilding && !cadastralReport)) {
     return null;
   }
 
@@ -545,12 +513,12 @@ ${[...siteOpinions.uses, ...siteOpinions.stakeholders].map((v) => `- [${STANCE_S
           </div>
         </div>
 
-        {/* 3. 섹션 탭 필터 (전체 / 토지가격 & 보상방안 / 복합 인허가 / 건축물 / 지적 / 토목) */}
+        {/* 3. 섹션 탭 필터 (전체 / 토지가격 & 보상방안 / 토지이용규제 / 건축물 / 지적 / 토목) */}
         <div className="px-2 pt-2 bg-[#091510] border-b border-[#1b3425] flex items-center gap-1 overflow-x-auto flex-shrink-0 no-scrollbar">
           {[
             { id: 'compensation', label: '💰 토지가격 & 보상방안' },
             { id: 'all', label: '전체' },
-            { id: 'ontology', label: '⚖️ 복합 인허가' },
+            { id: 'ontology', label: '⚖️ 토지이용규제' },
             { id: 'bld', label: '건축물대장' },
             { id: 'cadastral', label: '지적 & 용도' },
             { id: 'infra', label: '토목 & 접근성' },
@@ -935,7 +903,7 @@ ${[...siteOpinions.uses, ...siteOpinions.stakeholders].map((v) => `- [${STANCE_S
                         </span>
                       </div>
                       <div className="bg-[#0b1b13] p-1.5 rounded">
-                        <span className="text-[8.5px] text-slate-400 block">대체시설 기부비용</span>
+                        <span className="text-[8.5px] text-slate-400 block">대체시설 기부비용(양여가액의 78% 가정)</span>
                         <span className="font-bold text-amber-300">
                           약 {compensationAnalysis.strategies.strategyA.donationCost.toLocaleString()}억원
                         </span>
@@ -1010,27 +978,29 @@ ${[...siteOpinions.uses, ...siteOpinions.stakeholders].map((v) => `- [${STANCE_S
                   <div className="p-2.5 rounded-lg bg-[#07130e] border border-purple-500/30 text-[9.5px] space-y-1.5">
                     <div className="flex justify-between items-center text-purple-300 font-bold">
                       <span>{compensationAnalysis.strategies.strategyD.title}</span>
-                      <span className="font-mono text-[8.5px] text-slate-400">군사기지법 제13조~제16조</span>
+                      <span className="font-mono text-[8.5px] text-slate-400">군사기지법 제13조·제17조</span>
                     </div>
+                    {compensationAnalysis.strategies.strategyD.discountRatePercent > 0 && (
                     <div className="grid grid-cols-2 gap-1.5 text-center font-mono">
                       <div className="bg-[#0b1b13] p-1 rounded">
-                        <span className="text-[8.5px] text-slate-400 block">군사규제 감가율</span>
+                        <span className="text-[8.5px] text-slate-400 block">감가율(가정)</span>
                         <span className="font-bold text-rose-400">
                           -{compensationAnalysis.strategies.strategyD.discountRatePercent}%
                         </span>
                       </div>
                       <div className="bg-[#0b1b13] p-1 rounded">
-                        <span className="text-[8.5px] text-slate-400 block">해제 시 개발이익</span>
+                        <span className="text-[8.5px] text-slate-400 block">해제 시 회복액</span>
                         <span className="font-bold text-emerald-400">
                           +{compensationAnalysis.strategies.strategyD.deregulationUpsideValue.toLocaleString()}억원
                         </span>
                       </div>
                     </div>
+                    )}
                     <div className="p-1 rounded bg-[#0b1b13] text-[9px] text-slate-300">
                       <span className="text-amber-400 font-semibold">매수청구권: </span>
                       {compensationAnalysis.strategies.strategyD.buyoutClaimEligible
-                        ? '요건 충족 (국방부 대상 매수청구 가능)'
-                        : '통상 제한보호구역 (작전성 협의 필요)'}
+                        ? '지정 때문에 종래 용도로 쓸 수 없게 된 토지만 해당 (제17조)'
+                        : compensationAnalysis.strategies.strategyD.militaryRestrictionLevel}
                     </div>
                   </div>
                 )}
@@ -1139,80 +1109,50 @@ ${[...siteOpinions.uses, ...siteOpinions.stakeholders].map((v) => `- [${STANCE_S
             </div>
           )}
 
-          {/* [⚖️ NVIDIA Auto-Ontology 복합 인허가 & 규제 온톨로지 판정 섹션] */}
+          {/* [⚖️ 토지이용계획에 등록된 지역·지구와 행위제한] */}
           {(activeTab === 'all' || activeTab === 'ontology') && (
-            <div className="bg-[#0f2118] p-3 rounded-xl border border-emerald-500/40 ring-1 ring-emerald-500/20 space-y-3">
+            <div className="bg-[#0f2118] p-3 rounded-xl border border-emerald-500/40 space-y-2">
               <div className="flex items-center justify-between text-[11px] font-bold text-emerald-300">
                 <span className="flex items-center gap-1.5">
                   <Scale className="w-3.5 h-3.5 text-emerald-400" />
-                  복합 인허가 & 규제 온톨로지 판정
+                  토지이용규제
                 </span>
-                <span className="text-[9.5px] font-mono px-1.5 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-700/60 flex items-center gap-1">
-                  <GitBranch className="w-3 h-3 text-emerald-400" />
-                  Auto-Ontology
-                </span>
+                {landUse && (
+                  <span className="text-[9.5px] text-slate-400 font-normal">
+                    필지 {landUse.checked}곳 조회 · {landUse.asOf ?? '갱신일 미상'} 갱신
+                  </span>
+                )}
               </div>
-
-              {/* 신호등 판정 배너 */}
-              <div
-                className={`p-2.5 rounded-lg border flex flex-col gap-1.5 ${
-                  ontologyReport.verdict === 'GREEN'
-                    ? 'bg-emerald-950/80 border-emerald-500/70 text-emerald-200'
-                    : ontologyReport.verdict === 'YELLOW'
-                    ? 'bg-amber-950/80 border-amber-500/70 text-amber-200'
-                    : 'bg-rose-950/80 border-rose-500/70 text-rose-200'
-                }`}
-              >
-                <div className="flex items-center justify-between">
-                  <span className="font-extrabold text-xs flex items-center gap-1.5">
-                    {ontologyReport.verdict === 'GREEN' ? (
-                      <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                    ) : ontologyReport.verdict === 'YELLOW' ? (
-                      <AlertTriangle className="w-4 h-4 text-amber-400" />
-                    ) : (
-                      <AlertTriangle className="w-4 h-4 text-rose-400" />
-                    )}
-                    {ontologyReport.verdictLabel}
-                  </span>
-                  <span className="text-[9px] font-mono px-1.5 py-0.2 rounded bg-black/50 border border-white/20">
-                    {ontologyReport.militaryRestrictionLevel}
-                  </span>
-                </div>
-                <p className="text-[10px] leading-relaxed opacity-90">
-                  {ontologyReport.verdictDetail}
+              {!landUse ? (
+                <p className="text-[10.5px] text-slate-300">
+                  {isPriceLoading ? '토지이용계획을 조회하고 있습니다.' : '토지이용계획을 조회하지 못했습니다. 토지이음에서 확인하세요.'}
                 </p>
-                <div className="text-[9.5px] font-mono pt-1 border-t border-white/10 flex items-center justify-between">
-                  <span className="text-slate-400">관할 부대/기관:</span>
-                  <span className="font-semibold text-white truncate max-w-[200px]">
-                    {ontologyReport.competentMilitaryAgency}
-                  </span>
-                </div>
-              </div>
-
-              {/* NVIDIA Auto-Ontology 관계 체인 */}
-              <div className="bg-[#091510] p-2 rounded-lg border border-[#1d3828] space-y-1.5">
-                <span className="text-[9.5px] font-bold text-slate-400 flex items-center gap-1">
-                  <GitBranch className="w-3 h-3 text-cyan-400" />
-                  온톨로지 관계 체인 (Entity-Relation Flow)
-                </span>
-                <div className="flex items-center gap-1 overflow-x-auto py-1 text-[9.5px] font-mono no-scrollbar">
-                  <div className="px-2 py-1 rounded bg-emerald-950 text-emerald-300 border border-emerald-700/60 whitespace-nowrap">
-                    부지 ({ontologyReport.areaPyeong.toLocaleString()}평)
-                  </div>
-                  <ArrowRight className="w-3 h-3 text-slate-500 flex-shrink-0" />
-                  <div className="px-2 py-1 rounded bg-amber-950 text-amber-300 border border-amber-700/60 whitespace-nowrap">
-                    {ontologyReport.militaryRestrictionLevel}
-                  </div>
-                  <ArrowRight className="w-3 h-3 text-slate-500 flex-shrink-0" />
-                  <div className="px-2 py-1 rounded bg-blue-950 text-blue-300 border border-blue-700/60 whitespace-nowrap">
-                    군사기지법 협의
-                  </div>
-                  <ArrowRight className="w-3 h-3 text-slate-500 flex-shrink-0" />
-                  <div className="px-2 py-1 rounded bg-purple-950 text-purple-300 border border-purple-700/60 whitespace-nowrap">
-                    용적률 {ontologyReport.developmentSpec.targetFarPct}%
-                  </div>
-                </div>
-              </div>
+              ) : (
+                <>
+                  {landUseFindings.length === 0 && <p className="text-[10.5px] text-emerald-200">개발을 제한하는 주요 지정이 없습니다.</p>}
+                  <ul className="space-y-1">
+                    {landUseFindings.map((f) => (
+                      <li key={f.name} className="bg-[#091510] p-2 rounded-lg border border-[#1d3828] text-[10.5px]">
+                        <div className="flex items-start justify-between gap-2">
+                          <span className="font-bold text-white">{f.name}</span>
+                          <span className={`shrink-0 font-semibold ${f.stance === 'negative' ? 'text-rose-300' : f.stance === 'positive' ? 'text-emerald-300' : 'text-amber-300'}`}>
+                            {f.stance === 'negative' ? '원칙적 제한' : f.stance === 'positive' ? '활용 가능 특례' : '협의·확인'}
+                            {landUse.checked > 1 && ` · ${f.parcels}/${landUse.checked}곳`}
+                          </span>
+                        </div>
+                        <div className="text-slate-400 mt-0.5">{f.note}</div>
+                      </li>
+                    ))}
+                  </ul>
+                  <details className="text-[10px] text-slate-400">
+                    <summary className="cursor-pointer">등록된 지역·지구 전체 {landUse.zones.length}건</summary>
+                    <p className="mt-1 leading-relaxed">{landUse.zones.map((z) => z.name).join(', ')}</p>
+                  </details>
+                </>
+              )}
+              <p className="text-[10px] text-slate-400">
+                {militarySite && '부지 경계가 근사값이라 필지 구성은 실제와 다를 수 있습니다. '}인허가 전 토지이용계획확인서로 최종 확인하세요.
+              </p>
             </div>
           )}
 
@@ -1538,7 +1478,7 @@ ${[...siteOpinions.uses, ...siteOpinions.stakeholders].map((v) => `- [${STANCE_S
                   <div className="p-3 rounded-xl bg-[#07130e] border border-emerald-500/40 space-y-2">
                     <div className="flex justify-between items-center text-emerald-300 font-bold">
                       <span>방안 A: 국방부 기부대양여 사업</span>
-                      <span className="text-[9.5px] font-mono text-slate-400">군사기지법/국유재산법</span>
+                      <span className="text-[9.5px] font-mono text-slate-400">국방·군사시설사업법 제12조</span>
                     </div>
                     <p className="text-[10px] text-slate-300">
                       대체 군사시설을 신축 기부하고 종전 군부대 부지를 양여받는 방식으로 초기 토지매입 현금 지출 0원 달성.
@@ -1549,7 +1489,7 @@ ${[...siteOpinions.uses, ...siteOpinions.stakeholders].map((v) => `- [${STANCE_S
                         <span className="font-bold text-white">약 {compensationAnalysis.strategies.strategyA.transferAssetValue}억원</span>
                       </div>
                       <div className="flex justify-between">
-                        <span className="text-slate-400">대체시설 기부예정액:</span>
+                        <span className="text-slate-400">대체시설 기부액(78% 가정):</span>
                         <span className="font-bold text-amber-300">약 {compensationAnalysis.strategies.strategyA.donationCost}억원</span>
                       </div>
                       <div className="flex justify-between pt-1 border-t border-slate-800">
@@ -1613,14 +1553,15 @@ ${[...siteOpinions.uses, ...siteOpinions.stakeholders].map((v) => `- [${STANCE_S
                   <div className="p-3 rounded-xl bg-[#07130e] border border-purple-500/40 space-y-2">
                     <div className="flex justify-between items-center text-purple-300 font-bold">
                       <span>방안 D: 군사기지법 규제 감가 및 매수청구권</span>
-                      <span className="text-[9.5px] font-mono text-slate-400">군사기지법 제13조~제16조</span>
+                      <span className="text-[9.5px] font-mono text-slate-400">군사기지법 제13조·제17조</span>
                     </div>
                     <p className="text-[10px] text-slate-300">
-                      군사시설 보호구역 규제 감가로 저렴하게 취득 후 완화/해제(종상향)를 통해 시세차익 극대화.
+                      {compensationAnalysis.strategies.strategyD.militaryRestrictionLevel}
                     </p>
+                    {compensationAnalysis.strategies.strategyD.discountRatePercent > 0 && (
                     <div className="bg-[#0b1b13] p-2 rounded-lg font-mono text-[10px] space-y-1">
                       <div className="flex justify-between">
-                        <span className="text-slate-400">군사규제 감가율:</span>
+                        <span className="text-slate-400">군사규제 감가율(가정):</span>
                         <span className="font-bold text-rose-400">-{compensationAnalysis.strategies.strategyD.discountRatePercent}%</span>
                       </div>
                       <div className="flex justify-between">
@@ -1628,10 +1569,11 @@ ${[...siteOpinions.uses, ...siteOpinions.stakeholders].map((v) => `- [${STANCE_S
                         <span className="font-bold text-white">약 {compensationAnalysis.strategies.strategyD.discountedValue}억원</span>
                       </div>
                       <div className="flex justify-between pt-1 border-t border-slate-800">
-                        <span className="text-slate-400">규제 해제 시 개발이익:</span>
+                        <span className="text-slate-400">해제 시 회복액:</span>
                         <span className="font-bold text-emerald-400">+{compensationAnalysis.strategies.strategyD.deregulationUpsideValue}억원</span>
                       </div>
                     </div>
+                    )}
                   </div>
                 </div>
               </div>

@@ -54,7 +54,6 @@ export interface UnifiedSearchResult {
   rawProperties?: Record<string, any>;
   score?: number;
   rationale?: string;
-  verdict?: 'GREEN' | 'YELLOW' | 'RED';
   source: 'preset' | 'vworld_place' | 'vworld_address' | 'cadastral_local' | 'osm' | 'semantic_ontology';
 }
 
@@ -81,7 +80,7 @@ export async function GET(req: NextRequest) {
         id: `semantic-${match.site.id}`,
         title: `${match.site.name} [적지 점수 ${match.score}점]`,
         category: 'military_site',
-        categoryLabel: '🧠 AI 온톨로지 매칭',
+        categoryLabel: '조건 검색',
         badge: match.matchingBadges.slice(0, 3).join(' · '),
         address: `${match.site.district} · ${match.matchingRationale}`,
         coords: match.site.center,
@@ -90,7 +89,6 @@ export async function GET(req: NextRequest) {
         siteId: match.site.id,
         score: match.score,
         rationale: match.matchingRationale,
-        verdict: match.ontologyReport.verdict,
         source: 'semantic_ontology',
       });
     }

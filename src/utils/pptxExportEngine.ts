@@ -5,6 +5,7 @@ import {
   AccessibilityAnalysisResult,
 } from '@/types/map';
 import type { SiteAnalysisSummary, Stance } from '@/utils/siteOpinions';
+import { isFlightZone, isMilitaryZone } from '@/utils/landUseZones';
 
 const STANCE_LABEL: Record<Stance, string> = { positive: '긍정', caution: '주의', negative: '부정', unknown: '판단 불가' };
 
@@ -295,7 +296,7 @@ export async function generateSlidePackPptx({
     ],
     [
       { text: '고속도로 IC', options: { bold: true, color: TEXT_WHITE, fontSize: 8 } },
-      { text: icRow?.facilityName || '남춘천 IC', options: { color: TEXT_WHITE, fontSize: 8 } },
+      { text: icRow?.facilityName || '-', options: { color: TEXT_WHITE, fontSize: 8 } },
       {
         text: icRow ? `${icRow.distanceKm}km (${icRow.travelTimeText})` : '미산정 (부지 미지정)',
         options: { bold: true, color: TEXT_EMERALD, fontSize: 8 },
@@ -303,7 +304,7 @@ export async function generateSlidePackPptx({
     ],
     [
       { text: '철도/KTX', options: { bold: true, color: TEXT_WHITE, fontSize: 8 } },
-      { text: railRow?.facilityName || '춘천역', options: { color: TEXT_WHITE, fontSize: 8 } },
+      { text: railRow?.facilityName || '-', options: { color: TEXT_WHITE, fontSize: 8 } },
       {
         text: railRow ? `${railRow.distanceKm}km (${railRow.travelTimeText})` : '미산정 (부지 미지정)',
         options: { bold: true, color: TEXT_EMERALD, fontSize: 8 },
@@ -311,7 +312,7 @@ export async function generateSlidePackPptx({
     ],
     [
       { text: '주요 국도', options: { bold: true, color: TEXT_WHITE, fontSize: 8 } },
-      { text: roadRow?.facilityName || '국도 46호선', options: { color: TEXT_WHITE, fontSize: 8 } },
+      { text: roadRow?.facilityName || '-', options: { color: TEXT_WHITE, fontSize: 8 } },
       {
         text: roadRow ? `${roadRow.distanceKm}km (${roadRow.travelTimeText})` : '미산정 (부지 미지정)',
         options: { bold: true, color: TEXT_EMERALD, fontSize: 8 },
@@ -359,7 +360,9 @@ export async function generateSlidePackPptx({
     bold: true,
   });
   s2.addText(
-    `본 대상지는 반경 15km 이내에 고속도로 IC 및 간선국도가 인접하여 광역 이동성 및 군수 물류 연계성이 뛰어납니다. KTX/전철 축과 연계 시 인력 유입 및 민군 복합 단지 개발 타당성이 매우 높습니다.`,
+    icRow
+      ? `고속도로 IC는 ${icRow.facilityName}까지 ${icRow.distanceKm}km로 ${icRow.distanceKm <= 5 ? '가깝습니다' : icRow.distanceKm <= 15 ? '중간 거리입니다' : '멉니다'}.${railRow ? ` 철도는 ${railRow.facilityName}까지 ${railRow.distanceKm}km로 ${railRow.distanceKm <= 5 ? '가깝습니다' : railRow.distanceKm <= 15 ? '중간 거리입니다' : '멉니다'}.` : ''} 물류·통근 수요는 별도 조사가 필요합니다.`
+      : '부지를 지정하면 접근성 평가가 실립니다.',
     {
       x: 7.05,
       y: 3.9,
@@ -389,7 +392,7 @@ export async function generateSlidePackPptx({
     color: TEXT_AMBER,
     bold: true,
   });
-  s3.addText('미시적 지적 현황 및 국방 규제 3단 판정표', {
+  s3.addText('지적 현황 및 군사 관련 지정', {
     x: 0.5,
     y: 0.48,
     w: 6.0,
@@ -479,7 +482,7 @@ export async function generateSlidePackPptx({
       y: 1.88,
       w: 2.3,
       h: 0.45,
-      fontSize: 12,
+      fontSize: 11,
       fontFace: 'Malgun Gothic',
       color: TEXT_WHITE,
       bold: true,
@@ -487,10 +490,12 @@ export async function generateSlidePackPptx({
   );
 
   // 국방 규제 판정 표
-  const zoneName = defenseResult?.zoneName || '제한보호구역 & 비행안전구역';
-  const feasText = defenseResult?.feasibilityText || '조건부 개발 가능';
-  const statute = defenseResult?.statute || '「군사기지 및 군사시설 보호법」 제4조 및 제9조';
-  const unit = defenseResult?.jurisdiction || '관할 사단 작전처 및 공군 비행단';
+  // 필지 수까지 적으면 칸을 넘치므로 이름만 싣는다
+  const military = (defenseResult?.findings ?? []).filter((f) => isMilitaryZone(f.name) || isFlightZone(f.name)).map((f) => f.name);
+  const zoneName = military.length ? `${military.slice(0, 3).join(', ')}${military.length > 3 ? ' 등' : ''}` : defenseResult?.zoneName || '미분석';
+  const feasText = defenseResult?.feasibilityText || '미분석';
+  const statute = defenseResult?.statute || '-';
+  const unit = defenseResult?.jurisdiction || '-';
 
   const defenseTableData = [
     [
@@ -506,7 +511,7 @@ export async function generateSlidePackPptx({
       { text: feasText, options: { bold: true, color: TEXT_EMERALD, fontSize: 8 } },
     ],
     [
-      { text: '관할 군부대', options: { bold: true, color: TEXT_WHITE, fontSize: 8 } },
+      { text: '협의 경로', options: { bold: true, color: TEXT_WHITE, fontSize: 8 } },
       { text: unit, options: { color: TEXT_WHITE, fontSize: 8 } },
     ],
     [
@@ -521,6 +526,7 @@ export async function generateSlidePackPptx({
     w: 2.5,
     h: 1.5,
     colW: [0.85, 1.65],
+    margin: 0.04,
     border: { color: '243247', pt: 1 },
     valign: 'middle',
     fontFace: 'Malgun Gothic',
@@ -528,16 +534,17 @@ export async function generateSlidePackPptx({
 
   // 군 협의 가이드 텍스트
   s3.addText(
-    `* 제한보호구역 내 건축 시 관할 사단 작전성 검토 및 위탁고도(협의 기준선) 확인 필수. 군 유휴부지 국유재산 매각 또는 교환 시 사전 군사시설 영향성 평가 권장.`,
+    `* 자료: V-World 토지이용계획(부지 안 넓은 필지 최대 12곳). ${defenseResult?.feasibilityDescription ?? ''} 최종 확인은 토지이용계획확인서.`,
     {
       x: 6.95,
-      y: 4.15,
+      y: 4.4,
       w: 2.5,
-      h: 0.95,
-      fontSize: 7.5,
+      h: 0.75,
+      fontSize: 7,
+      valign: 'top',
       fontFace: 'Malgun Gothic',
       color: '94A3B8',
-      lineSpacing: 11,
+      lineSpacing: 10,
     }
   );
 
@@ -558,7 +565,7 @@ export async function generateSlidePackPptx({
     color: TEXT_EMERALD,
     bold: true,
   });
-  s4.addText('3D 지형 조감 및 비행안전 고도제한 가이드', {
+  s4.addText('3D 지형 조감 및 주요 행위제한', {
     x: 0.5,
     y: 0.48,
     w: 6.0,
@@ -568,7 +575,7 @@ export async function generateSlidePackPptx({
     color: TEXT_WHITE,
     bold: true,
   });
-  s4.addText('산악 3D DEM 지형 표고 분석, 가상 비행안전 허용 천장(Ceiling) 및 미래 권장 개발 모델', {
+  s4.addText('산악 3D DEM 지형 표고 분석, 토지이용계획상 행위제한 및 활용 방안별 의견', {
     x: 0.5,
     y: 0.8,
     w: 6.0,
@@ -609,7 +616,7 @@ export async function generateSlidePackPptx({
     line: { color: CARD_BORDER, width: 1 },
   });
 
-  s4.addText('■ 비행안전 고도제한 & 개발 방향', {
+  s4.addText('■ 주요 행위제한 & 개발 방향', {
     x: 7.0,
     y: 1.25,
     w: 2.4,
@@ -621,34 +628,23 @@ export async function generateSlidePackPptx({
   });
 
   // 비행안전 고도제한 요약 표
-  const maxSurf = defenseResult?.maxSurfaceHeight;
-  const maxSea = defenseResult?.maxSeaLevelHeight;
-  const floors = defenseResult?.recommendedFloors || '미분석';
-  const shieldingNote = !defenseResult ? '미분석' : defenseResult.shieldingContourApplicable
-    ? '적용 가능 (인근 자연장애물 능선 기준 완화 가능)'
-    : '엄격 적용 (장애물 제한표면 엄수)';
-
+  const limits = (defenseResult?.findings ?? []).filter((f) => f.stance !== 'positive');
   const ceilingTableData = [
     [
-      { text: '고도 분석 항목', options: { bold: true, color: TEXT_MUTED, fontSize: 8 } },
-      { text: '허용 한계 기준', options: { bold: true, color: TEXT_MUTED, fontSize: 8 } },
+      { text: '지정', options: { bold: true, color: TEXT_MUTED, fontSize: 8 } },
+      { text: '제한 내용', options: { bold: true, color: TEXT_MUTED, fontSize: 8 } },
     ],
-    [
-      { text: '지표 기준 허용고', options: { bold: true, color: TEXT_WHITE, fontSize: 8 } },
-      { text: maxSurf == null ? '미분석' : `${maxSurf} m 이하`, options: { bold: true, color: TEXT_AMBER, fontSize: 8 } },
-    ],
-    [
-      { text: '해발 표고 한계선', options: { bold: true, color: TEXT_WHITE, fontSize: 8 } },
-      { text: maxSea == null ? '미분석' : `EL. ${maxSea} m 이하`, options: { bold: true, color: TEXT_AMBER, fontSize: 8 } },
-    ],
-    [
-      { text: '권장 건축 층수', options: { bold: true, color: TEXT_WHITE, fontSize: 8 } },
-      { text: floors, options: { bold: true, color: TEXT_EMERALD, fontSize: 8 } },
-    ],
-    [
-      { text: '차폐선 완화 여부', options: { bold: true, color: TEXT_WHITE, fontSize: 8 } },
-      { text: shieldingNote, options: { color: TEXT_MUTED, fontSize: 7.5 } },
-    ],
+    ...(limits.length
+      ? limits.slice(0, 4).map((f) => [
+          { text: f.name, options: { bold: true, color: f.stance === 'negative' ? 'FB7185' : TEXT_AMBER, fontSize: 7 } },
+          { text: f.note, options: { color: 'CBD5E1', fontSize: 7 } },
+        ])
+      : [
+          [
+            { text: !defenseResult || defenseResult.classification === 'unknown' ? '미분석' : '해당 없음', options: { bold: true, color: TEXT_MUTED, fontSize: 8 } },
+            { text: !defenseResult || defenseResult.classification === 'unknown' ? '토지이용계획 미확인' : '주요 행위제한 지정 없음', options: { color: 'CBD5E1', fontSize: 8 } },
+          ],
+        ]),
   ];
 
   s4.addTable(ceilingTableData, {
@@ -657,6 +653,7 @@ export async function generateSlidePackPptx({
     w: 2.5,
     h: 1.6,
     colW: [0.95, 1.55],
+    margin: 0.04,
     border: { color: '243247', pt: 1 },
     valign: 'middle',
     fontFace: 'Malgun Gothic',

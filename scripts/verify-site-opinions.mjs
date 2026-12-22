@@ -1,6 +1,7 @@
 // 다관점 판단 규칙 자체 검증: node scripts/verify-site-opinions.mjs (Node 22.18+ 타입 제거 실행)
 import assert from 'node:assert/strict';
 import { buildSiteOpinions } from '../src/utils/siteOpinions.ts';
+import { isMilitaryZone } from '../src/utils/landUseZones.ts';
 import { pickComparables } from '../src/utils/landTradeStats.ts';
 
 const base = {
@@ -11,6 +12,7 @@ const base = {
   surroundings: [['school', '학교', 0.5], ['hospital', '병원', 1], ['market', '마트·시장', 0.8], ['bus', '버스터미널', 2], ['park', '공원', 2]].map(([kind, label, km]) => ({ kind, label, name: 'ㄱ', km, within1km: 1 })),
   assumedRealizationMultiplier: 1.55, bcRatio: 1.3, compensationTotalText: '10억', zoneName: '제2종일반주거지역', zoneShares: null, maxVlRat: 250,
   slopeDeg: 4, elevationM: 120, nearestIcKm: 3, nearestIcName: '남원주 IC', nearestRailKm: 2, nearestRailName: '원주역', isMilitarySite: false,
+  landUse: { zones: [{ name: '제2종일반주거지역', parcels: 1, pct: 100 }], checked: 1, asOf: '2026-12-07' },
 };
 const run = (o) => {
   const r = buildSiteOpinions({ ...base, ...o });
@@ -48,4 +50,12 @@ assert.deepEqual([mix.of('용도·규제').stance, mix.of('보상·사업성').s
 const undef = run({ zoneName: '도시지역미지정', maxVlRat: 80 });
 assert.match(undef.of('용도·규제').headline, /보전녹지/);
 assert.equal(undef.of('보상·사업성').stance, 'caution');
+// 토지이용계획: 통제보호구역이 부지 대부분이면 추진 곤란, 일부 필지면 주의. '상대보호구역'(학교)을 군사 구역으로 오인하지 않는다
+const zoned = (name, parcels, pct) => run({ landUse: { zones: [{ name, parcels, pct }], checked: 12, asOf: null } });
+assert.equal(run({}).of('법적 확인사항').stance, 'positive');
+assert.equal(run({ landUse: null }).of('법적 확인사항').stance, 'unknown');
+assert.match(zoned('통제보호구역(민통선이북:10km)', 12, 100).summary, /추진 곤란/);
+assert.equal(zoned('통제보호구역', 1, 5).of('법적 확인사항').stance, 'caution');
+assert.equal(zoned('제한보호구역(전방지역:25km)', 12, 100).of('법적 확인사항').stance, 'caution');
+assert(!isMilitaryZone('상대보호구역') && !isMilitaryZone('농업보호구역') && isMilitaryZone('제한보호구역'));
 console.log('판단 규칙 검증 통과');

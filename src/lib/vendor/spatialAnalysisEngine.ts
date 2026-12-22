@@ -263,7 +263,6 @@ export interface FloodedBuildingDetail {
 
 export interface FloodSimulationResult {
   waterElevationMeters: number;
-  relativeRiseMeters: number; // 기준 수위 대비 상승량 (m)
   totalBuildingsCount: number;
   floodedBuildingsCount: number;
   floodingRatio: number; // %
@@ -273,138 +272,69 @@ export interface FloodSimulationResult {
     warningCount: number;  // < 1m
   };
   overallRiskLevel: '안전' | '주의' | '경보' | '심각';
-  primaryBasinName: string;
   floodedBuildings: FloodedBuildingDetail[];
   floodedPolygonsGeojson: GeoJSON.FeatureCollection<GeoJSON.Polygon | GeoJSON.MultiPolygon>;
   timestamp: number;
 }
 
+const FLOOD_RADIUS_KM = 1.5;
+
+/** 중심 반경 1.5km 격자의 저지대 지반고(하위 3%). DEM에 튀는 점이 있어 최저점은 쓰지 않는다. 지형 타일이 없으면(모두 0) null. */
+export function lowestGroundNear(map: MapLibreMap, center: [number, number]): number | null {
+  const dLat = FLOOD_RADIUS_KM / 111;
+  const dLng = dLat / Math.cos((center[1] * Math.PI) / 180);
+  const zs: number[] = [];
+  for (let i = -8; i <= 8; i++) {
+    for (let j = -8; j <= 8; j++) {
+      const z = trueTerrainElevation(map, [center[0] + (dLng * i) / 8, center[1] + (dLat * j) / 8]);
+      if (z != null && Number.isFinite(z)) zs.push(z);
+    }
+  }
+  if (!zs.some((z) => z !== 0)) return null;
+  return Math.round(zs.sort((a, b) => a - b)[Math.floor(zs.length * 0.03)]);
+}
+
 /**
- * 지정된 수면 해발고도(EL. m)에 따른 저지대 침수 범위 및 침수 위험 건물 자동 집계
+ * 수면 해발고도보다 지반이 낮은 건물을 센다(지형 높이 단순 비교 — 제방·배수·하천 연결은 반영하지 않음).
+ * 지반고를 못 읽은 건물은 세지 않는다.
  */
 export function runFloodSimulation(
   map: MapLibreMap,
   waterElevationMeters: number,
-  options: {
-    baseRiverElevation?: number;
-    center?: [number, number];
-  } = {}
+  center: [number, number],
+  buildings: Iterable<GeoJSON.Feature<GeoJSON.Polygon | GeoJSON.MultiPolygon>>
 ): FloodSimulationResult {
-  const center = options.center || (map ? [map.getCenter().lng, map.getCenter().lat] : [127.925, 37.342]);
-  const baseRiverElev = options.baseRiverElevation ?? 80; // 기본 원주천 기준 수위 약 EL. 80m
-  const relativeRiseMeters = Math.max(0, Math.round((waterElevationMeters - baseRiverElev) * 10) / 10);
-
-  // 유역 명칭 판별
-  let primaryBasinName = '원주천 및 섬강 유역 저지대';
-  if (center[1] > 37.7) {
-    primaryBasinName = '소양강 및 북한강 유역 저지대';
-  } else if (center[0] > 128.8) {
-    primaryBasinName = '강릉 남대천 및 동해 연안 유역 저지대';
-  }
-
   const floodedBuildings: FloodedBuildingDetail[] = [];
   const floodedPolygons: GeoJSON.Feature<GeoJSON.Polygon | GeoJSON.MultiPolygon>[] = [];
-
   let totalBuildingsCount = 0;
   let criticalCount = 0;
   let alertCount = 0;
   let warningCount = 0;
+  const kmPerLng = 111 * Math.cos((center[1] * Math.PI) / 180);
 
-  if (map) {
-    try {
-      const candidateLayers = [
-        'real-bldg-tier2-mainwall',
-        'fusion-bldg-tier2-mainwall',
-        'bldg-tier2-mainwall',
-        '3d-buildings',
-      ].filter((l) => Boolean(map.getLayer(l)));
-
-      if (candidateLayers.length > 0) {
-        const features = map.queryRenderedFeatures({ layers: candidateLayers });
-        totalBuildingsCount = features.length;
-
-        for (let i = 0; i < features.length; i++) {
-          const f = features[i];
-          if (!f.geometry || (f.geometry.type !== 'Polygon' && f.geometry.type !== 'MultiPolygon')) continue;
-
-          let centroidCoords: [number, number];
-          try {
-            const cent = turf.centroid(f);
-            centroidCoords = cent.geometry.coordinates as [number, number];
-          } catch {
-            continue;
-          }
-
-          let groundElev = 100;
-          if (typeof map.queryTerrainElevation === 'function') {
-            try {
-              const q = trueTerrainElevation(map, centroidCoords);
-              if (q !== null && q !== undefined && !isNaN(q)) {
-                groundElev = q;
-              }
-            } catch {
-              groundElev = 100;
-            }
-          }
-
-          // 지표면 고도가 수면 해발고도 이하인 경우 침수 판정
-          if (groundElev <= waterElevationMeters) {
-            const depth = Math.round((waterElevationMeters - groundElev) * 10) / 10;
-            let riskLevel: '주의' | '경보' | '심각' = '주의';
-            if (depth >= 3.0) {
-              riskLevel = '심각';
-              criticalCount++;
-            } else if (depth >= 1.0) {
-              riskLevel = '경보';
-              alertCount++;
-            } else {
-              riskLevel = '주의';
-              warningCount++;
-            }
-
-            const p = (f.properties || {}) as Record<string, any>;
-            const bldgName = p.name || p.bld_nm || p.BLD_NM || `건물 #${i + 1}`;
-            const height = parseFloat(p.height || p.hei || p.HEI) || 12;
-
-            floodedBuildings.push({
-              id: f.id || `flood-bldg-${i}`,
-              name: bldgName,
-              groundElevation: Math.round(groundElev * 10) / 10,
-              inundationDepth: depth,
-              riskLevel,
-              coords: centroidCoords,
-              height,
-            });
-
-            // 침수 위험 폴리곤 피처 수집
-            floodedPolygons.push({
-              type: 'Feature',
-              id: f.id || `flood-feat-${i}`,
-              geometry: f.geometry,
-              properties: {
-                ...p,
-                inundationDepth: depth,
-                riskLevel,
-                waterElevation: waterElevationMeters,
-              },
-            });
-          }
-        }
-      }
-    } catch {
-      // fallback
-    }
-  }
-
-  // 빌딩 레이어 쿼리가 비어있는 경우 최소 합리적 모델링 샘플 유지
-  if (totalBuildingsCount === 0) {
-    totalBuildingsCount = 380;
-    if (waterElevationMeters >= 95) {
-      const mockFloodCount = Math.min(380, Math.round((waterElevationMeters - 90) * 12));
-      criticalCount = Math.floor(mockFloodCount * 0.3);
-      alertCount = Math.floor(mockFloodCount * 0.4);
-      warningCount = mockFloodCount - criticalCount - alertCount;
-    }
+  for (const f of buildings) {
+    const at = (f.geometry.type === 'Polygon' ? f.geometry.coordinates[0] : f.geometry.coordinates[0]?.[0])?.[0] as [number, number] | undefined;
+    if (!at || Math.hypot((at[0] - center[0]) * kmPerLng, (at[1] - center[1]) * 111) > FLOOD_RADIUS_KM) continue;
+    const ground = trueTerrainElevation(map, at);
+    if (ground == null || !Number.isFinite(ground)) continue;
+    totalBuildingsCount++;
+    if (ground > waterElevationMeters) continue;
+    const depth = Math.round((waterElevationMeters - ground) * 10) / 10;
+    const riskLevel: '주의' | '경보' | '심각' = depth >= 3 ? '심각' : depth >= 1 ? '경보' : '주의';
+    if (depth >= 3) criticalCount++;
+    else if (depth >= 1) alertCount++;
+    else warningCount++;
+    const p = (f.properties || {}) as Record<string, any>;
+    floodedBuildings.push({
+      id: f.id ?? totalBuildingsCount,
+      name: p.name || p.bld_nm || p.BLD_NM || '건물',
+      groundElevation: Math.round(ground * 10) / 10,
+      inundationDepth: depth,
+      riskLevel,
+      coords: at,
+      height: parseFloat(p.height || p.hei || p.HEI) || 0,
+    });
+    floodedPolygons.push({ type: 'Feature', id: f.id, geometry: f.geometry, properties: { ...p, inundationDepth: depth, riskLevel, waterElevation: waterElevationMeters } });
   }
 
   const floodedBuildingsCount = floodedBuildings.length || (criticalCount + alertCount + warningCount);
@@ -421,7 +351,6 @@ export function runFloodSimulation(
 
   return {
     waterElevationMeters,
-    relativeRiseMeters,
     totalBuildingsCount,
     floodedBuildingsCount,
     floodingRatio,
@@ -431,7 +360,6 @@ export function runFloodSimulation(
       warningCount,
     },
     overallRiskLevel,
-    primaryBasinName,
     floodedBuildings,
     floodedPolygonsGeojson: turf.featureCollection(floodedPolygons),
     timestamp: Date.now(),

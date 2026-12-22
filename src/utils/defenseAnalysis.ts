@@ -1,222 +1,126 @@
 import * as turf from '@turf/turf';
-import { DefenseAnalysisResult, AirfieldInfo } from '@/types/defense';
-import { GANGWON_MILITARY_AIRFIELDS } from '@/constants/militaryAirfields';
+import type { DefenseAnalysisResult } from '@/types/defense';
+import { classifyLandUse, isFlightZone, isMilitaryZone, type LandUseInfo } from '@/utils/landUseZones';
 import { GANGWON_REGIONS } from '@/constants/gangwonRegions';
+
+// 도형별 토지이용계획 조회 결과(null = 조회 실패). 같은 도형을 다시 분석해도 '조회 중'으로 돌아가지 않게 보관한다
+const landUseByPolygon = new WeakMap<object, LandUseInfo | null>();
+
+export async function loadLandUse(polygon: GeoJSON.Feature<GeoJSON.Polygon>, signal: AbortSignal): Promise<void> {
+  if (landUseByPolygon.get(polygon)) return;
+  let info: LandUseInfo | null = null;
+  try {
+    const res = await fetch('/api/parcels-in-area', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ polygon, landUse: true }),
+      signal,
+    });
+    if (res.ok) info = (await res.json()).landUse ?? null;
+  } catch (err) {
+    if (signal.aborted) return;
+    console.warn('[defenseAnalysis] 토지이용계획 조회 실패:', err);
+  }
+  landUseByPolygon.set(polygon, info);
+}
 
 export function analyzeDefenseRegulations(
   polygon: GeoJSON.Feature<GeoJSON.Polygon> | null,
   centerCoords: [number, number] | null
 ): DefenseAnalysisResult | null {
   if (!polygon && !centerCoords) return null;
+  const center = centerCoords ?? (turf.centroid(polygon!).geometry.coordinates as [number, number]);
+  const landUse = polygon ? landUseByPolygon.get(polygon) : null;
+  const findings = classifyLandUse(landUse);
+  const military = findings.filter((f) => isMilitaryZone(f.name));
+  const flight = findings.filter((f) => isFlightZone(f.name));
+  const controlled = military.filter((f) => f.stance === 'negative');
+  const label = (fs: typeof findings) => fs.map((f) => `${f.name} (필지 ${f.parcels}/${landUse!.checked}곳)`).join(', ');
 
-  const center: [number, number] = centerCoords || (() => {
-    if (polygon) {
-      const centroid = turf.centroid(polygon);
-      return centroid.geometry.coordinates as [number, number];
-    }
-    return [127.9, 37.8];
-  })();
+  const base = !landUse
+    ? {
+        classification: 'unknown' as const,
+        zoneName: landUse === undefined ? '토지이용계획 조회 중' : '지정 여부 미확인',
+        statute: '-',
+        feasibilityText: landUse === undefined ? '조회 중' : '미확인',
+        feasibilityDescription:
+          landUse === undefined
+            ? '부지 안 필지의 토지이용계획을 조회하고 있습니다.'
+            : '토지이용계획을 조회하지 못했습니다(5㎢ 초과 부지 포함). 토지이음 토지이용계획확인서로 확인하세요.',
+        badgeVariant: 'blue' as const,
+      }
+    : controlled.length
+    ? {
+        classification: 'controlled' as const,
+        zoneName: label(military),
+        statute: '「군사기지 및 군사시설 보호법」 제9조·제13조',
+        feasibilityText: '원칙적 건축 제한',
+        feasibilityDescription: '통제보호구역에 걸친 필지는 건축물 신축·증축이 원칙적으로 금지됩니다. 부지에서 빼거나 해제·완화가 먼저 필요합니다.',
+        badgeVariant: 'rose' as const,
+      }
+    : military.length || flight.length
+    ? {
+        classification: military.length ? ('restricted' as const) : ('flight_safety' as const),
+        zoneName: label([...military, ...flight]),
+        statute: `「군사기지 및 군사시설 보호법」 ${[flight.length && '제10조', '제13조'].filter(Boolean).join('·')}`,
+        feasibilityText: military.length ? '군 협의 필요' : '고도 제한 확인 필요',
+        feasibilityDescription: military.length
+          ? '건축·형질변경 허가 전에 시·군 인허가 부서를 거쳐 군 협의를 받아야 합니다.'
+          : '비행안전구역은 구역별로 건축 높이가 제한됩니다. 허용 높이는 인허가 부서에서 확인하세요.',
+        badgeVariant: 'amber' as const,
+      }
+    : {
+        classification: 'general' as const,
+        zoneName: '군사 관련 지정 없음',
+        statute: '-',
+        feasibilityText: '군 협의 대상 아님',
+        feasibilityDescription: `조회한 필지 ${landUse.checked}곳에 군사시설보호구역·비행안전구역 지정이 없습니다.`,
+        badgeVariant: 'emerald' as const,
+      };
 
-  const [lng, lat] = center;
+  const jurisdiction = military.length || flight.length ? '시·군 인허가 부서 경유 군 협의' : '시·군 인허가 부서'; // 부대 배치·관할은 표기하지 않는다
+  const others = findings.filter((f) => !isMilitaryZone(f.name) && !isFlightZone(f.name) && f.stance !== 'positive');
 
-  // 1. 가장 인접한 시·군 탐색
-  let nearestRegion = GANGWON_REGIONS[0];
-  let minRegionDist = Infinity;
-  for (const r of GANGWON_REGIONS) {
-    const dist = turf.distance(center, r.center, { units: 'kilometers' });
-    if (dist < minRegionDist) {
-      minRegionDist = dist;
-      nearestRegion = r;
-    }
-  }
-
-  // 2. 비행안전구역 영향 판정
-  let matchedAirfield: AirfieldInfo | undefined;
-  let minAirfieldDist = Infinity;
-
-  for (const airfield of GANGWON_MILITARY_AIRFIELDS) {
-    const dist = turf.distance(center, airfield.center, { units: 'kilometers' });
-    if (dist <= airfield.radiusKm && dist < minAirfieldDist) {
-      minAirfieldDist = dist;
-      matchedAirfield = airfield;
-    }
-  }
-
-  const hasFlightSafetyZone = !!matchedAirfield;
-  const distanceToAirfieldKm = matchedAirfield ? Math.round(minAirfieldDist * 10) / 10 : undefined;
-
-  // 허용 고도 계산 (비행장과의 거리에 따라 점진적 차등 부여)
-  let maxSurfaceHeight = 45;
-  let maxSeaLevelHeight = 140;
-  let recommendedFloors = '지하 1층 ~ 지상 12층 이하 권장';
-
-  if (matchedAirfield) {
-    // 비행장 반경 내에서 거리가 멀어질수록 경사면 고도 점진적 상승 허용
-    const distRatio = Math.min(1, Math.max(0, (minAirfieldDist - 1.5) / (matchedAirfield.radiusKm - 1.5)));
-    maxSurfaceHeight = Math.round(matchedAirfield.maxSurfaceHeight + distRatio * 15);
-    maxSeaLevelHeight = Math.round(matchedAirfield.elevation + maxSurfaceHeight);
-    const floors = Math.max(5, Math.floor(maxSurfaceHeight / 3.3));
-    recommendedFloors = `지하 1층 ~ 지상 ${floors}층 이하 권장 (최대 ${maxSurfaceHeight}m)`;
-  }
-
-  // 3. 군사시설보호구역 3단 분류 판정
-  // (1) 통제보호구역: MDL 5km 이내 / 민통선 이북 (위도 38.25 이상 접경 권역 및 펀치볼 북단 등)
-  const isControlled =
-    lat >= 38.25 &&
-    (nearestRegion.id === 'cheorwon' ||
-      nearestRegion.id === 'hwacheon' ||
-      nearestRegion.id === 'yanggu' ||
-      nearestRegion.id === 'inje' ||
-      nearestRegion.id === 'goseong');
-
-  // (2) 제한보호구역: 군사분계선 이남 25km 이내 또는 주요 군 작전기지 주둔 권역 (위도 37.6 이상 영서/영동 전방)
-  const isRestricted = !isControlled && (lat >= 37.65 || nearestRegion.subregion.includes('접경') || hasFlightSafetyZone);
-
-  // 종합 구역 명칭 및 법령, 관할부대
-  let classification: DefenseAnalysisResult['classification'] = 'general';
-  let zoneName = '일반 관리구역 (군사시설보호구역 외)';
-  const subZones: string[] = [];
-  let statute = '「건축법」 및 지자체 도시계획조례';
-  let jurisdiction = '관할 지자체 건축허가과';
-  let feasibility: DefenseAnalysisResult['feasibility'] = 'PERMITTED';
-  let feasibilityText = '인허가 자유 (보호구역 외)';
-  let feasibilityDescription = '군사시설보호구역 미저촉 지역으로 통상적인 지자체 인허가 절차가 적용됩니다.';
-  let badgeVariant: DefenseAnalysisResult['badgeVariant'] = 'emerald';
-
-  if (isControlled) {
-    classification = 'controlled';
-    zoneName = '통제보호구역 (원칙적 민간 건축 제한)';
-    subZones.push('군사기지 및 군사시설 통제보호구역 (MDL 5km / 민통선 이북)');
-    statute = '「군사기지 및 군사시설 보호법」 제4조 제1호, 제5조';
-    jurisdiction = '관할 부대 협의(시·군 인허가 부서 경유 국방부 협의)'; // 군 부대 배치·관할은 표기하지 않는다
-    feasibility = 'PROHIBITED';
-    feasibilityText = '원칙적 건축 제한';
-    feasibilityDescription =
-      '군사시설 보호 목적 외 민간 건축행위가 원칙적으로 금지되며, 국방부 장관 및 작전사령관 특별 승인이 필수적입니다.';
-    badgeVariant = 'rose';
-  } else if (hasFlightSafetyZone && isRestricted) {
-    classification = 'flight_safety';
-    zoneName = `제한보호구역 & ${matchedAirfield!.name.split(' ')[0]} 비행안전구역`;
-    subZones.push('군사시설 제한보호구역 (작전성 검토 구역)');
-    subZones.push(matchedAirfield!.zoneType);
-    statute = '「군사기지 및 군사시설 보호법」 제4조 제2·3호, 제9조 및 제10조';
-    jurisdiction = '관할 부대 협의(시·군 인허가 부서 경유 국방부 협의)';
-    feasibility = 'CONDITIONAL';
-    feasibilityText = '조건부 가능 (고도제한 협의)';
-    feasibilityDescription = `비행안전 장애물 제한고도(참고값: 지표면 ${maxSurfaceHeight}m / EL. ${maxSeaLevelHeight}m) 준수 시 조건부 인허가 협의 가능. 실제 구역·고도는 토지이용계획확인서로 확인.`;
-    badgeVariant = 'amber';
-  } else if (hasFlightSafetyZone) {
-    classification = 'flight_safety';
-    zoneName = `${matchedAirfield!.name.split(' ')[0]} 비행안전구역`;
-    subZones.push(matchedAirfield!.zoneType);
-    statute = '「군사기지 및 군사시설 보호법」 제4조 제3호, 제10조';
-    jurisdiction = '관할 부대 협의(시·군 인허가 부서 경유 국방부 협의)';
-    feasibility = 'PERMITTED_WITH_LIMIT';
-    feasibilityText = '제한고도 이하 가능';
-    feasibilityDescription = `비행안전 제한고도(참고값: 최대 ${maxSurfaceHeight}m 이하) 범위 내에서 건축 협의 승인 가능. 실제 구역·고도는 토지이용계획확인서로 확인.`;
-    badgeVariant = 'amber';
-  } else if (isRestricted) {
-    classification = 'restricted';
-    zoneName = '군사시설 제한보호구역 (작전성 검토 구역)';
-    subZones.push('군사시설 제한보호구역 (군사분계선 이남 25km 이내)');
-    statute = '「군사기지 및 군사시설 보호법」 제4조 제2호, 제9조';
-    jurisdiction = '관할 부대 협의(시·군 인허가 부서 경유 국방부 협의)'; // 군 부대 배치·관할은 표기하지 않는다
-    feasibility = 'CONDITIONAL';
-    feasibilityText = '조건부 가능 (작전성 검토)';
-    feasibilityDescription = '관할 군부대 작전성 검토 및 위탁고도 조례 기준 충족 시 개발 허가 가능.';
-    badgeVariant = 'amber';
-  }
-
-  // 면적 정보 포맷
+  const region = GANGWON_REGIONS.reduce((a, b) => (turf.distance(center, b.center) < turf.distance(center, a.center) ? b : a));
   const areaSqm = polygon ? Math.round(turf.area(polygon)) : 0;
-  const areaPyeong = Math.round(areaSqm / 3.305785);
+  const officialOpinionDraft = !landUse
+    ? `${base.zoneName} — ${base.feasibilityDescription}`
+    : `[토지이용규제 사전검토 초안]
 
-  // 4. 관할 사단 작전성 검토 의견서 초안 텍스트 자동 생성
-  const officialOpinionDraft = `[관할 사단·비행단 군사작전성 검토 및 인허가 협의 의견서 초안]
+1. 대상 부지
+- 위치: 강원특별자치도 ${region.name} 일원 (위도 ${center[1].toFixed(5)}°N, 경도 ${center[0].toFixed(5)}°E)
+- 규모: ${areaSqm.toLocaleString()} ㎡ (약 ${Math.round(areaSqm * 0.3025).toLocaleString()} 평)
 
-1. 대상 부지 개요
-- 위치: 강원특별자치도 ${nearestRegion.name} 일원 (위도 ${lat.toFixed(5)}°N, 경도 ${lng.toFixed(5)}°E)
-- 부지 규모: ${areaSqm ? `${areaSqm.toLocaleString()} ㎡ (약 ${areaPyeong.toLocaleString()} 평)` : '측정 부지'}
-- 행정 권역: ${nearestRegion.name} (${nearestRegion.subregion})
+2. 군사 관련 지정
+- 지정 현황: ${base.zoneName}
+- 검토 의견: ${base.feasibilityText} — ${base.feasibilityDescription}
+- 근거 법령: ${base.statute}
+- 협의 경로: ${jurisdiction}
 
-2. 국방 규제 3단 분류 판정
-- 보호구역 지정 현황: ${zoneName}
-- 근거 법령: ${statute}
-- 관할 심의 부대: ${jurisdiction}
-- 인허가 타당성: [${feasibilityText}]
+3. 그 밖의 행위제한
+${others.length ? others.map((f) => `- ${f.name} (필지 ${f.parcels}/${landUse.checked}곳): ${f.note}`).join('\n') : '- 주요 행위제한 지정 없음'}
 
-3. 비행안전 및 장애물 고도제한 분석
-${
-  hasFlightSafetyZone
-    ? `- 대상 비행기지: ${matchedAirfield!.name} (부지 중심과 약 ${distanceToAirfieldKm} km 이격)
-- 적용 제한표면: ${matchedAirfield!.zoneType}
-- 최고 허용 고도: 지표면 기준 ${maxSurfaceHeight} m (해발고도 EL. ${maxSeaLevelHeight} m) 이하
-- 권장 건축 규모: ${recommendedFloors}
-- 차폐 이론(Shielding Contour) 적용성: ${matchedAirfield!.shieldingNotes}`
-    : `- 비행안전구역 영향: 반경 12km 이내 군 비행장 직간접 장애물 제한 표면 비저촉
-- 일반 고도 기준: 건축법 및 지자체 경관 조례 기준 적용 (군 비행안전 협의 비대상)`
-}
+※ 자료: V-World 토지이용계획(${landUse.asOf ?? '갱신일 미상'} 갱신), 부지 안 넓은 필지 ${landUse.checked}곳 기준.
+※ 자동 작성한 사전검토용 초안입니다. 관계기관 의견이 아니며, 최종 확인은 토지이용계획확인서로 하세요.`;
 
-4. 관할 작전부대 종합 협의 소견
-- 본 부지는 「군사기지 및 군사시설 보호법」 제4조 및 관련 조항에 따른 ${classification === 'controlled' ? '통제보호구역' : classification === 'restricted' ? '제한보호구역' : classification === 'flight_safety' ? '비행안전구역' : '일반 관리구역'}에 해당함.
-${
-  isControlled
-    ? '- [통제보호구역 판정] 민간 건축행위가 원칙적으로 불허되므로, 도정 현안 사업 추진 시 「강원특별자치도 설치 등에 관한 특별법」 제O조 군사규제 해제 특례 건의 또는 작전사령관 사전 특별 협의 절차가 선행되어야 할 것으로 사료됨.'
-    : hasFlightSafetyZone
-    ? `- [비행안전 및 차폐선 적용] 표고 및 자연 차폐선(Shielding Contour) 분석 결과, 지표면 기준 약 ${maxSurfaceHeight} m(지상 약 ${Math.floor(
-        maxSurfaceHeight / 3.3
-      )}층) 이하의 건축물은 관할 부대(비행단) 작전성 검토 통과 가능성이 매우 높을 것으로 사료됨. 단, 옥상 통신탑·피뢰침 등 돌출 설비가 최고 제한고도를 초과하지 않도록 실시설계 유의 요망.`
-    : isRestricted
-    ? '- [제한보호구역 조건부 승인] 관할 사단 작전기동로 및 관측선 저촉 여부 심의 시, 위탁고도 범위 내 시설물 배치 계획을 제출할 경우 군 협의 승인 득에 무리가 없을 것으로 판단됨.'
-    : '- [개발 용이] 군사시설보호구역 외 지역으로 군 협의 절차가 면제되거나 단순 조회 수준으로 신속한 인허가 진행이 가능할 것으로 사료됨.'
-}
-
-※ 본 의견서는 GeoBrief 3D 공간정보 엔진 및 군사시설보호법령 기준 자동 산출 초안이며, 대외 브리핑 및 인허가 사전검토 자료로 활용 가능합니다.`;
-
-  // 5. 체크포인트 리스트
-  const keyCheckpoints = [
-    {
-      label: '통제보호구역 저촉',
-      value: isControlled ? '저촉 (원칙적 건축 불허)' : '미저촉 (통제구역 외)',
-      status: isControlled ? ('block' as const) : ('pass' as const),
-    },
-    {
-      label: '제한보호구역 적용',
-      value: isRestricted ? '적용 (작전성 협의 대상)' : '미적용',
-      status: isRestricted ? ('warn' as const) : ('pass' as const),
-    },
-    {
-      label: '비행안전 고도제한',
-      value: hasFlightSafetyZone
-        ? `적용 (${maxSurfaceHeight}m / EL. ${maxSeaLevelHeight}m)`
-        : '비저촉 (자유 고도)',
-      status: hasFlightSafetyZone ? ('warn' as const) : ('pass' as const),
-    },
-    {
-      label: '차폐선(Shielding) 특례',
-      value: hasFlightSafetyZone ? '적용 가능 (자연능선 차폐)' : '해당 없음',
-      status: 'pass' as const,
-    },
-  ];
+  const check = (l: string, fs: typeof findings, hit: 'warn' | 'block') => ({
+    label: l,
+    value: !landUse ? '미확인' : fs.length ? `지정 (필지 ${Math.max(...fs.map((f) => f.parcels))}/${landUse.checked}곳)` : '지정 없음',
+    status: !landUse ? ('warn' as const) : fs.length ? hit : ('pass' as const),
+  });
 
   return {
-    classification,
-    zoneName,
-    subZones,
-    statute,
+    ...base,
     jurisdiction,
-    feasibility,
-    feasibilityText,
-    feasibilityDescription,
-    badgeVariant,
-    hasFlightSafetyZone,
-    airfield: matchedAirfield,
-    distanceToAirfieldKm,
-    maxSurfaceHeight,
-    maxSeaLevelHeight,
-    recommendedFloors,
-    shieldingContourApplicable: hasFlightSafetyZone,
+    hasFlightSafetyZone: flight.length > 0,
+    assumedCeilingM: 45,
     officialOpinionDraft,
-    keyCheckpoints,
+    findings,
+    keyCheckpoints: [
+      check('통제보호구역', controlled, 'block'),
+      check('제한보호구역', military.filter((f) => f.stance !== 'negative'), 'warn'),
+      check('비행안전구역', flight, 'warn'),
+      check('그 밖의 행위제한', others, 'warn'),
+    ],
   };
 }

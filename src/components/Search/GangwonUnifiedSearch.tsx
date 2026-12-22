@@ -202,7 +202,7 @@ export const GangwonUnifiedSearch: React.FC<GangwonUnifiedSearchProps> = ({
               <Sparkles className="w-3 h-3 text-emerald-400" />
               강원 18개 시·군 통합 & 시맨틱 검색 ({results.length})
             </span>
-            <span className="text-slate-400 font-mono text-[9px]">클릭 시 즉시 3D 비행 & 온톨로지 분석</span>
+            <span className="text-slate-400 font-mono text-[9px]">클릭하면 해당 위치로 이동</span>
           </div>
 
           <div className="py-1">
