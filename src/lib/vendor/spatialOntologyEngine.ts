@@ -133,7 +133,8 @@ export class SpatialOntologyEngine {
     const areaPyeong = Math.round(areaSqm / 3.30578);
 
     // 경사도 수치 파싱
-    let slopeDeg = input.averageSlopeDeg ?? 4.2;
+    // 경사 미확인이면 판정을 보류한다(예전엔 4.2°를 가정해 '평탄지'로 단정했음)
+    let slopeDeg: number | null = input.averageSlopeDeg ?? null;
     if (matchedSite && matchedSite.averageSlope) {
       const match = matchedSite.averageSlope.match(/([0-9.]+)/);
       if (match) slopeDeg = parseFloat(match[1]);
@@ -173,6 +174,7 @@ export class SpatialOntologyEngine {
     } else if (
       matchedSite &&
       (matchedSite.currentStatus.includes('반환 완료') || matchedSite.currentStatus.includes('이전 완료')) &&
+      slopeDeg != null &&
       slopeDeg <= 8.0
     ) {
       verdict = 'GREEN';
@@ -181,13 +183,15 @@ export class SpatialOntologyEngine {
     }
 
     // 3. 지형 및 산지전용 가용성 추론
-    let slopeFeasibility: 'EXCELLENT' | 'CONDITIONAL' | 'RESTRICTED' = 'EXCELLENT';
-    let slopeDescription = `평균 경사도 ${slopeDeg.toFixed(1)}° (평탄지, 토공 균형 우수 및 산지전용허가 법정 기준 충족)`;
-    if (slopeDeg > 15.0) {
+    let slopeFeasibility: 'EXCELLENT' | 'CONDITIONAL' | 'RESTRICTED' = slopeDeg == null ? 'CONDITIONAL' : 'EXCELLENT';
+    let slopeDescription = slopeDeg == null
+      ? '평균 경사도 미확인 (DEM 조회 실패) — 산지관리법 15° 기준 판단 보류'
+      : `평균 경사도 ${slopeDeg.toFixed(1)}° (평탄지, 토공 균형 우수 및 산지전용허가 법정 기준 충족)`;
+    if (slopeDeg != null && slopeDeg > 15.0) {
       slopeFeasibility = 'CONDITIONAL';
       slopeDescription = `평균 경사도 ${slopeDeg.toFixed(1)}° (산지관리법 제14조 15도 기준 초과 ➔ 옹벽·사면 보강 및 단차 설계 필요)`;
     }
-    if (slopeDeg > 25.0) {
+    if (slopeDeg != null && slopeDeg > 25.0) {
       slopeFeasibility = 'RESTRICTED';
       slopeDescription = `평균 경사도 ${slopeDeg.toFixed(1)}° (산지관리법상 급경사지 보전산지 ➔ 전용 제한구역 저촉)`;
     }
@@ -317,7 +321,7 @@ export class SpatialOntologyEngine {
         label: siteName,
         type: 'site',
         color: '#10b981',
-        badge: `${areaPyeong.toLocaleString()}평 / EL.${(input.groundElevationM || 135).toFixed(0)}m`,
+        badge: `${areaPyeong.toLocaleString()}평 / EL.${input.groundElevationM == null ? '미확인' : `${input.groundElevationM.toFixed(0)}m`}`,
       },
       {
         id: 'node-restriction',

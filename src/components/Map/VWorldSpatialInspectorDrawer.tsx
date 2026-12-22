@@ -2,6 +2,8 @@
 
 import React, { useState, useMemo, useEffect } from 'react';
 import { useMapStore } from '@/store/useMapStore';
+import { buildSiteOpinions, type Stance } from '@/utils/siteOpinions';
+import { analyzeAccessibility } from '@/utils/infrastructureAnalysis';
 import { getGangwon18MilitarySiteById } from '@/constants/gangwon18MilitarySites';
 import {
   SpatialOntologyEngine,
@@ -175,12 +177,28 @@ export const VWorldSpatialInspectorDrawer: React.FC<VWorldInspectorProps> = ({
   const maxVlRat = cadastralReport?.zoningReport?.maxVlRat || raw.vlRat || 250;
   const zoningFeasibility = cadastralReport?.zoningReport?.feasibility || '법정 건폐율·용적률 준수 시 일반 개발 행위 허가 구역';
 
-  const elevM = cadastralReport?.accessibilityReport?.elevationM || 135;
-  const slopeDeg = cadastralReport?.accessibilityReport?.averageSlopeDeg || 4.2;
-  const slopeGrade = cadastralReport?.accessibilityReport?.slopeGrade || '완경사지 (개발적지)';
-  const arterialDist = cadastralReport?.accessibilityReport?.arterialRoadDistanceM || 45;
+  // 실측값이 없으면 null(예전 기본값 135m·4.2°·45m를 실측처럼 보여 줬음). 0m·0°도 실제 값이므로 ??를 쓴다
+  const elevM: number | null = cadastralReport?.accessibilityReport?.elevationM ?? null;
+  const slopeDeg: number | null = cadastralReport?.accessibilityReport?.averageSlopeDeg ?? null;
+  const slopeGrade = cadastralReport?.accessibilityReport?.slopeGrade || (cadastralReport ? '미확인' : '조회 중');
+  const arterialDist: number | null = cadastralReport?.accessibilityReport?.arterialRoadDistanceM ?? null;
   const nearestBridge = cadastralReport?.accessibilityReport?.nearestBridge;
   const nearestTunnel = cadastralReport?.accessibilityReport?.nearestTunnel;
+
+  // [국토교통부 토지 실거래가] PNU 앞 5자리(시·군 코드)와 주소의 읍·면·동으로 최근 12개월 거래를 받는다
+  const [tradeData, setTradeData] = useState<any | null>(null);
+  const tradePnu = String(cadastralReport?.target?.pnu || landPriceApiData?.target?.pnu || raw.pnu || '');
+  const tradeUmd = String(landPriceApiData?.target?.address || address || '').split(/\s+/).find((t) => /(동|읍|면)$/.test(t) && !/특별자치도|도$/.test(t)) || '';
+  useEffect(() => {
+    if (!isOpen || !/^\d{5}/.test(tradePnu)) return;
+    let alive = true;
+    setTradeData(null);
+    fetch(`/api/land-trades?lawdCd=${tradePnu.slice(0, 5)}&umdNm=${encodeURIComponent(tradeUmd)}&months=12`)
+      .then((r) => r.json())
+      .then((d) => { if (alive) setTradeData(d); })
+      .catch(() => { if (alive) setTradeData({ success: false, status: 'error' }); });
+    return () => { alive = false; };
+  }, [isOpen, tradePnu, tradeUmd]);
 
   // [실시간 V-World 개별공시지가 API 백그라운드 호출]
   useEffect(() => {
@@ -286,6 +304,37 @@ export const VWorldSpatialInspectorDrawer: React.FC<VWorldInspectorProps> = ({
     targetFAR,
   ]);
 
+  // [다관점 종합 판단] 데이터가 없는 관점은 '판단 불가'로 남긴다
+  const siteOpinions = useMemo(() => {
+    const center = (militarySite?.center || selectedBuilding?.center || cadastralReport?.target?.coords) as [number, number] | undefined;
+    const access = center ? analyzeAccessibility(center) : null;
+    const row = (c: string) => access?.rows.find((r) => r.category === c);
+    const lp = landPriceApiData?.landPrice;
+    const liveZone = landPriceApiData?.zoning?.zoneName;
+    return buildSiteOpinions({
+      officialPricePerSqm: lp?.pricePerSqm ?? null,
+      officialPriceRealtime: Boolean(landPriceApiData?.sourceMeta?.isRealtimeVworld || landPriceApiData?.siteParcelSummary),
+      priceHistory: lp?.history ?? [],
+      trade: tradeData
+        ? tradeData.success
+          ? { status: tradeData.status, medianPerSqm: tradeData.stats?.medianPerSqm ?? null, count: tradeData.stats?.count ?? 0, scope: tradeData.scope, period: tradeData.period }
+          : { status: tradeData.status || 'error', medianPerSqm: null, count: 0, scope: '' }
+        : null,
+      assumedRealizationMultiplier: realizationMultiplier,
+      bcRatio: lp?.pricePerSqm ? compensationAnalysis.financialSummary.bcRatio : null,
+      compensationTotalText: lp?.pricePerSqm ? compensationAnalysis.valuation3Tier.tier3.totalAmountFormatted : null,
+      zoneName: cadastralReport?.zoningReport?.zoneName || raw['용도지역'] || (liveZone && !liveZone.includes('조회 실패') ? liveZone : null),
+      maxVlRat: cadastralReport?.zoningReport?.maxVlRat ?? null,
+      slopeDeg,
+      elevationM: elevM,
+      nearestIcKm: row('expressway_ic')?.distanceKm ?? null,
+      nearestIcName: row('expressway_ic')?.facilityName ?? null,
+      nearestRailKm: row('railway_ktx')?.distanceKm ?? null,
+      nearestRailName: row('railway_ktx')?.facilityName ?? null,
+      isMilitarySite: Boolean(militarySite),
+    });
+  }, [militarySite, selectedBuilding?.center, cadastralReport, landPriceApiData, tradeData, realizationMultiplier, compensationAnalysis, raw, slopeDeg, elevM]);
+
   // NVIDIA Auto-Ontology 복합 인허가 & 규제 지식 그래프 리포트
   const ontologyReport = useMemo(() => {
     if (!isOpen || (!selectedBuilding && !cadastralReport)) {
@@ -296,9 +345,9 @@ export const VWorldSpatialInspectorDrawer: React.FC<VWorldInspectorProps> = ({
       pnu: pnu !== '-' ? pnu : undefined,
       address: address !== '-' ? address : titleName,
       areaSqm: militarySite?.areaSqm || parcelAreaSqm || totalAreaSqm || 33000,
-      averageSlopeDeg: slopeDeg,
+      averageSlopeDeg: slopeDeg ?? undefined,
       currentZoning: zoneName,
-      groundElevationM: elevM,
+      groundElevationM: elevM ?? undefined,
     });
   }, [
     isOpen,
@@ -494,6 +543,36 @@ export const VWorldSpatialInspectorDrawer: React.FC<VWorldInspectorProps> = ({
           {/* ===================================================================
               [💰 토지가격 & 토지보상·기부대양여 분석 섹션]
               =================================================================== */}
+          {(activeTab === 'all' || activeTab === 'compensation') && (
+            <div className="bg-[#0b1a14] p-3 rounded-xl border border-sky-500/40 space-y-2">
+              <div className="flex items-center justify-between text-[11px] font-bold text-sky-300">
+                <span>다관점 종합 판단 (참고 의견)</span>
+                <span className="text-[9.5px] font-mono text-slate-400">규칙 기반 · 감정평가 아님</span>
+              </div>
+              <div className="text-[11px] font-semibold text-white bg-[#0f2a20] rounded-lg px-2.5 py-1.5 border border-sky-800/50">{siteOpinions.summary}</div>
+              <ul className="space-y-1.5">
+                {siteOpinions.opinions.map((o) => {
+                  const [label, cls] = ({ positive: ['긍정', 'text-emerald-300 border-emerald-600/60 bg-emerald-950/60'], caution: ['주의', 'text-amber-300 border-amber-600/60 bg-amber-950/50'], negative: ['부정', 'text-rose-300 border-rose-600/60 bg-rose-950/50'], unknown: ['판단 불가', 'text-slate-400 border-slate-600/60 bg-slate-900/60'] } as Record<Stance, [string, string]>)[o.stance];
+                  return (
+                    <li key={o.perspective} className="text-[10.5px] leading-snug bg-[#0c1611] rounded-lg p-2 border border-[#1b2f23]">
+                      <div className="flex items-start gap-1.5">
+                        <span className={`shrink-0 px-1.5 py-0.5 rounded border text-[9.5px] font-bold ${cls}`}>{label}</span>
+                        <span className="font-bold text-slate-300 shrink-0">{o.perspective}</span>
+                        <span className="text-slate-100">{o.headline}</span>
+                      </div>
+                      {o.evidence.length > 0 && (
+                        <ul className="mt-1 ml-1 list-disc list-inside text-[10px] text-slate-400">
+                          {o.evidence.map((e) => <li key={e}>{e}</li>)}
+                        </ul>
+                      )}
+                      <div className="mt-0.5 text-[9.5px] text-slate-500">출처: {o.source}</div>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          )}
+
           {(activeTab === 'all' || activeTab === 'compensation') && (
             <div className="bg-[#0e2218] p-3 rounded-xl border border-emerald-500/40 ring-1 ring-emerald-500/20 space-y-3">
               {/* 상단 4대 핵심 요약 배지 */}
@@ -1176,23 +1255,23 @@ export const VWorldSpatialInspectorDrawer: React.FC<VWorldInspectorProps> = ({
                   <Truck className="w-3.5 h-3.5 text-blue-400" />
                   [3] 지형 표고 & 인프라 접근성
                 </span>
-                <span className="text-[9.5px] font-mono text-slate-400">EL. {elevM} m</span>
+                <span className="text-[9.5px] font-mono text-slate-400">{elevM == null ? '표고 미확인' : `EL. ${elevM} m`}</span>
               </div>
 
               <div className="grid grid-cols-2 gap-2 text-[10.5px] bg-[#0c1611] p-2.5 rounded-lg border border-[#1b2f23]">
                 <div>
                   <span className="text-slate-400 block text-[9.5px]">해발 표고</span>
-                  <span className="font-mono font-bold text-white text-xs">EL. {elevM} m</span>
+                  <span className="font-mono font-bold text-white text-xs">{elevM == null ? '미확인' : `EL. ${elevM} m`}</span>
                 </div>
                 <div>
                   <span className="text-slate-400 block text-[9.5px]">평균 경사도</span>
                   <span className="font-mono font-bold text-emerald-300 text-xs">
-                    {slopeDeg}° ({slopeGrade})
+                    {slopeDeg == null ? slopeGrade : `${slopeDeg}° (${slopeGrade})`}
                   </span>
                 </div>
                 <div>
                   <span className="text-slate-400 block text-[9.5px]">간선도로 접근 거리</span>
-                  <span className="font-mono font-bold text-cyan-300 text-xs">약 {arterialDist} m</span>
+                  <span className="font-mono font-bold text-cyan-300 text-xs">{arterialDist == null ? '자료 없음' : `약 ${arterialDist} m`}</span>
                 </div>
                 <div>
                   <span className="text-slate-400 block text-[9.5px]">인근 대교</span>

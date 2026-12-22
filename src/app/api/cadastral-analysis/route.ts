@@ -16,6 +16,7 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
+import { terrainAt } from '@/utils/server/terrariumDem';
 import fs from 'fs';
 import path from 'path';
 import * as turf from '@turf/turf';
@@ -380,9 +381,10 @@ export async function GET(req: NextRequest) {
     }
   }
 
-  // 지형 표고 및 평균 경사도 추정
-  const baseElev = region?.densityType === 'highland_rural' ? 720 : region?.densityType === 'mountain_basin' ? 240 : 135;
-  const slopeDeg = Math.round((Math.abs(Math.sin(lat * 100) + Math.cos(lng * 100)) * 6.5 + 3.2) * 10) / 10;
+  // 실측 표고·경사: Terrarium DEM(약 30m 격자)에서 읽는다. 실패하면 null(값을 지어내지 않음)
+  const terrain = await terrainAt(lng, lat);
+  const baseElev = terrain?.elevationM ?? null;
+  const slopeDeg = terrain?.slopeDeg ?? null;
 
   // ---------------------------------------------------------------------------
   // [최종 4대 실측 분석 리포트 구조화 반환]
@@ -434,7 +436,8 @@ export async function GET(req: NextRequest) {
     accessibilityReport: {
       elevationM: baseElev,
       averageSlopeDeg: slopeDeg,
-      slopeGrade: slopeDeg < 10 ? '완경사 (개발 용이)' : slopeDeg < 20 ? '중경사 (토공 절성토 필요)' : '급경사 (보전 필요)',
+      slopeGrade: slopeDeg == null ? '미확인 (DEM 조회 실패)' : slopeDeg < 10 ? '완경사 (개발 용이)' : slopeDeg < 20 ? '중경사 (토공 절성토 필요)' : '급경사 (보전 필요)',
+      terrainSource: terrain ? 'Terrarium DEM (약 30m 격자, 반경 60m 경사)' : null,
       nearestBridge: {
         name: nearestBridge.name,
         distanceM: nearestBridge.distanceM,
@@ -443,7 +446,7 @@ export async function GET(req: NextRequest) {
         name: nearestTunnel.name,
         distanceM: nearestTunnel.distanceM,
       },
-      arterialRoadDistanceM: Math.min(nearestBridge.distanceM, 280),
+      arterialRoadDistanceM: null, // 실측 도로망 거리 자료 없음(예전엔 교량 거리로 지어냈음)
     },
     // 하이라이트용 필지 GeoJSON Feature (하늘색/황색 네온 경계선 매핑)
     parcelFeature,
