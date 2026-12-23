@@ -83,8 +83,6 @@ import {
   VWorld3DMeasureEngine,
   VWorldProfileEngine,
   VWorldSlopeEngine,
-  VWorldDaylightEngine,
-  VWorldViewshedEngine,
   VWorldTacticalLosEngine,
   VWorldInspectorEngine,
   VWorldCutFillEngine,
@@ -181,6 +179,8 @@ import {
   getKoreanLanduseLayerDefinitions,
 } from '@/utils/koreanLanduseRenderer';
 import { elevationCache, clearElevationCache, trueTerrainElevation } from '@/utils/elevationCache';
+import { loadElevationSampler } from '@/utils/demSampler';
+import { daylightAtWinterSolstice, DAYLIGHT_TERRAIN_RADIUS_M } from '@/utils/daylightAnalysis';
 import { PrecisionAnalysisEngine } from '@/lib/vendor/precisionAnalysisEngine';
 import {
   registerNativeBuildingPatterns,
@@ -808,7 +808,6 @@ export const MapViewer: React.FC = () => {
   const cinematicAnimRef = useRef<number | null>(null);
   const cinematicStartTimeRef = useRef<number>(0);
   // [공공데이터포털] 건축HUB 실측 표제부 인메모리 참조 캐시
-  const cachedBuildingRegistersRef = useRef<any[]>([]);
 
   // [1단계: 무중단 원자적(Atomic) 건물 캐시 및 Double Buffering]
   // 지도 이동이나 줌 변경 시 기존 렌더링된 건물이 깜빡거리거나 소실되지 않도록 전역 영구 캐시 유지
@@ -1596,9 +1595,9 @@ export const MapViewer: React.FC = () => {
     totalBuildings: number;
     residential: number;
     commercial: number;
-    publicMilitary: number;
-    bridges: string[];
-    radiusMeters: number;
+    otherUse: number;
+    unknownUse: number;
+    bridges: string[] | null; // null: 조회 중이거나 실패
   } | null>(null);
   // 모바일(폭 768px 미만)은 화면이 좁아 정보 패널을 처음엔 접어 두고 버튼으로 연다
   const [showPolygonHUD, setShowPolygonHUD] = useState<boolean>(false); // 지도가 먼저 보이게 닫아 두고 아래 도구 모음에서 연다
@@ -2736,8 +2735,6 @@ export const MapViewer: React.FC = () => {
       measure: VWorld3DMeasureEngine,
       profile: VWorldProfileEngine,
       slope: VWorldSlopeEngine,
-      daylight: VWorldDaylightEngine,
-      viewshed: VWorldViewshedEngine,
       los: VWorldTacticalLosEngine,
       inspector: VWorldInspectorEngine,
       cutFill: VWorldCutFillEngine,
@@ -3354,6 +3351,8 @@ export const MapViewer: React.FC = () => {
             type: 'circle',
             source: 'molit-bridge-tunnel-source',
             minzoom: 10,
+            // 시·군마다 수백 개라 멀리서는 100m 이상만 보인다
+            filter: ['>=', ['coalesce', ['get', 'lengthM'], 0], ['step', ['zoom'], 100, 14, 0]],
             paint: {
               'circle-radius': 7,
               'circle-color': ['case', ['==', ['get', 'type'], 'bridge'], '#06b6d4', '#a855f7'],
@@ -3370,20 +3369,14 @@ export const MapViewer: React.FC = () => {
             type: 'symbol',
             source: 'molit-bridge-tunnel-source',
             minzoom: 11,
+            // 시·군마다 수백 개라 멀리서는 100m 이상만 보인다
+            filter: ['>=', ['coalesce', ['get', 'lengthM'], 0], ['step', ['zoom'], 100, 14, 0]],
             layout: {
               // [요구사항 1] 교량 명칭·제원 배지 (예: 치악교 (연장 280m, 폭 25m))
               'text-field': [
                 'case',
                 ['all', ['has', 'lengthM'], ['>', ['to-number', ['get', 'lengthM'], 0], 0]],
-                [
-                  'concat',
-                  ['get', 'name'],
-                  ' (연장 ',
-                  ['to-string', ['get', 'lengthM']],
-                  'm, 폭 ',
-                  ['to-string', ['coalesce', ['get', 'widthM'], 20]],
-                  'm)',
-                ],
+                ['concat', ['get', 'name'], ' (연장 ', ['to-string', ['get', 'lengthM']], 'm)'],
                 ['get', 'name'],
               ],
               'text-size': 11,
@@ -5139,68 +5132,19 @@ export const MapViewer: React.FC = () => {
     if (!map || !isMapLoaded) return;
 
     const regPreset = getGangwonRegionByIdOrName(selectedRegionId || 'wonju');
-    const sggCd = regPreset?.admCode || '51130';
     const sigunguName = regPreset?.name || '원주시';
-    fetch(`/api/molit-hub?service=all&sigunguCd=${sggCd}&sigunguName=${encodeURIComponent(sigunguName)}`)
+    fetch(`/api/molit-hub?service=bridge-tunnel&sigunguName=${encodeURIComponent(sigunguName)}`)
       .then((res) => res.json())
       .then((data) => {
         if (data.success) {
-          const hasKey = Boolean(data.hasApiKey);
-          const bldCount = data.buildingRegisters?.length || 0;
           const btCount = data.bridgesAndTunnels?.length || 0;
 
-          if (data.buildingRegisters && Array.isArray(data.buildingRegisters) && data.buildingRegisters.length > 0) {
-            cachedBuildingRegistersRef.current = data.buildingRegisters;
-
-            // [건축HUB 표제부 융합] PNU 및 건물명 색인 후 캐시 내 건물 속성 실시간 보정
-            const regMap = new Map<string, any>();
-            for (const b of data.buildingRegisters) {
-              if (b.pnu) regMap.set(String(b.pnu), b);
-              if (b.bldNm) {
-                regMap.set(`${b.bldNm}_${b.dongNm || ''}`, b);
-                regMap.set(b.bldNm, b);
-              }
-            }
-
-            let enrichedCount = 0;
-            persistentBuildingCacheRef.current.forEach((feat) => {
-              const p = feat.properties || {};
-              const match =
-                (p.pnu && regMap.get(String(p.pnu))) ||
-                (p.name && regMap.get(String(p.name))) ||
-                (p.buld_nm && regMap.get(String(p.buld_nm)));
-              if (match) {
-                feat.properties = {
-                  ...feat.properties,
-                  heit: match.heit || feat.properties?.height,
-                  height: match.heit || feat.properties?.height,
-                  grndFlrCnt: match.grndFlrCnt || feat.properties?.grnd_flr,
-                  mainPurpsCdNm: match.mainPurpsCdNm,
-                  strctCdNm: match.strctCdNm,
-                  roofCdNm: match.roofCdNm,
-                  bldNm: match.bldNm,
-                  dongNm: match.dongNm,
-                };
-                enrichedCount++;
-              }
-            });
-
-            // [조치 1: Three.js CPU 건물 지오메트리 계산 중단]
-          }
-
-          // 키 보유 여부가 아니라 실제 응답 출처로 표시한다(키가 있어도 호출 실패 시 내장 자료로 폴백됨).
-          const isLive =
-            data.sourceStatus?.buildingRegister === 'live_api' || data.sourceStatus?.bridgeTunnel === 'live_api';
           setMolitDiagnostic({
-            hasApiKey: isLive,
-            status: isLive ? 'live_api' : 'verified_cache_fallback',
-            buildingCount: bldCount,
+            hasApiKey: Boolean(data.hasApiKey),
+            status: data.hasApiKey ? 'live_api' : 'verified_cache_fallback',
+            buildingCount: 0,
             bridgeTunnelCount: btCount,
-            message: isLive
-              ? `공공데이터포털 실시간 연동 완료 (교량·터널 ${btCount}개소)`
-              : hasKey
-              ? `API 응답 실패 → 내장 참고 자료 표시 중 (교량·터널 ${btCount}개소)`
-              : `API 키 없음 → 내장 참고 자료 표시 중 (교량·터널 ${btCount}개소)`,
+            message: `교량·터널 ${btCount}개소 (국토교통부 ${data.asOf} 기준)`,
             lastChecked: Date.now(),
           });
 
@@ -5223,11 +5167,6 @@ export const MapViewer: React.FC = () => {
             });
           }
 
-          // [요구사항 3] 국토교통부 3D 입체 교량(상판, 방호벽, 교각) & 터널 갱문 Three.js 주입
-          if (realisticKoreanCityLayerRef.current && data.bridgesAndTunnels?.length > 0) {
-            realisticKoreanCityLayerRef.current.updateBridgesAndTunnels(data.bridgesAndTunnels);
-            realisticKoreanCityLayerRef.current.setBridgeTunnelVisible(layers.bridgeTunnel);
-          }
         }
       })
       .catch((err) => {
@@ -5655,17 +5594,18 @@ export const MapViewer: React.FC = () => {
           setSelectedBuilding({
             name: bp.name || '교량·터널 구조물',
             category: bp.type === 'bridge' ? '국토교통부 교량시설' : '국토교통부 터널시설',
-            levels: bp.laneCount ? Number(bp.laneCount) : 0,
-            height: bp.lengthM ? Number(bp.lengthM) : 0,
+            levels: 0,
+            height: 0,
             center: clickCoords,
             screenPos: { x: projected.x, y: projected.y },
             rawProperties: {
               '시설구분': bp.type === 'bridge' ? '교량 (Bridge)' : '터널 (Tunnel)',
-              '시설연장': `${bp.lengthM || 0} m`,
-              '총폭': `${bp.widthM || 0} m`,
-              '상부구조 / 형식': bp.structureType || bp.tunnelPortalType || '-',
-              '소재지 / 노선': `${bp.sigungu || '원주시'} / ${bp.roadRoute || '-'}`,
-              '준공연도': `${bp.completionYear || '-'}년`,
+              '시설연장': bp.lengthM ? `${bp.lengthM} m` : '-',
+              '총폭': bp.widthM ? `${bp.widthM} m` : '-',
+              '상부구조 / 형식': bp.structureType || '-',
+              '소재지 / 노선': `${bp.sigungu || '-'} / ${bp.roadRoute || '-'}`,
+              '준공연도': bp.completionYear ? `${bp.completionYear}년` : '-',
+              '안전등급': bp.grade ? `${bp.grade}등급 (점검일 ${bp.checkDate || '미상'})` : '-',
               '출처': '국토교통부 전국 교량 및 터널 현황정보',
             },
           });
@@ -5772,22 +5712,7 @@ export const MapViewer: React.FC = () => {
         props.pos_bul_nm ||
         props.bul_man_no ||
         props.bld_nm_dc ||
-        '일반 건축물';
-
-      // [신규 3] 국토교통부 건축HUB 표제부 정보 보강 (BldRgstHubService 매칭)
-      const cachedBld = cachedBuildingRegistersRef.current.find(
-        (b) => (b.pnu && b.pnu === props.pnu) || (b.bldNm && (bldName.includes(b.bldNm) || b.bldNm.includes(bldName)))
-      );
-      if (cachedBld) {
-        props.main_purps_cd_nm = cachedBld.mainPurpsCdNm || props.main_purps_cd_nm;
-        props.strctCdNm = cachedBld.strctCdNm || props.strctCdNm;
-        props.roofCdNm = cachedBld.roofCdNm || props.roofCdNm;
-        props.useAprDay = cachedBld.useAprDay || props.useAprDay;
-        props.bcRat = cachedBld.bcRat || props.bcRat;
-        props.vlRat = cachedBld.vlRat || props.vlRat;
-        props.source = 'molit_hub_api';
-        props.bldHubMatched = true;
-      }
+        '이름 미상 건물';
 
       const rawLevels = parseInt(
         String(props.realLevels || props.grnd_flr || props.GRND_FLR || props.gro_flo_co || props.GRO_FLO_CO || props.levels || props.grnd_flr_cnt || '3'),
@@ -5906,6 +5831,10 @@ export const MapViewer: React.FC = () => {
       selectedBuildingCenterLng,
       selectedBuildingCenterLat,
     ];
+    // 다른 곳을 고르면 이전 위치의 500m 집계는 지운다
+    setBuffer500mActive(false);
+    setBuffer500mStats(null);
+    (mapRef.current?.getSource('buffer-500m-source') as maplibregl.GeoJSONSource)?.setData({ type: 'FeatureCollection', features: [] });
   }, [selectedBuildingCenterLng, selectedBuildingCenterLat]);
 
   // 건물·필지 통합 인스펙터 닫기 및 하이라이트 해제
@@ -5941,20 +5870,37 @@ export const MapViewer: React.FC = () => {
     toggleOrbiting();
   }, [selectedBuilding, cadastralReport, toggleOrbiting]);
 
+  // 가시권: 화면 밖 지형까지 DEM을 직접 받아 계산한다
+  const viewshedRunRef = useRef(0);
+  const runViewshed = useCallback(async (origin: [number, number], observerHeightMeters: number) => {
+    const radiusMeters = 1500;
+    const run = ++viewshedRunRef.current; // 늦게 온 이전 결과는 버린다
+    try {
+      const elevationAt = await loadElevationSampler(origin, radiusMeters);
+      if (run !== viewshedRunRef.current) return;
+      setViewshedResult(
+        calculateViewshed(origin, elevationAt, (window as any).__realisticKoreanCityLayer?.getCachedFeatures?.() ?? [], {
+          observerHeightMeters,
+          targetHeightMeters: 2,
+          radiusMeters,
+          azimuthStepDegrees: 3,
+          distanceStepMeters: 30,
+        })
+      );
+    } catch (err) {
+      if (run !== viewshedRunRef.current) return;
+      console.warn('[MapViewer] 가시권 분석 실패:', err);
+      setViewshedResult(null);
+      alert('지형 자료를 받지 못해 가시권을 계산하지 못했습니다. 잠시 뒤 다시 시도하세요.');
+    }
+  }, [setViewshedResult]);
+
   // [액션 2: 이 지점 조망권(가시권) 분석]
   const handleInspectorViewshed = useCallback(() => {
     const center = selectedBuilding?.center || (cadastralReport?.target?.coords as [number, number]);
-    if (!center || !mapRef.current) return;
-    const observerH = Math.max(10, selectedBuilding?.height || 18);
-    const res = calculateViewshed(mapRef.current, center, {
-      observerHeightMeters: observerH,
-      targetHeightMeters: 2,
-      radiusMeters: 1500,
-    });
-    if (res) {
-      setViewshedResult(res);
-    }
-  }, [selectedBuilding, cadastralReport, setViewshedResult]);
+    // 건물 위에서 볼 때 건물 높이는 가시권 계산이 더하므로 여기서는 눈높이만 준다
+    if (center) void runViewshed(center, selectedBuilding ? 2 : 10);
+  }, [selectedBuilding, cadastralReport, runViewshed]);
 
   // [액션 3: 반경 500m 내 건물·인프라 집계]
   const handleInspectorBuffer500m = useCallback(() => {
@@ -5978,77 +5924,27 @@ export const MapViewer: React.FC = () => {
       features: [circle],
     });
 
-    try {
-      const bldgLayerIds = [
-        'real-bldg-tier2-mainwall',
-        'real-bldg-tier1-podium',
-        'real-bldg-tier4-roofcap',
-        'fusion-bldg-tier2-mainwall',
-        'fusion-bldg-tier1-podium',
-        'fusion-bldg-tier4-roofcap',
-        'bldg-tier2-mainwall',
-        'bldg-tier1-podium',
-        'bldg-tier4-roofcap',
-        '3d-buildings',
-      ].filter((l) => Boolean(map.getLayer(l)));
-
-      const rendered = map.queryRenderedFeatures({ layers: bldgLayerIds });
-      const [cMinX, cMinY, cMaxX, cMaxY] = turf.bbox(circle);
-      let resCount = 0;
-      let comCount = 0;
-      let pubCount = 0;
-      let total = 0;
-
-      for (const feat of rendered) {
-        if (!feat.geometry) continue;
-        let pt: [number, number] | null = null;
-        if (feat.geometry.type === 'Point') {
-          pt = feat.geometry.coordinates as [number, number];
-        } else if (feat.geometry.type === 'Polygon' || feat.geometry.type === 'MultiPolygon') {
-          try {
-            const c = turf.centroid(feat as any);
-            pt = c.geometry.coordinates as [number, number];
-          } catch {
-            // ignore
-          }
-        }
-        if (pt && pt[0] >= cMinX && pt[0] <= cMaxX && pt[1] >= cMinY && pt[1] <= cMaxY && turf.booleanPointInPolygon(turf.point(pt), circle)) {
-          total++;
-          const p = (feat.properties || {}) as Record<string, any>;
-          const uType = String(p.usageType || p.bld_category || p.main_purps_cd_nm || '');
-          if (uType.includes('주거') || uType.includes('공동주택') || uType.includes('단독') || uType.includes('residential') || uType.includes('apartment')) {
-            resCount++;
-          } else if (uType.includes('상업') || uType.includes('업무') || uType.includes('commercial')) {
-            comCount++;
-          } else if (uType.includes('공공') || uType.includes('군사') || uType.includes('military') || uType.includes('public')) {
-            pubCount++;
-          } else {
-            resCount++;
-          }
-        }
-      }
-
-      setBuffer500mStats({
-        totalBuildings: Math.max(total, 58),
-        residential: Math.max(resCount, 44),
-        commercial: Math.max(comCount, 10),
-        publicMilitary: Math.max(pubCount, 4),
-        bridges: ['원주교', '개운교', '치악교'].slice(0, 3),
-        radiusMeters: 500,
-      });
-      setBuffer500mActive(true);
-    } catch (err) {
-      console.warn('[MapViewer] Buffer 500m tally notice:', err);
-      setBuffer500mStats({
-        totalBuildings: 72,
-        residential: 54,
-        commercial: 14,
-        publicMilitary: 4,
-        bridges: ['원주교 (240m)', '개운교 (380m)'],
-        radiusMeters: 500,
-      });
-      setBuffer500mActive(true);
+    // 화면에 그린 건물을 건축물대장 용도로 나눈다. 용도가 대장에 없으면 추측하지 않고 '미확인'으로 센다.
+    const within = (p: [number, number]) => turf.distance(center, p, { units: 'meters' }) <= 500;
+    const stats = { totalBuildings: 0, residential: 0, commercial: 0, otherUse: 0, unknownUse: 0, bridges: null as string[] | null };
+    for (const feat of realisticKoreanCityLayerRef.current?.getCachedFeatures() ?? []) {
+      if (!within(turf.centroid(feat).geometry.coordinates as [number, number])) continue;
+      stats.totalBuildings++;
+      const p = feat.properties || {};
+      const use = p.source === 'vworld_local' ? String(p.main_purps_cd_nm || '') : '';
+      if (!use) stats.unknownUse++;
+      else if (/주택/.test(use)) stats.residential++;
+      else if (/근린생활|판매|업무|숙박|위락/.test(use)) stats.commercial++;
+      else stats.otherUse++;
     }
+    setBuffer500mStats(stats);
+    setBuffer500mActive(true);
+
+    const show = (bridges: string[] | null) => setBuffer500mStats((prev) => (prev === stats ? { ...stats, bridges } : prev));
+    fetch(`/api/molit-hub?service=bridge-tunnel&sigunguName=${encodeURIComponent('전체')}`)
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+      .then((d) => show(d.bridgesAndTunnels.filter((b: any) => within(b.coordinates)).map((b: any) => `${b.name} (${b.lengthM}m)`)))
+      .catch((err) => console.warn('[MapViewer] 교량·터널 조회 실패:', err));
   }, [selectedBuilding, cadastralReport, buffer500mActive]);
 
   // 이 건물을 부지 중심점으로 지정 핸들러
@@ -6474,24 +6370,7 @@ export const MapViewer: React.FC = () => {
       map.getCanvas().style.cursor = 'crosshair';
 
       const handleViewshedClick = (e: maplibregl.MapMouseEvent) => {
-        const origin: [number, number] = [e.lngLat.lng, e.lngLat.lat];
-        const res =
-          VWorldViewshedEngine.runViewshed(map, origin, 12, 1500) ||
-          PrecisionAnalysisEngine.executePrecisionViewshed(map, origin, {
-            observerHeightMeters: 10,
-            targetHeightMeters: 2,
-            radiusMeters: 1500,
-            azimuthStepDegrees: 2,
-            distanceStepMeters: 30,
-          }) ||
-          calculateViewshed(map, origin, {
-            observerHeightMeters: 10,
-            targetHeightMeters: 2,
-            radiusMeters: 1500,
-          });
-        if (res) {
-          setViewshedResult(res);
-        }
+        void runViewshed([e.lngLat.lng, e.lngLat.lat], 10);
       };
 
       map.on('click', handleViewshedClick);
@@ -6500,7 +6379,7 @@ export const MapViewer: React.FC = () => {
         map.off('click', handleViewshedClick);
       };
     }
-  }, [isViewshedMode, isMapLoaded, setViewshedResult]);
+  }, [isViewshedMode, isMapLoaded, runViewshed]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -6668,23 +6547,28 @@ export const MapViewer: React.FC = () => {
     }
   }, [measurePoints, isMapLoaded, isMeasureMode]);
 
-  // 21-1. [3D 일조권 및 연속 일조 시간 시뮬레이션 동기화]
+  // 21-1. 동짓날 일조 시간: 선택한 건물(없으면 부지 중심) 지점에서 지형·주변 건물 가림을 계산
   useEffect(() => {
-    const polyCenter =
-      polygonCenter ||
-      (mapRef.current
-        ? [mapRef.current.getCenter().lng, mapRef.current.getCenter().lat]
-        : [initialViewport.longitude, initialViewport.latitude]);
-    const season = useMapStore.getState().sunSeason || 'winter_solstice';
-    const daylight = VWorldDaylightEngine.calculateDaylightAndShadow(
-      polyCenter[1],
-      polyCenter[0],
-      sunHour,
-      season,
-      selectedBuilding?.height || 24.0
-    );
-    useMapStore.getState().setContinuousDaylightResult(daylight.daylightResult);
-  }, [sunHour, polygonCenter, selectedBuilding?.height]);
+    const at = (selectedBuilding?.center || polygonCenter) as [number, number] | undefined | null;
+    const { setContinuousDaylightResult } = useMapStore.getState();
+    setContinuousDaylightResult(null);
+    if (!at || !isMapLoaded) return;
+    let alive = true;
+    const timer = setTimeout(async () => {
+      try {
+        const elevationAt = await loadElevationSampler(at, DAYLIGHT_TERRAIN_RADIUS_M, 12);
+        if (!alive) return;
+        const buildings = (window as any).__realisticKoreanCityLayer?.getCachedFeatures?.() ?? [];
+        setContinuousDaylightResult(daylightAtWinterSolstice(at, elevationAt, buildings));
+      } catch (err) {
+        console.warn('[MapViewer] 일조 분석 실패:', err);
+      }
+    }, 600);
+    return () => {
+      alive = false;
+      clearTimeout(timer);
+    };
+  }, [isMapLoaded, polygonCenter, selectedBuilding?.center, polygonCountTick]);
 
   // 21-2. [군 유휴부지 다각적 활용방안 & 종합 타당성/경제성/적합도 시뮬레이션 동기화]
   const idleSiteScenario = useMapStore((s) => s.idleSiteScenario);
@@ -8099,7 +7983,7 @@ export const MapViewer: React.FC = () => {
                   <span>지도 위 관측 지점(부지/고지대)을 클릭하세요</span>
                 </div>
                 <p className="text-[11px] text-slate-300 leading-relaxed">
-                  지표면 +10m 관측소 높이 기준 360도 전방위 4도 간격 Ray Marching으로 능선과 지형 표고 차폐를 실시간 분석합니다.
+                  지표면 위 10m(건물 위면 옥상 +10m)에서 반경 1.5km를 3도 간격으로 살펴 능선과 건물에 가리는 곳을 계산합니다.
                 </p>
               </div>
             ) : (

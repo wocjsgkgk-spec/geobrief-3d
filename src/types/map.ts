@@ -286,16 +286,12 @@ export interface Measure3DResult {
 // [3D 일조권 및 연속 일조 시간 분석 결과]
 export type SunSeasonType = 'winter_solstice' | 'equinox' | 'summer_solstice';
 
+/** 동짓날 한 지점의 일조. 참고 기준: 09~15시 연속 2시간 이상 또는 08~16시 합계 4시간 이상 */
 export interface ContinuousDaylightResult {
-  season: SunSeasonType;
-  seasonLabel: string;
-  continuousHours: number;
-  continuousMinutes: number;
-  totalHours: number;
-  totalMinutes: number;
-  status: 'PASS' | 'WARNING' | 'INFRINGED';
-  legalStandard: string;
-  legalVerdict: string;
+  continuousMinutes: number; // 09~15시 중 가장 길게 이어진 일조
+  totalMinutes: number; // 08~16시 합계
+  meetsReference: boolean;
+  buildingCount: number; // 가림 계산에 넣은 반경 300m 건물 수
 }
 
 // [군 유휴부지 사업성 및 다각적 활용방안 타당성 시뮬레이션 결과]

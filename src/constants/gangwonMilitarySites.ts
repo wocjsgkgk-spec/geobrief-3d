@@ -215,9 +215,10 @@ export const GANGWON_MILITARY_SITES: GangwonMilitarySite[] = [
     managingAgency: '국방부 / 춘천시 (미군기지 반환)',
     areaSqm: 540000,
     areaPyeong: 163350,
-    center: [127.7225, 37.886],
-    rotationDeg: 24,
-    polygon: createSitePolygon([127.7225, 37.886], 540000, 1.85, 24),
+    // 연속지적도 근화동·소양로 옛 기지 필지(142필지)의 면적 중심과 장축 방향
+    center: [127.7201, 37.8839],
+    rotationDeg: -69,
+    polygon: createSitePolygon([127.7201, 37.8839], 540000, 2.4, -69),
     entryRoads: [
       {
         name: '춘천역 지하차도 연결간선로',

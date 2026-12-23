@@ -1,14 +1,18 @@
 // 다관점 판단 규칙 자체 검증: node scripts/verify-site-opinions.mjs (Node 22.18+ 타입 제거 실행)
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { registerHooks } from 'node:module';
+import typescript from 'typescript';
 import { buildSiteOpinions } from '../src/utils/siteOpinions.ts';
 import { dominantZoning, isMilitaryZone } from '../src/utils/landUseZones.ts';
+import { developableArea } from '../src/lib/vendor/landCompensationEngine.ts';
 import { pickComparables, pickSalePrice } from '../src/utils/landTradeStats.ts';
 
 const base = {
   officialPricePerSqm: 836200, 
   priceHistory: [{ year: 2024, pricePerSqm: 828200, status: '확정공시' }, { year: 2026, pricePerSqm: 836200, status: '최신공시' }],
   trade: { status: 'connected', comparable: { level: 'near', scope: '무실동', count: 42, q1: 1100000, median: 1300000, q3: 1500000, trades: [] } },
-  salePriceNote: '분양가 평당 1,000만원(시험)', jimok: '대', areaSqm: 12000, bcLow: 1.1, bcHigh: 1.4, bcUpzoned: 1.3, compensationWon: 12000 * 1300000, surroundingsAsOf: '2026-12-22',
+  salePriceNote: '분양가 평당 1,000만원(시험)', jimok: '대', areaSqm: 12000, bcLow: 1.1, bcHigh: 1.4, bcUpzoned: 1.3, bcMarketLand: 1.05, compensationWon: 12000 * 1300000, surroundingsAsOf: '2026-12-22',
   surroundings: [['school', '학교', 0.5], ['hospital', '병원', 1], ['market', '마트·시장', 0.8], ['bus', '버스터미널', 2], ['park', '공원', 2]].map(([kind, label, km]) => ({ kind, label, name: 'ㄱ', km, within1km: 1 })),
   assumedRealizationMultiplier: 1.55, bcRatio: 1.3, compensationTotalText: '10억', zoneName: '제2종일반주거지역', zoneShares: null, maxVlRat: 250,
   slopeDeg: 4, elevationM: 120, nearestIcKm: 3, nearestIcName: '남원주 IC', nearestRailKm: 2, nearestRailName: '원주역', isMilitarySite: false,
@@ -28,7 +32,7 @@ const failed = { comparable: null };
 assert.match(run({ trade: { ...failed, status: 'error' } }).of('시세').headline, /조회 실패/);
 assert.match(run({ trade: { ...failed, status: 'not_registered' } }).of('시세').headline, /미연결/);
 assert.match(run({ trade: { ...failed, status: 'connected' } }).of('시세').headline, /5건 미만/);
-assert.match(run({ slopeDeg: 22, nearestIcKm: 25, bcRatio: 0.8 }).summary, /재검토/);
+assert.match(run({ slopeDeg: 22, nearestIcKm: 25, bcLow: 0.7, bcRatio: 0.8, bcHigh: 0.9 }).summary, /재검토/);
 // 녹지에서는 B/C가 높아도 사업성 긍정으로 말하지 않고, 아파트는 용도변경이 필요하다고 적는다
 const green = run({ zoneName: '자연녹지지역', maxVlRat: 100 });
 assert.equal(green.of('보상·사업성').stance, 'caution');
@@ -69,4 +73,36 @@ const aptMix = [...apt(5, '무실동', 2020, 4033333), ...apt(9, '무실동', 19
 assert.deepEqual(pickSalePrice(aptMix, '무실동', 2026), { scope: '무실동', count: 5, manwonPerPyeong: 1000 });
 assert.equal(pickSalePrice(aptMix, '단계동', 2026).scope, '시·군 전체');
 assert.equal(pickSalePrice(apt(9, '무실동', 1995, 1000000), '무실동', 2026), null);
+// 법정 공원·녹지: 1만㎡ 미만은 없음, 인구가 적으면 최소 비율, 많으면 1인당 면적이 적용된다
+assert.equal(developableArea(9000, 250), 9000);
+assert.equal(Math.round(developableArea(300000, 50)), 273000);
+assert.equal(Math.round(developableArea(310000, 250)), 239448);
+assert.equal(run({ bcLow: 0.84, bcRatio: 0.99, bcHigh: 1.09 }).of('보상·사업성').stance, 'caution');
+// 동짓날 일조: 평지는 기준 충족, 남쪽을 막는 높은 건물·산이 있으면 미달, 북쪽 건물은 영향 없음 (춘천 위도)
+registerHooks({
+  resolve: (id, ctx, next) => next(id.startsWith('.') && !/\.\w+$/.test(id) ? `${id}.ts` : id, ctx),
+  // 벤더링한 straight-skeleton은 enum과 타입 import를 써서 Node의 타입 제거만으로는 못 읽는다
+  load: (url, ctx, next) =>
+    url.includes('/straight-skeleton/')
+      ? { format: 'module', shortCircuit: true, source: typescript.transpileModule(readFileSync(new URL(url), 'utf8'), { compilerOptions: { target: 'ES2022', module: 'ESNext' } }).outputText }
+      : next(url, ctx),
+});
+const { daylightAtWinterSolstice } = await import('../src/utils/daylightAnalysis.ts');
+const here = [127.72, 37.884];
+const wall = (dy, height) => ({ type: 'Feature', properties: { height }, geometry: { type: 'Polygon', coordinates: [[[127.717, 37.884 + dy], [127.723, 37.884 + dy], [127.723, 37.884 + dy + 0.0002], [127.717, 37.884 + dy + 0.0002], [127.717, 37.884 + dy]]] } });
+const sun = (b, elev = () => 80) => daylightAtWinterSolstice(here, elev, b, 2026);
+assert.equal(sun([]).continuousMinutes, 360);
+assert.ok(sun([]).totalMinutes >= 460);
+assert.equal(sun([wall(-0.0005, 60)]).meetsReference, false);
+assert.equal(sun([wall(0.0005, 60)]).continuousMinutes, 360);
+assert.equal(sun([], ([, lat]) => (lat < 37.874 ? 1200 : 80)).totalMinutes < 120, true);
+// ㄱ자 지붕: 변마다 한 면, 면적 합이 평면과 같고 방향이 반대여도 같다. 네모난 평면은 기존 방식(null)
+const { skeletonRoofFaces } = await import('../src/utils/skeletonRoof.ts');
+const ell = [[0, 0], [12, 0], [12, 5], [5, 5], [5, 10], [0, 10]].map(([x, z]) => ({ x, z }));
+for (const ring of [ell, [...ell].reverse()]) {
+  const faces = skeletonRoofFaces(ring);
+  assert.equal(faces.length, 6);
+  assert.ok(Math.abs(Math.max(...faces.flatMap((f) => f.ring.map((p) => p.rise))) - 2.5) < 0.01);
+}
+assert.equal(skeletonRoofFaces([{ x: 0, z: 0 }, { x: 8, z: 0 }, { x: 8, z: 5 }, { x: 0, z: 5 }]), null);
 console.log('판단 규칙 검증 통과');

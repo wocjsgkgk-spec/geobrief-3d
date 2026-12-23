@@ -438,9 +438,10 @@ export function stampBuildingWithMasterData(
   let isRealMeasured = false;
   let source: StampedRealAttributes['source'] = 'metric_inferred';
 
-  const rawName = String(
+  const originalName = String(
     props.name || props.name_ko || props.buld_nm || props.buildingName || props.bldNm || ''
-  ).toLowerCase();
+  ).trim();
+  const rawName = originalName.toLowerCase();
   const isAptKeyword = APT_KEYWORDS.some((kw) => rawName.includes(kw));
   const isExplicitAptTag = Boolean(
     props.building === 'apartments' ||
@@ -536,7 +537,7 @@ export function stampBuildingWithMasterData(
       realRoof = '슬래브지붕';
       realLevels = 16 + (seed % 10); // 16층 ~ 25층
       realHeight = 48.0 + (seed % 28) * 1.0; // 48m ~ 75m
-      realName = rawName || `${district.name} 단지 아파트 10${(seed % 8) + 1}동`;
+      realName = originalName;
     } else if (
       rawName.includes('학교') || rawName.includes('초등') || rawName.includes('중학') || rawName.includes('고등')
     ) {
@@ -545,14 +546,14 @@ export function stampBuildingWithMasterData(
       realRoof = '슬래브지붕';
       realLevels = 3 + (seed % 2); // 3~4층
       realHeight = realLevels * 3.6;
-      realName = rawName || `${district.name} 초등학교 교사동`;
+      realName = originalName;
     } else if (rawName.includes('병원') || rawName.includes('의료원') || rawName.includes('메디컬')) {
       realUse = '의료시설(병원)';
       realStruct = '철근콘크리트조';
       realRoof = '슬래브지붕';
       realLevels = 5 + (seed % 6); // 5~10층
       realHeight = realLevels * 3.5;
-      realName = rawName || `${district.name} 종합의료센터`;
+      realName = originalName;
     } else if (
       zoneStr.includes('공업') || zoneStr.includes('산업') ||
       rawName.includes('공장') || rawName.includes('창고') || rawName.includes('물류')
@@ -562,7 +563,7 @@ export function stampBuildingWithMasterData(
       realRoof = '기타지붕(강판/박공)';
       realLevels = 1 + (seed % 2); // 1~2층
       realHeight = 8.0 + (seed % 5) * 1.0;
-      realName = rawName || `${district.name} 산업물류센터`;
+      realName = originalName;
     } else if (
       rawName.includes('부대') || rawName.includes('사령부') || rawName.includes('막사') || rawName.includes('병영')
     ) {
@@ -571,7 +572,7 @@ export function stampBuildingWithMasterData(
       realRoof = '기타지붕(강판/박공)';
       realLevels = 2 + (seed % 2); // 2~3층
       realHeight = realLevels * 3.3;
-      realName = rawName || `${district.name} 영내 지원시설`;
+      realName = originalName;
     } else if (
       zoneStr.includes('공공') || zoneStr.includes('업무') ||
       rawName.includes('청사') || rawName.includes('시청') || rawName.includes('구청') || rawName.includes('군청') ||
@@ -583,7 +584,7 @@ export function stampBuildingWithMasterData(
       realRoof = '슬래브지붕';
       realLevels = 6 + (seed % 10); // 6~15층
       realHeight = Math.round(realLevels * 3.3 * 10) / 10;
-      realName = rawName || `${district.name} 공공청사오피스`;
+      realName = originalName;
     } else if (
       zoneStr.includes('상업') ||
       rawName.includes('상가') || rawName.includes('빌딩') || rawName.includes('타워') || rawName.includes('프라자') ||
@@ -595,7 +596,7 @@ export function stampBuildingWithMasterData(
       realRoof = '슬래브지붕';
       realLevels = 3 + (seed % 4); // 3~6층
       realHeight = Math.round(realLevels * 3.2 * 10) / 10;
-      realName = rawName || `${district.name} 복합상가빌딩`;
+      realName = originalName;
     } else {
       // 일반 단독/다가구주택 (2~3층)
       realUse = '단독/다가구주택';
@@ -603,7 +604,7 @@ export function stampBuildingWithMasterData(
       realRoof = '기와지붕';
       realLevels = 2 + (seed % 2); // 2~3층
       realHeight = Math.round(realLevels * 3.1 * 10) / 10;
-      realName = rawName || `${district.name} 일반주택`;
+      realName = originalName;
     }
   }
 
@@ -690,7 +691,7 @@ export function stampBuildingWithMasterData(
   props.realUse = realUse;
   props.realStruct = realStruct;
   props.realRoof = realRoof;
-  props.realName = realName || `${district.name} 공간정보 건축물`;
+  props.realName = realName;
   props.realRoofColor = satRoof.hex;
   props.realRoofSlot = satRoof.slot;
   props.realWallSlot = satRoof.wallSlot;

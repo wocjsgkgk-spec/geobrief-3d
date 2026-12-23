@@ -474,12 +474,11 @@ export class ThreeboxBuildingLayer implements maplibregl.CustomLayerInterface {
     // 기존 3D 모델 클리어
     this.clearBuildingGroup();
 
-    // 1. 외부 GLB 또는 /models/ 에셋 로드 시도
+    // 1. 사용자가 지정한 GLB 로드 (기본 모델 파일은 저장소에 없으므로 찾지 않는다)
     let loadedSuccess = false;
-    const targetModelUrl = customUrl || `/models/${presetId}.glb`;
 
     try {
-      const gltf = await this.tryLoadGLTF(targetModelUrl);
+      const gltf = customUrl ? await this.tryLoadGLTF(customUrl) : null;
       if (gltf) {
         this.buildingGroup.add(gltf);
         loadedSuccess = true;
@@ -971,9 +970,8 @@ export class ThreeboxBuildingLayer implements maplibregl.CustomLayerInterface {
 
     // 1. glTF 모델 비동기 로드 시도
     let gltfLoaded = false;
-    const targetUrl = facility.customGltfUrl || `/models/facilities/${facility.presetId}.glb`;
     try {
-      const gltf = await this.tryLoadFacilityGLTF(targetUrl, facility);
+      const gltf = facility.customGltfUrl ? await this.tryLoadFacilityGLTF(facility.customGltfUrl, facility) : null;
       if (gltf) {
         root.add(gltf);
         gltfLoaded = true;

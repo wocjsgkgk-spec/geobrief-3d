@@ -75,9 +75,9 @@ export interface VWorldInspectorProps {
     totalBuildings: number;
     residential: number;
     commercial: number;
-    publicMilitary: number;
-    bridges: string[];
-    radiusMeters: number;
+    otherUse: number;
+    unknownUse: number;
+    bridges: string[] | null;
   } | null;
   onSetSiteCenter: () => void;
 }
@@ -129,8 +129,9 @@ export const VWorldSpatialInspectorDrawer: React.FC<VWorldInspectorProps> = ({
   const raw = selectedBuilding?.rawProperties || {};
   const isBridgeOrTunnel = raw.type === 'bridge' || raw.type === 'tunnel' || raw['시설구분'];
 
+  const shownTab = isBridgeOrTunnel ? 'facility' : activeTab; // 교량·터널은 토지 분석 대상이 아니다
+
   const titleName =
-    raw.realName ||
     (cadastralReport?.buildingReport?.buildingName &&
     cadastralReport.buildingReport.buildingName !== '일반 건축물' &&
     cadastralReport.buildingReport.buildingName !== '미등기/나대지'
@@ -138,9 +139,9 @@ export const VWorldSpatialInspectorDrawer: React.FC<VWorldInspectorProps> = ({
       : selectedBuilding?.name || cadastralReport?.target?.address || '공간정보 객체');
 
   const categoryLabel =
-    raw.realUse ||
+    (cadastralReport?.buildingReport?.status === 'register' && cadastralReport.buildingReport.mainPurpose) ||
+    (raw.realUse && `${raw.realUse} (추정)`) ||
     selectedBuilding?.category ||
-    cadastralReport?.buildingReport?.mainPurpose ||
     cadastralReport?.zoningReport?.zoneName ||
     '건축물·토지';
 
@@ -233,6 +234,7 @@ export const VWorldSpatialInspectorDrawer: React.FC<VWorldInspectorProps> = ({
     if (!center || !center[0] || !center[1]) return;
     const [lng, lat] = center;
 
+    if (isBridgeOrTunnel) { setLandPriceApiData(null); setIsPriceLoading(false); return; }
     let isMounted = true;
     setIsPriceLoading(true);
     setLandPriceApiData(null); // 앞서 본 건물·부지의 가격이 새 대상에 남지 않게
@@ -269,6 +271,7 @@ export const VWorldSpatialInspectorDrawer: React.FC<VWorldInspectorProps> = ({
     selectedBuilding?.center?.[0] ?? cadastralReport?.target?.coords?.[0],
     selectedBuilding?.center?.[1] ?? cadastralReport?.target?.coords?.[1],
     militarySite?.id,
+    isBridgeOrTunnel,
   ]);
 
   // 토지이용계획(실제 지정). 조회 전·실패면 null
@@ -332,6 +335,16 @@ export const VWorldSpatialInspectorDrawer: React.FC<VWorldInspectorProps> = ({
     salePrice?.manwonPerPyeong,
   ]);
 
+  const legalFar: number | null = landPriceApiData?.zoning?.fetched ? landPriceApiData.zoning.maxVlRat : null;
+  const greenSqm = compensationAnalysis.financialSummary.greenSqm;
+  const bcAssumptions = [
+    `용적률 ${targetFAR}%${legalFar && targetFAR > legalFar ? `(현행 상한 ${legalFar}% 초과 — 용도 상향 가정)` : ''}`,
+    salePriceNote,
+    '건축비 ㎡당 232.8만원(국토부 기본형건축비 2026.9)',
+    greenSqm > 0 ? `법정 공원·녹지 ${greenSqm.toLocaleString()}㎡ 제외(도로·학교 용지는 미반영)` : '도로 등 공공용지 미반영',
+    '조성비 평당 280만원·토지 보상배율 1.53·부대비 12%는 가정값',
+  ].join(' · ');
+
   // [다관점 종합 판단] 데이터가 없는 관점은 '판단 불가'로 남긴다
   const { siteOpinions, marketRatio, nearIc, nearRail } = useMemo(() => {
     const center = (militarySite?.center || selectedBuilding?.center || cadastralReport?.target?.coords) as [number, number] | undefined;
@@ -343,9 +356,9 @@ export const VWorldSpatialInspectorDrawer: React.FC<VWorldInspectorProps> = ({
     const knownArea: number | null = militarySite?.areaSqm || Number(cadastralReport?.areaReport?.areaSqm) || null;
     const legalMax = landPriceApiData?.zoning?.fetched ? landPriceApiData.zoning.maxVlRat : maxVlRat;
     const currentFar = Math.min(targetFAR, legalMax ?? targetFAR);
-    const bc = (far: number, salePriceFactor = 1) =>
+    const bc = (far: number, salePriceFactor = 1, landUnitPriceWon?: number) =>
       realPrice
-        ? LandCompensationEngine.calculate({ ...compensationAnalysis.input, targetFAR: far, buildingUnitCostManwon: (salePrice?.manwonPerPyeong ?? 1450) * salePriceFactor }).financialSummary.bcRatio
+        ? LandCompensationEngine.calculate({ ...compensationAnalysis.input, targetFAR: far, landUnitPriceWon, buildingUnitCostManwon: (salePrice?.manwonPerPyeong ?? 1450) * salePriceFactor }).financialSummary.bcRatio
         : null;
     const input: SiteOpinionInput = {
       officialPricePerSqm: realPrice,
@@ -358,6 +371,7 @@ export const VWorldSpatialInspectorDrawer: React.FC<VWorldInspectorProps> = ({
       bcLow: bc(currentFar, 0.85),
       bcHigh: bc(currentFar, 1.1),
       bcUpzoned: bc(targetFAR),
+      bcMarketLand: tradeData?.comparable ? bc(currentFar, 1, tradeData.comparable.median) : null,
       salePriceNote,
       compensationTotalText: realPrice && knownArea ? compensationAnalysis.valuation3Tier.tier3.totalAmountFormatted : null,
       compensationWon: realPrice && knownArea ? compensationAnalysis.valuation3Tier.tier3.breakdown.landCompensation : null,
@@ -405,7 +419,7 @@ ${[...siteOpinions.uses, ...siteOpinions.stakeholders].map((v) => `- [${STANCE_S
 - 토지보상법 제70조 추정 보상금: ${compensationAnalysis.valuation3Tier.tier3.totalAmountFormatted}
 - 추천 취득방식: ${compensationAnalysis.recommendedStrategyLabel}
 - B/C 편익비용비: ${compensationAnalysis.financialSummary.bcRatio} (${compensationAnalysis.financialSummary.feasibilityVerdict})
-  (가정: 용적률 ${targetFAR}%, ${salePriceNote}, 건축비 ㎡당 232.8만원 - 국토부 기본형건축비 2026.9)
+  (가정: ${bcAssumptions})
 
 ■ [토지이용규제]
 ${landUseFindings.map((f) => `- ${f.name}: ${f.note}`).join('\n') || (landUse ? '- 주요 행위제한 지정 없음' : '- 조회하지 못함')}`;
@@ -483,7 +497,7 @@ ${landUseFindings.map((f) => `- ${f.name}: ${f.note}`).join('\n') || (landUse ? 
           </div>
 
           <div className="text-[11px] text-slate-400 font-mono mt-0.5 truncate flex items-center justify-between">
-            <span>PNU: <span className="text-slate-300">{pnu}</span></span>
+            {!isBridgeOrTunnel && <span>PNU: <span className="text-slate-300">{pnu}</span></span>}
             {isPriceLoading && (
               <span className="text-emerald-400 text-[11px] animate-pulse flex items-center gap-1">
                 <Coins className="w-3 h-3 animate-spin" /> 공시지가 API 조회 중...
@@ -533,10 +547,20 @@ ${landUseFindings.map((f) => `- ${f.name}: ${f.note}`).join('\n') || (landUse ? 
               <span>{bufferActive ? '버퍼 해제' : '500m 집계'}</span>
             </button>
           </div>
+          {bufferStats && (
+            <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 rounded-xl border border-[#254232] bg-[#12231b] p-2.5 text-[11px] text-slate-200">
+              <dt className="text-slate-400">반경 500m 건물</dt>
+              <dd className="font-bold">{bufferStats.totalBuildings.toLocaleString()}동</dd>
+              <dt className="text-slate-400">대장 용도</dt>
+              <dd>주거 {bufferStats.residential} · 상업 {bufferStats.commercial} · 기타 {bufferStats.otherUse} · 미확인 {bufferStats.unknownUse}</dd>
+              <dt className="text-slate-400">교량·터널</dt>
+              <dd>{bufferStats.bridges === null ? '확인되지 않음' : bufferStats.bridges.join(', ') || '없음'}</dd>
+            </dl>
+          )}
         </div>
 
         {/* 3. 섹션 탭 필터 (전체 / 토지가격 & 보상방안 / 토지이용규제 / 건축물 / 지적 / 토목) */}
-        <div className="px-2 pt-2 bg-[#091510] border-b border-[#1b3425] flex items-center gap-1 overflow-x-auto flex-shrink-0 no-scrollbar">
+        <div className={`${isBridgeOrTunnel ? 'hidden' : 'flex'} px-2 pt-2 bg-[#091510] border-b border-[#1b3425] items-center gap-1 overflow-x-auto flex-shrink-0 no-scrollbar`}>
           {[
             { id: 'compensation', label: '토지가격 & 보상방안' },
             { id: 'all', label: '전체' },
@@ -565,7 +589,18 @@ ${landUseFindings.map((f) => `- ${f.name}: ${f.note}`).join('\n') || (landUse ? 
           {/* ===================================================================
               [토지가격 & 토지보상·기부대양여 분석 섹션]
               =================================================================== */}
-          {(activeTab === 'all' || activeTab === 'compensation') && (
+          {shownTab === 'facility' && (
+            <dl className="bg-[#0e2218] p-3 rounded-xl border border-emerald-500/40 space-y-1.5 text-[11px]">
+              {['시설구분', '시설연장', '총폭', '상부구조 / 형식', '소재지 / 노선', '준공연도', '안전등급', '출처'].map((k) => raw[k] && (
+                <div key={k} className="flex justify-between gap-3">
+                  <dt className="text-slate-400 flex-shrink-0">{k}</dt>
+                  <dd className="font-semibold text-slate-100 text-right">{raw[k]}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+
+          {(shownTab === 'all' || shownTab === 'compensation') && (
             <div className="bg-[#0b1a14] p-3 rounded-xl border border-sky-500/40 space-y-2">
               <div className="flex items-center justify-between text-[11px] font-bold text-sky-300">
                 <span>다관점 종합 판단 (참고 의견)</span>
@@ -640,7 +675,7 @@ ${landUseFindings.map((f) => `- ${f.name}: ${f.note}`).join('\n') || (landUse ? 
             </div>
           )}
 
-          {(activeTab === 'all' || activeTab === 'compensation') && (
+          {(shownTab === 'all' || shownTab === 'compensation') && (
             <div className="bg-[#0e2218] p-3 rounded-xl border border-emerald-500/40 ring-1 ring-emerald-500/20 space-y-3">
               {/* 상단 4대 핵심 요약 배지 */}
               <div className="flex items-center justify-between text-[11px] font-bold text-emerald-300">
@@ -703,7 +738,7 @@ ${landUseFindings.map((f) => `- ${f.name}: ${f.note}`).join('\n') || (landUse ? 
                     순익 {compensationAnalysis.financialSummary.netProfit.toLocaleString()}억원
                   </span>
                   <span className="text-[11px] text-slate-400 block leading-tight mt-0.5">
-                    가정: 용적률 {targetFAR}%·{salePriceNote}·건축비 ㎡당 232.8만원(국토부 기본형건축비 2026.9)
+                    가정: {bcAssumptions}
                   </span>
                 </div>
               </div>
@@ -925,15 +960,11 @@ ${landUseFindings.map((f) => `- ${f.name}: ${f.note}`).join('\n') || (landUse ? 
                         </span>
                       </div>
                       <div className="bg-[#0b1b13] p-1.5 rounded">
-                        <span className="text-[11px] text-slate-400 block">대체시설 기부비용(양여가액의 78% 가정)</span>
+                        <span className="text-[11px] text-slate-400 block">대체시설 기부비용</span>
                         <span className="font-bold text-amber-300">
-                          약 {compensationAnalysis.strategies.strategyA.donationCost.toLocaleString()}억원
+                          사업별 산정 필요
                         </span>
                       </div>
-                    </div>
-                    <div className="p-1 rounded bg-[#0b1b13] text-[11px] text-slate-300">
-                      <span className="text-amber-400 font-semibold">수지타산 정산: </span>
-                      {compensationAnalysis.strategies.strategyA.settlementMethod}
                     </div>
                   </div>
                 )}
@@ -956,9 +987,6 @@ ${landUseFindings.map((f) => `- ${f.name}: ${f.note}`).join('\n') || (landUse ? 
                     </div>
                     <div className="flex justify-between text-[11px] pt-1 border-t border-slate-800 text-slate-400">
                       <span>예상 소요기간: 협의 7개월 / 수용재결 14개월</span>
-                      <span className="text-amber-300 font-semibold">
-                        재결 시 증액추정 +{compensationAnalysis.strategies.strategyB.projectedAdjudicationIncrease}억원
-                      </span>
                     </div>
                   </div>
                 )}
@@ -1132,7 +1160,7 @@ ${landUseFindings.map((f) => `- ${f.name}: ${f.note}`).join('\n') || (landUse ? 
           )}
 
           {/* [⚖️ 토지이용계획에 등록된 지역·지구와 행위제한] */}
-          {(activeTab === 'all' || activeTab === 'ontology') && (
+          {(shownTab === 'all' || shownTab === 'ontology') && (
             <div className="bg-[#0f2118] p-3 rounded-xl border border-emerald-500/40 space-y-2">
               <div className="flex items-center justify-between text-[11px] font-bold text-emerald-300">
                 <span className="flex items-center gap-1.5">
@@ -1179,7 +1207,7 @@ ${landUseFindings.map((f) => `- ${f.name}: ${f.note}`).join('\n') || (landUse ? 
           )}
 
           {/* [1. 건축물대장 표제부 (국토교통부 API)] */}
-          {(activeTab === 'all' || activeTab === 'bld') && (
+          {(shownTab === 'all' || shownTab === 'bld') && (
             <div className="bg-[#101c15] p-3 rounded-xl border border-[#203728] space-y-2">
               <div className="flex items-center justify-between text-[11px] font-bold text-cyan-300">
                 <span className="flex items-center gap-1.5">
@@ -1236,7 +1264,7 @@ ${landUseFindings.map((f) => `- ${f.name}: ${f.note}`).join('\n') || (landUse ? 
           )}
 
           {/* [2. 연속지적도 & 국토계획법 용도지역] */}
-          {(activeTab === 'all' || activeTab === 'cadastral') && (
+          {(shownTab === 'all' || shownTab === 'cadastral') && (
             <div className="bg-[#101c15] p-3 rounded-xl border border-[#203728] space-y-2">
               <div className="flex items-center justify-between text-[11px] font-bold text-amber-300">
                 <span className="flex items-center gap-1.5">
@@ -1287,7 +1315,7 @@ ${landUseFindings.map((f) => `- ${f.name}: ${f.note}`).join('\n') || (landUse ? 
           )}
 
           {/* [3. 지형 표고 & 인프라 접근성] */}
-          {(activeTab === 'all' || activeTab === 'infra') && (
+          {(shownTab === 'all' || shownTab === 'infra') && (
             <div className="bg-[#101c15] p-3 rounded-xl border border-[#203728] space-y-2">
               <div className="flex items-center justify-between text-[11px] font-bold text-blue-300">
                 <span className="flex items-center gap-1.5">
@@ -1321,7 +1349,7 @@ ${landUseFindings.map((f) => `- ${f.name}: ${f.note}`).join('\n') || (landUse ? 
 
         {/* 5. 드로어 하단 고정 액션 바 */}
         <div className="p-3 bg-[#0a1610] border-t border-[#1f3727] flex items-center gap-2 flex-shrink-0">
-          <button
+          {!isBridgeOrTunnel && <button
             type="button"
             onClick={onSetSiteCenter}
             className="flex-1 py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition-all shadow-lg shadow-emerald-950/70"
@@ -1329,7 +1357,7 @@ ${landUseFindings.map((f) => `- ${f.name}: ${f.note}`).join('\n') || (landUse ? 
           >
             <Target className="w-3.5 h-3.5" />
             <span>개발 부지 지정</span>
-          </button>
+          </button>}
 
           <button
             type="button"
@@ -1422,7 +1450,7 @@ ${landUseFindings.map((f) => `- ${f.name}: ${f.note}`).join('\n') || (landUse ? 
                     순익 {compensationAnalysis.financialSummary.netProfit.toLocaleString()}억원
                   </span>
                   <span className="text-[11px] text-slate-400 block leading-tight mt-0.5">
-                    가정: 용적률 {targetFAR}%·{salePriceNote}·건축비 ㎡당 232.8만원(국토부 기본형건축비 2026.9)
+                    가정: {bcAssumptions}
                   </span>
                 </div>
               </div>
@@ -1503,7 +1531,7 @@ ${landUseFindings.map((f) => `- ${f.name}: ${f.note}`).join('\n') || (landUse ? 
                       <span className="text-[11px] font-mono text-slate-400">국방·군사시설사업법 제12조</span>
                     </div>
                     <p className="text-[11px] text-slate-300">
-                      대체 군사시설을 신축 기부하고 종전 군부대 부지를 양여받는 방식으로 초기 토지매입 현금 지출 0원 달성.
+                      대체 군사시설을 신축 기부하고 종전 군부대 부지를 양여받는 방식. 대체시설 비용이 정해져야 수지를 판단할 수 있음.
                     </p>
                     <div className="bg-[#0b1b13] p-2 rounded-lg font-mono text-[11px] space-y-1">
                       <div className="flex justify-between">
@@ -1511,12 +1539,8 @@ ${landUseFindings.map((f) => `- ${f.name}: ${f.note}`).join('\n') || (landUse ? 
                         <span className="font-bold text-white">약 {compensationAnalysis.strategies.strategyA.transferAssetValue}억원</span>
                       </div>
                       <div className="flex justify-between">
-                        <span className="text-slate-400">대체시설 기부액(78% 가정):</span>
-                        <span className="font-bold text-amber-300">약 {compensationAnalysis.strategies.strategyA.donationCost}억원</span>
-                      </div>
-                      <div className="flex justify-between pt-1 border-t border-slate-800">
-                        <span className="text-slate-400">수지타산 정산차액:</span>
-                        <span className="font-bold text-emerald-400">약 {compensationAnalysis.strategies.strategyA.netSettlementBalance}억원</span>
+                        <span className="text-slate-400">대체시설 기부액:</span>
+                        <span className="font-bold text-amber-300">사업별 산정 필요</span>
                       </div>
                     </div>
                   </div>
@@ -1538,10 +1562,6 @@ ${landUseFindings.map((f) => `- ${f.name}: ${f.note}`).join('\n') || (landUse ? 
                       <div className="flex justify-between">
                         <span className="text-slate-400">협의완료 시 소요기간:</span>
                         <span className="font-bold text-cyan-300">약 7개월 (수용재결 시 14개월)</span>
-                      </div>
-                      <div className="flex justify-between pt-1 border-t border-slate-800">
-                        <span className="text-slate-400">수용재결 시 증액추정:</span>
-                        <span className="font-bold text-amber-400">+{compensationAnalysis.strategies.strategyB.projectedAdjudicationIncrease}억원 (+4.5%)</span>
                       </div>
                     </div>
                   </div>

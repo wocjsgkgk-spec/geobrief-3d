@@ -61,11 +61,11 @@ interface BuildingObstacle {
  * 3D 지형(DEM)과 3D 건물 차폐체를 동시 고려한 360도 레이캐스팅 가시권 분석
  */
 export function runViewshedSimulation(
-  map: MapLibreMap,
   origin: [number, number],
+  elevationAt: (lngLat: [number, number]) => number,
+  buildings: Iterable<GeoJSON.Feature<GeoJSON.Polygon | GeoJSON.MultiPolygon>>,
   options: ViewshedEngineOptions = {}
-): ViewshedResult | null {
-  if (!map || !origin) return null;
+): ViewshedResult {
 
   const {
     observerHeightMeters = 10,
@@ -75,53 +75,16 @@ export function runViewshedSimulation(
     distanceStepMeters = 40,
   } = options;
 
-  // 1. 관측점 지표면 표고 조회
-  let originGroundElevation = 100;
-  if (typeof map.queryTerrainElevation === 'function') {
-    try {
-      const qElev = trueTerrainElevation(map, origin);
-      if (qElev !== null && qElev !== undefined && !isNaN(qElev)) {
-        originGroundElevation = qElev;
-      }
-    } catch {
-      originGroundElevation = 100;
-    }
-  }
+  const originGroundElevation = elevationAt(origin);
 
-  // 2. 주변 3D 건물 차폐체 인덱싱 (60fps 무지연 조회용 캐시)
+  // 주변 건물 차폐체 (화면에 그려진 건물 전체, 반경 밖은 제외)
   const obstacles: BuildingObstacle[] = [];
-  try {
-    const candidateLayers = [
-      'real-bldg-tier2-mainwall',
-      'fusion-bldg-tier2-mainwall',
-      'bldg-tier2-mainwall',
-      '3d-buildings',
-    ].filter((l) => Boolean(map.getLayer(l)));
-
-    if (candidateLayers.length > 0) {
-      const rendered = map.queryRenderedFeatures({ layers: candidateLayers });
-      for (let i = 0; i < rendered.length; i++) {
-        const b = rendered[i];
-        if (b.geometry && (b.geometry.type === 'Polygon' || b.geometry.type === 'MultiPolygon')) {
-          const bbox = turf.bbox(b);
-          const p = (b.properties || {}) as Record<string, any>;
-          const h =
-            parseFloat(p.height || p.hei || p.HEI) ||
-            (parseFloat(p.levels || p.grnd_flr || p.GRND_FLR || 3) * 3.3);
-          if (h > 2.5) {
-            obstacles.push({
-              minLng: bbox[0],
-              minLat: bbox[1],
-              maxLng: bbox[2],
-              maxLat: bbox[3],
-              height: h,
-            });
-          }
-        }
-      }
-    }
-  } catch {
-    // query fallback
+  for (const b of buildings) {
+    const h = Number(b.properties?.realHeight || b.properties?.height) || 0;
+    if (h <= 2.5) continue;
+    const bbox = turf.bbox(b);
+    if (turf.distance(origin, [bbox[0], bbox[1]], { units: 'kilometers' }) * 1000 > radiusMeters) continue;
+    obstacles.push({ minLng: bbox[0], minLat: bbox[1], maxLng: bbox[2], maxLat: bbox[3], height: h });
   }
 
   // 3. 관측점 자체 건물 탑재 여부 확인 (예: 빌딩 옥상, 망루)
@@ -137,8 +100,8 @@ export function runViewshedSimulation(
   const originPoint = turf.point(origin);
   const stepsCount = Math.max(1, Math.floor(radiusMeters / distanceStepMeters));
 
-  let visibleCount = 0;
-  let totalCells = 0;
+  let visibleWeight = 0;
+  let totalWeight = 0;
 
   // 4. 360도 전방위 광선 투사(Ray Marching) - DEM 지형 + 건물 복합 가시성 계산
   for (let az = 0; az < 360; az += azimuthStepDegrees) {
@@ -159,23 +122,7 @@ export function runViewshedSimulation(
         midPoint.geometry.coordinates[1],
       ];
 
-      // 지형 표고
-      let targetGroundElev = originGroundElevation;
-      if (typeof map.queryTerrainElevation === 'function') {
-        try {
-          const qElev = trueTerrainElevation(map, midCoords);
-          if (qElev !== null && qElev !== undefined && !isNaN(qElev) && qElev !== 0) {
-            targetGroundElev = qElev;
-          }
-        } catch {
-          // keep default
-        }
-      }
-      if (targetGroundElev === originGroundElevation) {
-        // DEM 지형 기복 보간
-        const distKm = distMid / 1000;
-        targetGroundElev = originGroundElevation + Math.sin(az * 0.05 + distKm * 2.2) * 9.5;
-      }
+      const targetGroundElev = elevationAt(midCoords);
 
       // 건물 차폐체 충돌 검사
       let bldgHeight = 0;
@@ -195,10 +142,9 @@ export function runViewshedSimulation(
       const currentSightAngle = Math.atan2(deltaElev, distMid);
 
       const isVisible = currentSightAngle >= maxSightAngle;
-      if (isVisible) {
-        visibleCount++;
-      }
-      totalCells++;
+      // 먼 칸일수록 넓으므로 칸 수가 아니라 면적(거리 비례)으로 센다
+      if (isVisible) visibleWeight += distMid;
+      totalWeight += distMid;
 
       // 능선 및 건물에 의한 가시선 차폐 각도 갱신
       const obstacleAngle = Math.atan2(obstacleTopElev - observerEyeElevation, distMid);
@@ -228,7 +174,7 @@ export function runViewshedSimulation(
     }
   }
 
-  const coverageRatio = totalCells > 0 ? Math.round((visibleCount / totalCells) * 1000) / 10 : 0;
+  const coverageRatio = totalWeight > 0 ? Math.round((visibleWeight / totalWeight) * 1000) / 10 : 0;
   const totalAreaSqm = Math.PI * radiusMeters * radiusMeters;
   const visibleAreaSqm = Math.round((totalAreaSqm * coverageRatio) / 100);
   const hiddenAreaSqm = Math.round(totalAreaSqm - visibleAreaSqm);

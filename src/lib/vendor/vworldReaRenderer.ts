@@ -1388,6 +1388,17 @@ export function classifyVWorldReaStyle(
         roofMaterialIndex = 3; // Mat 19 (징크/코발트)
       }
     }
+    // 건축물대장 구조를 알면 무작위 대신 그에 맞춘다: 콘크리트는 평지붕, 단층 목조·조적은 경사지붕
+    const strct = String(featProps.strct || '');
+    if (/콘크리트/.test(strct)) {
+      if (roofType === 'gabled') {
+        roofType = 'concrete';
+        roofMaterialIndex = 1;
+      }
+    } else if (/목구조|통나무|벽돌|조적|블록|흙/.test(strct) && Number(featProps.grnd_flr) === 1 && roofType !== 'zinc') {
+      roofType = 'gabled';
+      roofMaterialIndex = 2;
+    }
     if (computedHeight < 6.0 || computedHeight > 11.0) {
       computedHeight = 6.5 + (Math.abs(seed) % 36) * 0.1; // 6.5m ~ 10.0m
     }

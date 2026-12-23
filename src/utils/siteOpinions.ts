@@ -25,6 +25,8 @@ export interface SiteOpinionInput {
   assumedRealizationMultiplier: number;
   /** 현행 용도지역 상한과 목표 용적률 중 낮은 쪽으로 계산한 B/C */
   bcRatio: number | null;
+  /** 토지비를 공시지가 배율 대신 실거래 중앙값으로 넣은 B/C */
+  bcMarketLand: number | null;
   /** 분양가가 어디서 나온 값인지 */
   salePriceNote: string;
   /** 분양가를 바꿔 본 B/C(현행 용적률) */
@@ -116,15 +118,17 @@ export function buildSiteOpinions(i: SiteOpinionInput): { opinions: SiteOpinion[
     const blocked = i.zoneName ? noApartment(i.zoneName) : false;
     ops.push({
       perspective: '보상·사업성',
-      stance: !i.zoneName ? 'unknown' : blocked ? 'caution' : (i.bcLow ?? i.bcRatio) >= 1 && !mixed ? 'positive' : i.bcRatio >= 1 ? 'caution' : 'negative',
+      stance: !i.zoneName ? 'unknown' : blocked ? 'caution' : (i.bcLow ?? i.bcRatio) >= 1 && !mixed ? 'positive' : Math.max(i.bcRatio, i.bcHigh ?? 0) >= 1 ? 'caution' : 'negative',
       headline: !i.zoneName ? '용도지역을 몰라 사업성 판단 불가'
         : blocked ? `${i.zoneName}에는 아파트를 지을 수 없음 — 분양 사업은 용도지역 변경이 전제`
         : (i.bcLow ?? i.bcRatio) >= 1 ? `B/C ${i.bcRatio} — 분양가가 15% 낮아도 1 이상`
         : i.bcRatio >= 1 ? `B/C ${i.bcRatio} — 분양가가 15% 낮으면 ${i.bcLow}로 손실`
-        : `B/C ${i.bcRatio} — 현 가정으로는 사업성 부족`,
+        : (i.bcHigh ?? 0) >= 1 ? `B/C ${i.bcRatio} — 분양가가 10% 높아야 ${i.bcHigh}로 손익분기를 넘음`
+        : `B/C ${i.bcRatio} — 분양가가 10% 높아도 1 미만`,
       evidence: [
         ...(i.compensationTotalText ? [`추정 보상금 ${i.compensationTotalText} (토지보상법 제70조 기준 추정)`] : []),
         ...(i.zoneName && !blocked && i.bcLow != null ? [`분양가 -15% / 기준 / +10%: B/C ${i.bcLow} / ${i.bcRatio} / ${i.bcHigh}`] : []),
+        ...(i.bcMarketLand != null && !blocked ? [`토지비를 비교 실거래 중앙값으로 바꾸면 B/C ${i.bcMarketLand}`] : []),
         ...(i.bcUpzoned != null && (blocked || i.bcUpzoned !== i.bcRatio) ? [`용도 상향이 된다고 가정하면 B/C ${i.bcUpzoned} (기부채납·협의 기간 미반영)`] : []),
         ...(mixed && i.zoneName ? [`부지 전체를 ${i.zoneName}으로 보고 계산한 값 — 다른 용도가 섞여 실제와 다를 수 있음`] : []),
         `${i.salePriceNote} — 감정평가·타당성조사로 확인 필요`,

@@ -50,6 +50,7 @@ export interface LandCompensationInput {
   daetoRatio?: number;             // 대토보상 비율 (0% ~ 50%, 기본 20%)
   bondRatio?: number;              // 채권보상 비율 (0% ~ 40%, 기본 15%)
   targetFAR?: number;              // 종상향 목표 용적률 (%: 150% ~ 400%, 기본 250%)
+  landUnitPriceWon?: number;       // 토지비 단가(원/㎡). 주면 공시지가 배율 대신 쓴다(실거래 시세로 다시 볼 때)
   buildingUnitCostManwon?: number; // 분양/매각 평당단가 (만원, 기본 1,450만원)
 }
 
@@ -102,15 +103,6 @@ export interface StrategyA_DonationTransfer {
   legalBasis: string;
   applicableSite: string;
   transferAssetValue: number;        // 종전부지 양여평가액 (억원)
-  donationCost: number;              // 대체 군사시설 신축·이전 기부액 (억원)
-  netSettlementBalance: number;       // 수지타산 정산 차액 (양여액 - 기부액)
-  settlementMethod: string;           // 정산 방식 (국고 납입 또는 추가 기부시설 협의)
-  financialFeasibility: {
-    landSaleRevenue: number;         // 잔여부지 매각/분양 예상 매출 (억원)
-    siteDevelopmentCost: number;     // 기반시설 조성공사비 (억원)
-    netProfit: number;               // 지자체/시행사 순이익 (억원)
-    roiPercent: number;              // 투자수익률 ROI (%)
-  };
   pros: string[];
   cons: string[];
 }
@@ -133,7 +125,6 @@ export interface StrategyB_EminentDomain {
   }>;
   negotiationTimelineMonths: number;  // 협의 완료 시 예상 기간 (개월)
   expropriationTimelineMonths: number;// 수용재결 시 예상 기간 (개월)
-  projectedAdjudicationIncrease: number; // 수용재결 시 증액 추정치 (+3%~+7%)
   pros: string[];
   cons: string[];
 }
@@ -200,12 +191,28 @@ export interface CompensationFeasibilityAnalysis {
     sitePrepCost: number;            // 부지조성 토목공사비 (억원)
     indirectCost: number;            // 인허가·금융·감리 부대비용 (억원)
     totalProjectCost: number;        // 총 사업비 (억원)
+    greenSqm: number;                // 법정 공원·녹지로 뺀 면적 (㎡)
     totalFloorAreaPyeong: number;    // 목표 용적률 적용 개발 연면적 (평)
     projectedRevenue: number;        // 개발 분양/매각 기대수익 (억원)
     netProfit: number;               // 개발 순이익 (억원)
     bcRatio: number;                 // B/C 비율 (편익비용비)
     feasibilityVerdict: '탁월' | '양호' | '보통' | '재검토';
   };
+}
+
+/** 세대당 2.2명·세대당 공급 112㎡(전용 84㎡)는 가정값 */
+const RESIDENTS_PER_FLOOR_SQM = 2.2 / 112;
+
+/**
+ * 법정 공원·녹지를 뺀 면적. 「도시공원 및 녹지 등에 관한 법률 시행규칙」 별표 2(도시개발법 개발계획):
+ * 1만㎡ 이상 1인당 3㎡·5%, 30만㎡ 이상 6㎡·9%, 100만㎡ 이상 9㎡·12% 중 큰 면적.
+ * 상주인구가 남는 면적에 비례하므로 식을 풀어 쓴다. 도로·학교 용지는 계획이 있어야 정해져 빼지 않는다.
+ */
+export function developableArea(areaSqm: number, farPct: number): number {
+  const rule = areaSqm >= 1_000_000 ? [9, 0.12] : areaSqm >= 300_000 ? [6, 0.09] : areaSqm >= 10_000 ? [3, 0.05] : null;
+  if (!rule) return areaSqm;
+  const [perPerson, minShare] = rule;
+  return Math.min(areaSqm * (1 - minShare), areaSqm / (1 + perPerson * (farPct / 100) * RESIDENTS_PER_FLOOR_SQM));
 }
 
 export class LandCompensationEngine {
@@ -239,7 +246,7 @@ export class LandCompensationEngine {
     // Tier 3: 토지보상법 제70조 기준 보상평가액
     // 보상배율: 시점수정(1.025) × 지역(1.00) × 개별(1.05) × 인근 보상사례(1.42) = 약 1.52배
     const landCompFactor = 1.025 * 1.05 * 1.42; // 약 1.528
-    const landCompensation = Math.round(basePrice * landCompFactor * area);
+    const landCompensation = Math.round((input.landUnitPriceWon ?? basePrice * landCompFactor) * area);
 
     // 지장물 보상비: 건축물 연면적 기준 재조달원가 잔존가치 산출 (㎡당 약 72만원 수준)
     const structureUnitPrice = input.jimok === '임' || input.jimok === '임야' ? 45000 : 720000;
@@ -294,38 +301,22 @@ export class LandCompensationEngine {
     const totalCompEok = Math.round((tier3Total / 100000000) * 10) / 10;
 
     // 방안 A: 국방부 기부대양여
-    const transferAssetValueEok = Math.round(((tier2Total * 1.1) / 100000000) * 10) / 10;
-    const donationCostEok = Math.round(((transferAssetValueEok * 0.78) / 1) * 10) / 10;
-    const netSettlementBalanceEok = Math.round((transferAssetValueEok - donationCostEok) * 10) / 10;
-    const devSaleRevenueEok = Math.round(((area * 0.3025 * (targetFar / 100) * saleUnitPrice) / 10000) * 10) / 10;
+    const transferAssetValueEok = Math.round((tier2Total / 100000000) * 10) / 10;
+    const netArea = developableArea(area, targetFar);
     const siteDevCostEok = Math.round(((area * 0.3025 * 280) / 10000) * 10) / 10; // 조성공사비 평당 280만원
     // 건축공사비: 국토부 기본형건축비 ㎡당 232.8만원(고시 2026-369호, 2026.9, 16~25층·전용 60~85㎡ 지상층). 분양 수입과 짝을 맞추려고 넣는다.
-    const constructionCostEok = Math.round(((area * (targetFar / 100) * 2328000) / 100000000) * 10) / 10;
-    const netStrategyAProfitEok = Math.round((devSaleRevenueEok - donationCostEok - siteDevCostEok - constructionCostEok) * 10) / 10;
+    const constructionCostEok = Math.round(((netArea * (targetFar / 100) * 2328000) / 100000000) * 10) / 10;
 
     const strategyA: StrategyA_DonationTransfer = {
       strategyId: 'strategy_a',
       title: '방안 A: 국방부 기부대양여 사업',
       legalBasis: '국방·군사시설 사업에 관한 법률 제12조 / 국유재산법 제13조·제55조',
       applicableSite: input.isMilitarySite
-        ? '군 유휴지 및 이전 군사시설 (최적합 판정)'
+        ? '군 유휴지 및 이전 군사시설'
         : '국공유지 및 대체시설 수용 가능 부지',
       transferAssetValue: transferAssetValueEok,
-      donationCost: donationCostEok,
-      netSettlementBalance: netSettlementBalanceEok,
-      settlementMethod: netSettlementBalanceEok >= 0
-        ? `양여가액 초과분(약 ${netSettlementBalanceEok}억원) 국고납입 또는 지자체 공공기여 시설 추가 대체`
-        : `기부초과분(약 ${Math.abs(netSettlementBalanceEok)}억원) 부지 내 추가 잔여부지 양여 협의`,
-      financialFeasibility: {
-        landSaleRevenue: devSaleRevenueEok,
-        siteDevelopmentCost: siteDevCostEok,
-        netProfit: netStrategyAProfitEok,
-        roiPercent: Math.round((netStrategyAProfitEok / (donationCostEok + siteDevCostEok + constructionCostEok)) * 100),
-      },
       pros: [
-        '초기 막대한 토지보상금 현금 지출 없이 군부대 부지 확보 가능',
-        '대체시설 완공 후 종전부지 소유권 완전 이전으로 리스크 최소화',
-        '지자체와 국방부 간 1:1 패키지 협상으로 인허가 속도 가속화',
+        '토지매입비를 현금으로 먼저 내지 않고 대체시설 기부로 부지를 받을 수 있음',
       ],
       cons: [
         '대체 군사시설 이전 부지 선정 시 주민 민원 및 갈등 발생 가능성',
@@ -391,7 +382,6 @@ export class LandCompensationEngine {
       ],
       negotiationTimelineMonths: 7,
       expropriationTimelineMonths: 14,
-      projectedAdjudicationIncrease: Math.round(((totalCompEok * 0.045) / 1) * 10) / 10, // 평균 +4.5% 증액 추정
       pros: [
         '소유자 협의 불응 시에도 법적 강제 수용권 확보로 사업 무산 방지',
         '법정 절차 준수로 행정소송 패소 위험 원천 차단',
@@ -466,9 +456,9 @@ export class LandCompensationEngine {
 
     if (input.isMilitarySite || input.jimok?.includes('군') || input.jimok?.includes('국')) {
       recommendedStrategy = 'strategy_a';
-      recommendedStrategyLabel = '국방부 기부대양여 사업 (최우선 권장)';
+      recommendedStrategyLabel = '국방부 기부대양여 검토';
       recommendationReason =
-        '대상 부지가 군사시설/국공유지이므로 국방부 기부대양여 제도를 활용할 때 토지매입비 현금 지출 없이 대체시설 기부만으로 종전부지를 전액 양여받아 최적의 수지타산을 확보할 수 있습니다.';
+        '군사시설·국공유지라 기부대양여를 검토할 수 있습니다. 대체시설 비용이 정해져야 수지를 판단할 수 있습니다.';
     } else if (totalCompEok >= 150) {
       recommendedStrategy = 'strategy_c';
       recommendedStrategyLabel = '대토보상(제63조) & 채권 혼합 (현금 절감 권장)';
@@ -495,10 +485,10 @@ export class LandCompensationEngine {
     const sitePrep = siteDevCostEok;
     const indirect = Math.round(((totalComp + sitePrep) * 0.12) * 10) / 10;
     const totalProjectCost = Math.round((totalComp + sitePrep + constructionCostEok + indirect) * 10) / 10;
-    const totalFloorAreaPyeong = Math.round(area * 0.3025 * (targetFar / 100));
+    const totalFloorAreaPyeong = Math.round(netArea * 0.3025 * (targetFar / 100));
     const projectedRevenue = Math.round(((totalFloorAreaPyeong * saleUnitPrice) / 10000) * 10) / 10;
     const netProfit = Math.round((projectedRevenue - totalProjectCost) * 10) / 10;
-    const bcRatio = totalProjectCost > 0 ? Math.round((projectedRevenue / totalProjectCost) * 100) / 100 : 1.25;
+    const bcRatio = totalProjectCost > 0 ? Math.round((projectedRevenue / totalProjectCost) * 100) / 100 : 0;
 
     let feasibilityVerdict: '탁월' | '양호' | '보통' | '재검토' = '양호';
     if (bcRatio >= 1.35) {
@@ -530,6 +520,7 @@ export class LandCompensationEngine {
         sitePrepCost: sitePrep,
         indirectCost: indirect,
         totalProjectCost,
+        greenSqm: Math.round(area - netArea),
         totalFloorAreaPyeong,
         projectedRevenue,
         netProfit,

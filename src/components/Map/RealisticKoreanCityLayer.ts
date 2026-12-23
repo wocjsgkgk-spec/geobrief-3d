@@ -1844,7 +1844,9 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
     // 1. 단일 다중 재질 메쉬(geometry.addGroup) 22슬롯 버퍼에 직접 주입
     const isHorizontal = Math.abs(norm[1]) > 0.5;
     const maxP = Math.max(p0[1], p1[1], p2[1]);
-    const isPenthouse = maxP > this.currentBuildingBaseElev + this.currentBuildingHeight + 1.2;
+    // 경사면은 용마루가 1.2m를 넘어도 옥탑이 아니라 지붕재다
+    const isSloped = isHorizontal && Math.abs(norm[1]) < 0.995;
+    const isPenthouse = !isSloped && maxP > this.currentBuildingBaseElev + this.currentBuildingHeight + 1.2;
     const isParapet = !isHorizontal && !isPenthouse;
 
     let targetSlot = this.currentRooftopSlot; // 16, 17, 18, 19
@@ -2122,6 +2124,13 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
             }
           }
         }
+      }
+
+      // 층수 미기록(변환본이 levels 2·height 8로 채운 값): 같은 크기의 기록 건물은 60㎡ 미만 88%, 130㎡ 미만 72%,
+      // 300㎡ 미만 52%가 1층이다(강원 18개 시·군 약 27만 동). 그보다 크면 2층으로 둔다.
+      if (featProps.source === 'vworld_local' && !(Number(featProps.grnd_flr) > 0) && !(Number(featProps.gro_flo_co) > 0) && areaSqm < 300) {
+        featProps.levels = 1;
+        featProps.height = 3.8;
       }
 
       // [1단계: 전 데이터 전수 검증 및 3D 실측 속성 1:1 강제 동기화 (vworldReverseApiClient 연동)]

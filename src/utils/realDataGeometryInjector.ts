@@ -24,7 +24,6 @@ import { resolveFullUrl } from '@/utils/urlHelper';
 import { isNearApartmentAnchor, APT_KEYWORDS } from '@/lib/vendor/buildingClassifier';
 import {
   stampBuildingWithMasterData,
-  resolveGangwonDistrictByCoords,
   masterDataSynchronizer,
 } from '@/utils/masterDataSynchronizer';
 
@@ -594,44 +593,7 @@ export async function fetchAndInjectViewportRealData(
   const maxLng = bounds.getEast();
   const maxLat = bounds.getNorth();
 
-  const center = map.getCenter();
-  const district = resolveGangwonDistrictByCoords(center.lng, center.lat);
-
   const fetchedRecords: BuildingRegistryRecord[] = [];
-
-  // A. 국토교통부 건축HUB 표제부 API 호출 (강원 18개 시·군 신/구코드 동적 바인딩)
-  try {
-    const hubUrl = resolveFullUrl(
-      `/api/molit-hub?service=building-register&sigunguCd=${district.admCode}&sigunguName=${encodeURIComponent(district.name)}`
-    );
-    const hubRes = await fetch(hubUrl, {
-      signal: AbortSignal.timeout(6000),
-      headers: { Accept: 'application/json' },
-      cache: 'no-store',
-    });
-    if (hubRes.ok) {
-      const hubJson = await hubRes.json();
-      const bldgList = hubJson.buildingRegisters || [];
-      for (const item of bldgList) {
-        fetchedRecords.push({
-          mgmBldrgstPk: item.mgmBldrgstPk,
-          bldNm: item.bldNm,
-          dongNm: item.dongNm,
-          platPlc: item.platPlc,
-          mainPurpsCdNm: item.mainPurpsCdNm,
-          strctCdNm: item.strctCdNm,
-          roofCdNm: item.roofCdNm,
-          grndFlrCnt: Number(item.grndFlrCnt || 1),
-          heit: Number(item.heit || 0),
-          pnu: item.pnu,
-          coordinates: item.coordinates,
-          source: 'molit_hub_api',
-        });
-      }
-    }
-  } catch {
-    // ignore
-  }
 
   // B. 브이월드 WFS(LT_C_SPBD) 실측 건물 융합 데이터 호출
   try {

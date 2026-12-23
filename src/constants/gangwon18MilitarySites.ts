@@ -362,9 +362,10 @@ export const GANGWON_18_MILITARY_SITES: Gangwon18MilitarySite[] = [
     managingAgency: '국방부 / 춘천시 (반환 완료)',
     areaSqm: 540000,
     areaPyeong: 163350,
-    center: [127.7225, 37.8860],
-    rotationDeg: 24,
-    polygon: generateSitePolygon([127.7225, 37.8860], 540000, 1.85, 24),
+    // 연속지적도 근화동·소양로 옛 기지 필지(142필지)의 면적 중심과 장축 방향
+    center: [127.7201, 37.8839],
+    rotationDeg: -69,
+    polygon: generateSitePolygon([127.7201, 37.8839], 540000, 2.4, -69),
     currentStatus: '반환 완료 / 도시재생혁신지구 국가시범지구 공모 추진',
     targetUse: 'K-영상문화·바이오 비즈니스 허브 & 메가 센트럴파크',
     averageSlope: '1.2° (초평탄지)',

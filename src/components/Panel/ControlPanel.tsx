@@ -598,48 +598,40 @@ export const ControlPanel: React.FC = () => {
                 </div>
               </div>
 
-              {/* [건축법 제86조] 연속 일조 시간 및 법적 적합성 판정 카드 */}
+              {/* 동짓날 일조 시간 (지형·주변 건물 가림 반영) */}
               {continuousDaylightResult && (
-                <div className="p-2.5 rounded-lg bg-[#0a140f] border border-amber-600/50 space-y-1.5 animate-fade-in text-[11px]">
+                <div className="p-2.5 rounded-lg bg-[#0a140f] border border-amber-600/50 space-y-1.5 text-[11px]">
                   <div className="flex items-center justify-between">
                     <span className="font-bold text-amber-300 flex items-center gap-1">
                       <Sun className="w-3.5 h-3.5 text-amber-400" />
-                      연속 일조권 법적 판정
+                      동짓날 일조 시간
                     </span>
                     <span
-                      className={`px-1.5 py-0.5 rounded text-[11px] font-bold border ${
-                        continuousDaylightResult.status === 'PASS'
+                      className={`px-1.5 py-0.5 rounded border font-bold ${
+                        continuousDaylightResult.meetsReference
                           ? 'bg-emerald-950 text-emerald-300 border-emerald-600'
-                          : continuousDaylightResult.status === 'WARNING'
-                          ? 'bg-amber-950 text-amber-300 border-amber-600'
                           : 'bg-rose-950 text-rose-300 border-rose-600'
                       }`}
                     >
-                      {continuousDaylightResult.status === 'PASS'
-                        ? '법적 기준 적합'
-                        : continuousDaylightResult.status === 'WARNING'
-                        ? '일조 침해 우려'
-                        : '일조권 위반'}
+                      {continuousDaylightResult.meetsReference ? '참고 기준 이상' : '참고 기준 미달'}
                     </span>
                   </div>
-
-                  <div className="grid grid-cols-2 gap-1.5 text-[11px]">
-                    <div className="p-1.5 rounded bg-[#101b13] border border-[#213524]">
-                      <span className="text-slate-400 block text-[11px]">최대 연속 일조 시간</span>
-                      <span className="font-mono font-bold text-emerald-300 text-xs">
-                        {continuousDaylightResult.continuousHours}시간 {continuousDaylightResult.continuousMinutes}분
-                      </span>
-                    </div>
-                    <div className="p-1.5 rounded bg-[#101b13] border border-[#213524]">
-                      <span className="text-slate-400 block text-[11px]">총 일조 시간 (08~16시)</span>
-                      <span className="font-mono font-bold text-amber-300 text-xs">
-                        {continuousDaylightResult.totalHours}시간 {continuousDaylightResult.totalMinutes}분
-                      </span>
-                    </div>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    {[
+                      ['최장 연속 (09~15시)', continuousDaylightResult.continuousMinutes],
+                      ['합계 (08~16시)', continuousDaylightResult.totalMinutes],
+                    ].map(([label, min]) => (
+                      <div key={label} className="p-1.5 rounded bg-[#101b13] border border-[#213524]">
+                        <span className="text-slate-400 block">{label}</span>
+                        <span className="font-mono font-bold text-amber-300 text-xs">
+                          {Math.floor(Number(min) / 60)}시간 {Number(min) % 60}분
+                        </span>
+                      </div>
+                    ))}
                   </div>
-
-                  <p className="text-[11px] text-slate-300 leading-tight pt-0.5">
-                    {continuousDaylightResult.legalVerdict}
+                  <p className="text-slate-300 leading-snug">
+                    선택한 건물(없으면 부지 중심) 지표 1.5m에서 지형과 반경 300m 건물 {continuousDaylightResult.buildingCount.toLocaleString()}동의 가림을 계산했습니다.
+                    참고 기준은 연속 2시간 또는 합계 4시간이며, 법적 판정이 아닙니다.
                   </p>
                 </div>
               )}
@@ -4661,7 +4653,7 @@ export const ControlPanel: React.FC = () => {
                     : 'bg-amber-950/80 border-amber-600/80 text-amber-300'
                 }`}
               >
-                {molitDiagnostic.hasApiKey ? '실시간 Live API' : '내장 참고 자료'}
+                {molitDiagnostic.hasApiKey ? '연결됨' : '키 없음'}
               </span>
             </div>
 
@@ -4669,23 +4661,21 @@ export const ControlPanel: React.FC = () => {
               <div className="flex items-center justify-between">
                 <span>• 건축HUB 표제부 (층수·구조·지붕):</span>
                 <span className="font-mono text-slate-300">
-                  {molitDiagnostic.hasApiKey ? '실시간 쿼리 연동' : '원주권 검증 프리셋'}
+                  {molitDiagnostic.hasApiKey ? '누른 필지마다 조회' : '조회 안 됨'}
                 </span>
               </div>
               <div className="flex items-center justify-between">
                 <span>• 전국 교량 및 터널 (교통 DB):</span>
                 <span className="font-mono text-cyan-400">
                   {molitDiagnostic.bridgeTunnelCount > 0
-                    ? `강원권 ${molitDiagnostic.bridgeTunnelCount}개소 입체 표출`
-                    : '연동 완료'}
+                    ? `이 시·군 ${molitDiagnostic.bridgeTunnelCount.toLocaleString()}개소`
+                    : '-'}
                 </span>
               </div>
             </div>
 
             <p className="text-[11px] text-slate-400 leading-tight">
-              {molitDiagnostic.hasApiKey
-                ? '공공데이터포털 승인 API 키가 정상 등록되어 실시간 표제부 및 교통 시설물이 반영됩니다.'
-                : '키 미입력 시 강원권 실측 검증 프리셋(원주천교, 치악교, 백운터널 등)이 자동 표출됩니다.'}
+              {molitDiagnostic.message}
             </p>
           </div>
 

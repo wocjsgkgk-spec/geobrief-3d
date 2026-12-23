@@ -146,7 +146,7 @@ export const GANGWON_18_REGIONS: GangwonRegionPreset[] = [
         siteId: 'cc-camp-page',
         name: '캠프 페이지(Camp Page) 미군 반환부지',
         category: 'army',
-        coords: [127.7225, 37.8883],
+        coords: [127.7201, 37.8839],
         areaSqm: 540000,
         description: '춘천역 앞 대규모 미군 항공대대 반환 공여지, 복합 문화·스마트 공원 및 K-컬처 복합타운',
         targetUse: 'K-컬처 복합타운 및 도시재생 혁신파크',

@@ -16,6 +16,7 @@
 
 import * as THREE from 'three';
 import earcut from 'earcut';
+import { skeletonRoofFaces } from '@/utils/skeletonRoof';
 import {
   BuildingStyleAssignment,
   classifyBuildingStyle,
@@ -160,6 +161,27 @@ export class PrecisionBuildingBuilder {
     roofColorRgb: [number, number, number],
     addRooftopTriangle: AddRooftopTriangleFn
   ): void {
+    // ㄱ자·ㄷ자 평면: 용마루 두 점에 부채꼴로 이으면 지붕이 외벽 밖으로 나가므로 변마다 한 면씩 만든다
+    const faces = skeletonRoofFaces(pts2D);
+    if (faces) {
+      const S = PrecisionBuildingBuilder.ROOF_TEX_M;
+      const slope = Math.min(0.7, ridgeHeight / Math.max(...faces.flatMap((f) => f.ring.map((p) => p.rise)))); // 최대 35°
+      for (const { a, b, ring } of faces) {
+        const len = Math.hypot(b.x - a.x, b.z - a.z);
+        const at = ring.map((p): [number, number, number] => [p.x, topElev + p.rise * slope, p.z]);
+        const uv = ring.map((p): [number, number] => [
+          ((p.x - a.x) * (b.x - a.x) + (p.z - a.z) * (b.z - a.z)) / len / S,
+          (p.rise * Math.hypot(1, slope)) / S,
+        ]);
+        const tri = Earcut(ring.flatMap((p) => [p.x, p.z]));
+        for (let k = 0; k < tri.length; k += 3) {
+          const [i, j, l] = [tri[k], tri[k + 1], tri[k + 2]];
+          addRooftopTriangle(at[i], at[j], at[l], PrecisionBuildingBuilder.upwardFaceNormal(at[i], at[j], at[l]), uv[i], uv[j], uv[l], roofColorRgb);
+        }
+      }
+      return;
+    }
+
     const N = pts2D.length;
     const ridgeElev = topElev + ridgeHeight;
     const ridge = computeOrientedGableRidge(pts2D, cx, cz);
@@ -289,7 +311,7 @@ export class PrecisionBuildingBuilder {
       // [1순위] 실제 층수: 층고 3.0m(외벽 텍스처 한 칸과 같음) + 기초 0.8m.
       // 호출자(RealisticKoreanCityLayer)가 경사 보정·공장 높이를 더해 넘기므로 그 값이 더 크면 존중한다.
       clampedHeight = Math.max(rawFlr * 3.0 + 0.8, rawHeight);
-    } else if (rawHeight >= 4.0) {
+    } else if (rawHeight >= 3.0) {
       clampedHeight = rawHeight;
     } else if (areaSqm < 220 || minWidth < 7.5) {
       // 단독주택·다세대 빌라·농어촌 주택 (30㎡ <= area < 220㎡): 6.5m ~ 10.0m (2~3층)
