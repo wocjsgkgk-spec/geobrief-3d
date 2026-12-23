@@ -278,16 +278,14 @@ export const VWorldSpatialInspectorDrawer: React.FC<VWorldInspectorProps> = ({
   const landUse: LandUseInfo | null = landPriceApiData?.landUse ?? null;
   const landUseFindings = useMemo(() => classifyLandUse(landUse), [landUse]);
 
+  // 실제 공시지가와 면적이 모두 있을 때만 금액을 보여 준다(없으면 아래 계산은 자리 채움 값이라 화면에 내지 않는다)
+  const knownArea: number | null = militarySite?.areaSqm || Number(cadastralReport?.areaReport?.areaSqm) || null;
+  const canValue = Boolean(landPriceApiData?.sourceMeta?.isRealtimeVworld && knownArea);
+
   // [토지보상 & 기부대양여 시뮬레이터 0ms 리액티브 연산]
   const compensationAnalysis: CompensationFeasibilityAnalysis = useMemo(() => {
-    const basePrice =
-      landPriceApiData?.landPrice?.pricePerSqm ||
-      (zoneName.includes('상업') ? 3450000 : zoneName.includes('공업') ? 880000 : 1420000);
-
-    const effArea =
-      militarySite?.areaSqm ||
-      parcelAreaSqm ||
-      (cadastralReport?.areaReport?.areaSqm ? Number(cadastralReport.areaReport.areaSqm) : 1250);
+    const basePrice = canValue ? landPriceApiData.landPrice.pricePerSqm : 1;
+    const effArea = knownArea ?? 1;
 
     // 군부지는 부지 안 건물 대장이 없어 엔진 추정(undefined). 일반 필지는 대장 연면적을 쓰되,
     // 0은 건축HUB가 실제로 '없음'이라고 답했을 때만 지장물 없음으로 본다(시간 초과면 모름 → 추정)
@@ -316,11 +314,10 @@ export const VWorldSpatialInspectorDrawer: React.FC<VWorldInspectorProps> = ({
     });
   }, [
     landPriceApiData,
+    canValue,
+    knownArea,
     zoneName,
-    militarySite?.areaSqm,
     militarySite?.id,
-    parcelAreaSqm,
-    cadastralReport?.areaReport?.areaSqm,
     totalAreaSqm,
     cadastralReport?.buildingReport?.totalAreaSqm,
     cadastralReport?.buildingReport?.registerAnswered,
@@ -352,12 +349,10 @@ export const VWorldSpatialInspectorDrawer: React.FC<VWorldInspectorProps> = ({
     const row = (c: string) => access?.rows.find((r) => r.category === c);
     const lp = landPriceApiData?.landPrice;
     const realPrice: number | null = landPriceApiData?.sourceMeta?.isRealtimeVworld ? lp.pricePerSqm : null;
-    // 보상 계산기는 면적을 모르면 1,250㎡를 가정하므로 의견에는 실제 면적만 쓴다
-    const knownArea: number | null = militarySite?.areaSqm || Number(cadastralReport?.areaReport?.areaSqm) || null;
     const legalMax = landPriceApiData?.zoning?.fetched ? landPriceApiData.zoning.maxVlRat : maxVlRat;
     const currentFar = Math.min(targetFAR, legalMax ?? targetFAR);
     const bc = (far: number, salePriceFactor = 1, landUnitPriceWon?: number) =>
-      realPrice
+      canValue
         ? LandCompensationEngine.calculate({ ...compensationAnalysis.input, targetFAR: far, landUnitPriceWon, buildingUnitCostManwon: (salePrice?.manwonPerPyeong ?? 1450) * salePriceFactor }).financialSummary.bcRatio
         : null;
     const input: SiteOpinionInput = {
@@ -405,7 +400,7 @@ export const VWorldSpatialInspectorDrawer: React.FC<VWorldInspectorProps> = ({
 - 객체명: ${titleName}
 - 소재지: ${address}
 - PNU: ${pnu} (지목: ${jimok})
-- 공부상 면적: ${compensationAnalysis.input.areaSqm.toLocaleString()}㎡ (${Math.round(compensationAnalysis.input.areaSqm * 0.3025).toLocaleString()}평)
+- 공부상 면적: ${knownArea ? `${knownArea.toLocaleString()}㎡ (${Math.round(knownArea * 0.3025).toLocaleString()}평)` : '미확인'}
 - 용도지역: ${zoneName}
 
 ■ [다관점 종합 판단] ${siteOpinions.summary}
@@ -413,13 +408,13 @@ ${siteOpinions.opinions.map((o) => `- [${STANCE_STYLE[o.stance][0]}] ${o.perspec
 ${[...siteOpinions.uses, ...siteOpinions.stakeholders].map((v) => `- [${STANCE_STYLE[v.stance][0]}] ${v.title}: ${[...v.pros.map((p) => `+${p}`), ...v.cons.map((c) => `-${c}`)].join(' / ') || '근거 부족'}`).join('\n')}
 
 ■ [토지가격 & 토지보상법 산정액]
-- ㎡당 개별공시지가: ${compensationAnalysis.valuation3Tier.tier1.pricePerSqm.toLocaleString()}원 (평당 ${compensationAnalysis.valuation3Tier.tier1.pricePerPyeong.toLocaleString()}원)
+${!canValue ? '- 공시지가 또는 면적을 확인하지 못해 계산하지 않음' : `- ㎡당 개별공시지가: ${compensationAnalysis.valuation3Tier.tier1.pricePerSqm.toLocaleString()}원 (평당 ${compensationAnalysis.valuation3Tier.tier1.pricePerPyeong.toLocaleString()}원)
 - 총 개별공시지가: ${compensationAnalysis.valuation3Tier.tier1.totalAmountFormatted}
 - 현실화율 반영 추정 시세: ${compensationAnalysis.valuation3Tier.tier2.totalAmountFormatted} (${realizationMultiplier}배율)
 - 토지보상법 제70조 추정 보상금: ${compensationAnalysis.valuation3Tier.tier3.totalAmountFormatted}
 - 추천 취득방식: ${compensationAnalysis.recommendedStrategyLabel}
 - B/C 편익비용비: ${compensationAnalysis.financialSummary.bcRatio} (${compensationAnalysis.financialSummary.feasibilityVerdict})
-  (가정: ${bcAssumptions})
+  (가정: ${bcAssumptions})`}
 
 ■ [토지이용규제]
 ${landUseFindings.map((f) => `- ${f.name}: ${f.note}`).join('\n') || (landUse ? '- 주요 행위제한 지정 없음' : '- 조회하지 못함')}`;
@@ -466,7 +461,7 @@ ${landUseFindings.map((f) => `- ${f.name}: ${f.note}`).join('\n') || (landUse ? 
 
             <div className="flex items-center gap-1">
               {/* [중앙 와이드 모달 확장 버튼] */}
-              <button
+              {canValue && <button
                 type="button"
                 onClick={() => setIsWideModalOpen(true)}
                 className="p-1.5 text-cyan-300 hover:text-white rounded-lg bg-cyan-950/60 hover:bg-cyan-900 border border-cyan-700/60 transition-colors flex items-center gap-1 text-[11px] font-bold"
@@ -474,7 +469,7 @@ ${landUseFindings.map((f) => `- ${f.name}: ${f.note}`).join('\n') || (landUse ? 
               >
                 <Maximize2 className="w-3.5 h-3.5" />
                 <span className="hidden sm:inline">와이드</span>
-              </button>
+              </button>}
 
               <button
                 type="button"
@@ -690,13 +685,21 @@ ${landUseFindings.map((f) => `- ${f.name}: ${f.note}`).join('\n') || (landUse ? 
                     ? `V-World 개별공시지가 ${landPriceApiData?.landPrice?.standardYear ?? ''}`
                     : isPriceLoading
                     ? '공시지가 조회 중'
-                    : '추정값 (공시지가 조회 실패)'}
+                    : '공시지가 조회 실패'}
                 </span>
               </div>
 
               {/* 조회 전에는 임시 단가·면적으로 만든 숫자를 보이지 않는다 */}
               {isPriceLoading && !landPriceApiData ? (
                 <p className="text-[11px] text-slate-400 py-3 text-center">V-World 공시지가·필지 정보를 조회하고 있습니다…</p>
+              ) : !canValue ? (
+                <p className="text-[11px] text-slate-300 py-3 text-center">
+                  {!landPriceApiData?.sourceMeta?.isRealtimeVworld
+                    ? '이 땅의 개별공시지가를 확인하지 못해 보상액과 사업성을 계산하지 않았습니다.'
+                    : isAnalyzingCadastral
+                    ? '필지 면적을 조회하고 있습니다…'
+                    : '필지 면적을 확인하지 못해 보상액과 사업성을 계산하지 않았습니다.'}
+                </p>
               ) : (
               <>
               {/* 4대 주요 지표 카드 */}
@@ -1280,13 +1283,13 @@ ${landUseFindings.map((f) => `- ${f.name}: ${f.note}`).join('\n') || (landUse ? 
                 <div>
                   <span className="text-[11px] text-slate-400 block">공부상 필지 면적</span>
                   <span className="font-mono font-bold text-sm text-emerald-300">
-                    {parcelAreaSqm > 0 ? Number(parcelAreaSqm).toLocaleString() : '3,480'} ㎡
+                    {parcelAreaSqm > 0 ? `${Number(parcelAreaSqm).toLocaleString()} ㎡` : '미확인'}
                   </span>
                 </div>
                 <div>
                   <span className="text-[11px] text-slate-400 block">평수 환산</span>
                   <span className="font-mono font-bold text-sm text-amber-300">
-                    {parcelAreaPyeong > 0 ? Number(parcelAreaPyeong).toLocaleString() : '1,053'} 평
+                    {parcelAreaPyeong > 0 ? `${Number(parcelAreaPyeong).toLocaleString()} 평` : '미확인'}
                   </span>
                 </div>
               </div>
@@ -1374,7 +1377,7 @@ ${landUseFindings.map((f) => `- ${f.name}: ${f.note}`).join('\n') || (landUse ? 
       {/* =====================================================================
           [중앙 와이드 팝업 모달: 폭 760px~820px 정밀 토지보상 및 타당성 검토서]
           ===================================================================== */}
-      {isWideModalOpen && (
+      {isWideModalOpen && canValue && (
         <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/80 backdrop-blur-md p-4 sm:p-6 animate-in fade-in duration-200">
           <div className="bg-slate-950 border border-emerald-500/50 rounded-2xl shadow-2xl max-w-[820px] w-full max-h-[92vh] flex flex-col text-slate-100 overflow-hidden ring-1 ring-emerald-500/30">
             {/* 모달 헤더 */}

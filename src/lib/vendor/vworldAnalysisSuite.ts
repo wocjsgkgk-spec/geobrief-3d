@@ -297,8 +297,6 @@ export class VWorld3DMeasureEngine {
 export interface InteractiveProfilePoint {
   distanceM: number;
   terrainElevation: number;
-  buildingHeight: number;
-  totalElevation: number;
   slopeDeg: number;
   coords: [number, number];
 }
@@ -310,7 +308,6 @@ export interface InteractiveProfileResult {
   maxElevation: number;
   avgSlopeDeg: number;
   maxSlopeDeg: number;
-  maxBuildingHeight: number;
   startCoords: [number, number];
   endCoords: [number, number];
 }
@@ -332,10 +329,8 @@ export class VWorldProfileEngine {
     const points: InteractiveProfilePoint[] = [];
     let minElevation = Infinity;
     let maxElevation = -Infinity;
-    let maxBuildingHeight = 0;
     let totalSlope = 0;
     let maxSlopeDeg = 0;
-    let prevElev = 0;
 
     for (let i = 0; i <= samples; i++) {
       const frac = i / samples;
@@ -345,58 +340,31 @@ export class VWorldProfileEngine {
       ];
       const distM = Math.round(totalDistanceM * frac);
 
-      let tElev = 135;
-      if (typeof map.queryTerrainElevation === 'function') {
-        const q = trueTerrainElevation(map, coords);
-        if (q !== null && q !== undefined && !isNaN(q)) tElev = q;
-      }
-
-      // 인접 3D 건물 실측고 쿼리
-      let bHeight = 0;
-      try {
-        const pt = map.project(coords);
-        const bldgs = map.queryRenderedFeatures(
-          [[pt.x - 4, pt.y - 4], [pt.x + 4, pt.y + 4]],
-          {
-            layers: [
-              'bldg-tier2-mainwall',
-              'real-bldg-tier2-mainwall',
-              'fusion-bldg-tier2-mainwall',
-            ].filter((l) => Boolean(map.getLayer(l))),
-          }
-        );
-        if (bldgs.length > 0 && bldgs[0].properties?.height) {
-          bHeight = parseFloat(bldgs[0].properties.height) || 0;
-        }
-      } catch {
-        bHeight = 0;
-      }
-
-      const totElev = tElev + bHeight;
-      if (totElev < minElevation) minElevation = totElev;
-      if (totElev > maxElevation) maxElevation = totElev;
-      if (bHeight > maxBuildingHeight) maxBuildingHeight = bHeight;
+      // DEM이 없는 점은 건너뛴다(예전엔 135m로 지어냈다)
+      const tElev = trueTerrainElevation(map, coords);
+      if (tElev === null || tElev === undefined || isNaN(tElev)) continue;
+      if (tElev < minElevation) minElevation = tElev;
+      if (tElev > maxElevation) maxElevation = tElev;
 
       let slope = 0;
-      if (i > 0) {
-        const segDist = Math.max(1, totalDistanceM / samples);
-        slope = Math.round((Math.atan(Math.abs(tElev - prevElev) / segDist) * 180) / Math.PI * 10) / 10;
+      const prev = points[points.length - 1];
+      if (prev) {
+        const segDist = Math.max(1, distM - prev.distanceM);
+        slope = Math.round((Math.atan(Math.abs(tElev - prev.terrainElevation) / segDist) * 180) / Math.PI * 10) / 10;
         totalSlope += slope;
         if (slope > maxSlopeDeg) maxSlopeDeg = slope;
       }
-      prevElev = tElev;
 
       points.push({
         distanceM: distM,
         terrainElevation: Math.round(tElev * 10) / 10,
-        buildingHeight: Math.round(bHeight * 10) / 10,
-        totalElevation: Math.round(totElev * 10) / 10,
         slopeDeg: slope,
         coords,
       });
     }
 
-    const avgSlopeDeg = samples > 0 ? Math.round((totalSlope / samples) * 10) / 10 : 0;
+    if (points.length < 2) throw new Error('지형 자료가 없어 단면을 만들 수 없습니다.');
+    const avgSlopeDeg = Math.round((totalSlope / (points.length - 1)) * 10) / 10;
 
     return {
       points,
@@ -405,7 +373,6 @@ export class VWorldProfileEngine {
       maxElevation: Math.round(maxElevation),
       avgSlopeDeg,
       maxSlopeDeg,
-      maxBuildingHeight,
       startCoords,
       endCoords,
     };

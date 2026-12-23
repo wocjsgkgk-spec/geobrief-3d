@@ -1329,6 +1329,8 @@ export const MapViewer: React.FC = () => {
           const bucketNear: typeof filteredFeatures = [];  // < 900m (최우선)
           const bucketMid: typeof filteredFeatures = [];   // 900m ~ 2,500m
           const bucketFar: typeof filteredFeatures = [];   // > 2,500m
+          // 3D 레이어가 그리지 않는 30㎡ 미만(헛간 등). 상한을 차지하면 농촌에서 그릴 건물이 절반까지 빠져 집계용으로만 뒤에 붙인다
+          const tinyNear: typeof filteredFeatures = [];
 
           const rNearSq = 0.000085; // (~900m)^2
           const rMidSq = 0.000625;  // (~2,500m)^2
@@ -1342,7 +1344,10 @@ export const MapViewer: React.FC = () => {
             const dy = pt[1] - center.lat;
             const dSq = dx * dx + dy * dy;
 
-            if (dSq < rNearSq) {
+            const props = f.properties as any;
+            if ((props._areaSqm ??= turf.area(f as any)) < 30) {
+              if (dSq < rNearSq) tinyNear.push(f);
+            } else if (dSq < rNearSq) {
               bucketNear.push(f);
             } else if (dSq < rMidSq) {
               bucketMid.push(f);
@@ -1394,6 +1399,7 @@ export const MapViewer: React.FC = () => {
             const largeFirst = rest.map((f) => ({ f, a: footprint(f) })).sort((a, b) => b.a - a.a).map((x) => x.f);
             viewportFeatures = closeTaken.concat(largeFirst.slice(0, MAX_TOTAL_BUILDINGS - closeTaken.length));
           }
+          viewportFeatures = viewportFeatures.concat(tinyNear);
 
           // [60fps 단일 렌더러 분리]: 모드 1(facade)과 모드 2(native) 데이터 파이프라인 단일화
           const curMode = useMapStore.getState().renderMode3D || 'facade';
@@ -5129,15 +5135,16 @@ export const MapViewer: React.FC = () => {
   // [공공데이터포털] 건축HUB 표제부 & 전국 교량·터널 현황정보 실시간 연동
   useEffect(() => {
     const map = mapRef.current;
-    if (!map || !isMapLoaded) return;
+    if (!map || !isMapLoaded || !layers.bridgeTunnel) return;
 
+    // 지도만 옮겨도 보이도록 강원 전체를 받는다(같은 주소라 두 번째부터는 브라우저 캐시)
     const regPreset = getGangwonRegionByIdOrName(selectedRegionId || 'wonju');
     const sigunguName = regPreset?.name || '원주시';
-    fetch(`/api/molit-hub?service=bridge-tunnel&sigunguName=${encodeURIComponent(sigunguName)}`)
+    fetch(`/api/molit-hub?service=bridge-tunnel&sigunguName=${encodeURIComponent('전체')}`)
       .then((res) => res.json())
       .then((data) => {
         if (data.success) {
-          const btCount = data.bridgesAndTunnels?.length || 0;
+          const btCount = data.bridgesAndTunnels.filter((b: any) => b.sigungu === sigunguName).length;
 
           setMolitDiagnostic({
             hasApiKey: Boolean(data.hasApiKey),
@@ -6929,8 +6936,7 @@ export const MapViewer: React.FC = () => {
 
       const handleSensorClick = (e: maplibregl.MapMouseEvent) => {
         const coords: [number, number] = [e.lngLat.lng, e.lngLat.lat];
-        const rawElev = map.queryTerrainElevation ? map.queryTerrainElevation(coords) : null;
-        const elevation = rawElev !== null && rawElev !== undefined ? Math.round(rawElev) : 120;
+        const elevation = Math.round(trueTerrainElevation(map, coords) ?? 0);
 
         addSurveillanceSensor({
           coords,
@@ -6968,12 +6974,7 @@ export const MapViewer: React.FC = () => {
 
     const handleFacilityPlaceClick = (e: maplibregl.MapMouseEvent) => {
       const coords: [number, number] = [e.lngLat.lng, e.lngLat.lat];
-      let elev = 120;
-      try {
-        if (map.queryTerrainElevation) {
-          elev = map.queryTerrainElevation(coords) || 120;
-        }
-      } catch {}
+      const elev = trueTerrainElevation(map, coords) ?? 0;
       addPlacedFacility(placingFacilityPreset, coords, Math.round(elev * 10) / 10);
       setPlacingFacilityPreset(null);
     };
