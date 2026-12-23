@@ -1544,29 +1544,9 @@ export const MapViewer: React.FC = () => {
     const map = mapRef.current;
     if (!map) return;
 
-    if (epoch.year === 1954 || epoch.year === 1985) {
-      if (smartCityComplexLayerRef.current) {
-        smartCityComplexLayerRef.current.setVisible(false);
-      }
-      if (militarySiteVisualizerRef.current) {
-        militarySiteVisualizerRef.current.setDisplayMode('current_military');
-      }
-    } else if (epoch.year === 2024) {
-      if (smartCityComplexLayerRef.current) {
-        smartCityComplexLayerRef.current.setVisible(false);
-      }
-      if (militarySiteVisualizerRef.current) {
-        militarySiteVisualizerRef.current.setDisplayMode('current_military');
-      }
-    } else if (epoch.year === 2026 || epoch.year === 2030) {
-      if (smartCityComplexLayerRef.current) {
-        smartCityComplexLayerRef.current.setVisible(true);
-        smartCityComplexLayerRef.current.setMode('future_masterplan');
-      }
-      if (militarySiteVisualizerRef.current) {
-        militarySiteVisualizerRef.current.setDisplayMode('future_masterplan');
-      }
-    }
+    smartCityComplexLayerRef.current?.setVisible(epoch.planned);
+    if (epoch.planned) smartCityComplexLayerRef.current?.setMode('future_masterplan');
+    militarySiteVisualizerRef.current?.setDisplayMode(epoch.planned ? 'future_masterplan' : 'current_military');
   }, []);
 
   // [좌측 패널 타임라인 연동 리스너]
@@ -8897,7 +8877,7 @@ export const MapViewer: React.FC = () => {
           currentLng={cameraTelemetryRef.current.lng}
           currentLat={cameraTelemetryRef.current.lat}
           currentElevation={
-            elevationCache.getFromMap(mapRef.current, [cameraTelemetryRef.current.lng, cameraTelemetryRef.current.lat]) || 180
+            elevationCache.getFromMap(mapRef.current, [cameraTelemetryRef.current.lng, cameraTelemetryRef.current.lat])
           }
           onStopFlight={handleStopFlight}
           onStopRecording={handleStopRecording}

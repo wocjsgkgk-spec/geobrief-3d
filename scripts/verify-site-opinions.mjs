@@ -2,13 +2,13 @@
 import assert from 'node:assert/strict';
 import { buildSiteOpinions } from '../src/utils/siteOpinions.ts';
 import { dominantZoning, isMilitaryZone } from '../src/utils/landUseZones.ts';
-import { pickComparables } from '../src/utils/landTradeStats.ts';
+import { pickComparables, pickSalePrice } from '../src/utils/landTradeStats.ts';
 
 const base = {
   officialPricePerSqm: 836200, 
   priceHistory: [{ year: 2024, pricePerSqm: 828200, status: '확정공시' }, { year: 2026, pricePerSqm: 836200, status: '최신공시' }],
   trade: { status: 'connected', comparable: { level: 'near', scope: '무실동', count: 42, q1: 1100000, median: 1300000, q3: 1500000, trades: [] } },
-  jimok: '대', areaSqm: 12000, bcLow: 1.1, bcHigh: 1.4, bcUpzoned: 1.3, compensationWon: 12000 * 1300000, surroundingsAsOf: '2026-12-22',
+  salePriceNote: '분양가 평당 1,000만원(시험)', jimok: '대', areaSqm: 12000, bcLow: 1.1, bcHigh: 1.4, bcUpzoned: 1.3, compensationWon: 12000 * 1300000, surroundingsAsOf: '2026-12-22',
   surroundings: [['school', '학교', 0.5], ['hospital', '병원', 1], ['market', '마트·시장', 0.8], ['bus', '버스터미널', 2], ['park', '공원', 2]].map(([kind, label, km]) => ({ kind, label, name: 'ㄱ', km, within1km: 1 })),
   assumedRealizationMultiplier: 1.55, bcRatio: 1.3, compensationTotalText: '10억', zoneName: '제2종일반주거지역', zoneShares: null, maxVlRat: 250,
   slopeDeg: 4, elevationM: 120, nearestIcKm: 3, nearestIcName: '남원주 IC', nearestRailKm: 2, nearestRailName: '원주역', isMilitarySite: false,
@@ -63,4 +63,10 @@ const lu = (...z) => ({ zones: z.map(([name, pct]) => ({ name, pct, parcels: 1 }
 assert.deepEqual(dominantZoning(lu(['도시지역', 100], ['일반상업지역', 19], ['자연녹지지역', 42])), { name: '자연녹지지역', bcr: 20, far: 100 });
 assert.equal(dominantZoning(lu(['제한보호구역', 100])), null);
 assert.equal(dominantZoning({ ...lu(['제2종일반주거지역', 47]), shares: [{ name: '자연녹지지역', pct: 42 }] }).name, '자연녹지지역');
+// 분양가: 준공 10년 이내만, 같은 동이 5건 미만이면 시·군 전체, 그래도 부족하면 추정하지 않는다
+const apt = (n, umdNm, buildYear, pricePerSqm) => Array.from({ length: n }, () => ({ umdNm, buildYear, pricePerSqm }));
+const aptMix = [...apt(5, '무실동', 2020, 4033333), ...apt(9, '무실동', 1995, 1000000), ...apt(7, '문막읍 건등리', 2022, 2000000)];
+assert.deepEqual(pickSalePrice(aptMix, '무실동', 2026), { scope: '무실동', count: 5, manwonPerPyeong: 1000 });
+assert.equal(pickSalePrice(aptMix, '단계동', 2026).scope, '시·군 전체');
+assert.equal(pickSalePrice(apt(9, '무실동', 1995, 1000000), '무실동', 2026), null);
 console.log('판단 규칙 검증 통과');

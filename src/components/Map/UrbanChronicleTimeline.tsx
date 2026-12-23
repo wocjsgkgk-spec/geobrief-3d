@@ -4,8 +4,7 @@
  * [DeanChensj/jiangshan-map 벤더링: 인터랙티브 도시·군사 시계열 연혁 타임라인]
  *
  * 깃허브 스타 7.9k의 역사 GIS 지도 'jiangshan-map'의 시계열 슬라이더를 벤더링하여,
- * 강원특별자치도 원주 구 제1군수지원사령부(1군지사) 및 군 유휴지의 70년 변천사(1954~2030+)를
- * 3차원 디지털트윈과 실시간 연동하여 탐색하는 인터랙티브 타임라인 컴포넌트입니다.
+ * 원주 옛 제1군수지원사령부 터의 연혁(공개 보도로 확인한 사실)과 개발 구상안을 오가는 타임라인입니다.
  *
  * - 좌측 메뉴(ControlPanel) 내 최적화 배치 모드 지원 (화면 중앙 시야 100% 개방)
  */
@@ -29,75 +28,22 @@ export interface ChronicleEpoch {
   year: number;
   label: string;
   tag: string;
-  badgeColor: string;
   title: string;
   summary: string;
-  details: string;
-  militaryStatus: string;
-  urbanPhase: string;
+  /** 출처. 구상안은 출처가 없으므로 planned로 표시한다 */
+  source: { name: string; url: string } | null;
+  planned: boolean;
 }
 
+const YNA_2025 = { name: '연합뉴스 2025-02-21', url: 'https://news.nate.com/view/20250221n11118' };
+
+/** 공개 보도로 확인한 사실만 연혁에 넣는다. 부대 편성·시설 배치는 담지 않는다 */
 export const CHRONICLE_EPOCHS: ChronicleEpoch[] = [
-  {
-    id: 'epoch-1954',
-    year: 1954,
-    label: '1954년',
-    tag: '군사기지 창설기',
-    badgeColor: 'bg-amber-600/80 border-amber-400 text-amber-200',
-    title: '제1군수지원사령부 창설 및 군사보안 철책선 구축',
-    summary: '6.25 전쟁 직후 중부전선 후방 군수지원의 중추로 부대 창설 및 단계·우산동 일대 주둔 기지화',
-    details: '우산동 정비대대, 단계동 보급대대 및 사령부 청사 조성. 원주시 도심 외곽 군사시설보호구역 지정.',
-    militaryStatus: '군사기지 주둔 및 통제',
-    urbanPhase: '도심 외곽 군사시설 격리',
-  },
-  {
-    id: 'epoch-1985',
-    year: 1985,
-    label: '1985년',
-    tag: '영서 군수 중추 주둔기',
-    badgeColor: 'bg-emerald-700/80 border-emerald-400 text-emerald-200',
-    title: '1군지사 활성 주둔 및 원주 도심 팽창 공존기',
-    summary: '영서·강원 전역 야전 군수지원 총괄 거점으로 확장. 도심 확장으로 인한 이전 요구 태동',
-    details: '정비·보급·수송·의무 4대 주력 대대 집중 운용. 북원로·학성동 일대 민간 시가지 팽창으로 부대 포위.',
-    militaryStatus: '야전 군수지원사령부 만개',
-    urbanPhase: '도시 팽창에 따른 도심 단절 심화',
-  },
-  {
-    id: 'epoch-2024',
-    year: 2024,
-    label: '2024년',
-    tag: '부대 이전 및 유휴지 철거기',
-    badgeColor: 'bg-cyan-700/80 border-cyan-400 text-cyan-200',
-    title: '호저면·만종 신기지 이전 완료 및 구 도심 부지 철거·정화',
-    summary: '70년 만의 도심 군사시설 완전 철수. 단계동·우산동·학성동 3개 지구 지상 건축물 철거 및 국공유지화',
-    details: '국방부-원주시 기부대양여 사업 진행. 군사 보안 철책 철거, 토양오염 정밀 정화 착수 및 나대지 확보.',
-    militaryStatus: '부대 이전 완료 (유휴 국유지 전환)',
-    urbanPhase: '도시재생 및 복합개발 대기 나대지',
-  },
-  {
-    id: 'epoch-2026',
-    year: 2026,
-    label: '2026년',
-    tag: '실사 3D 마스터플랜 착공기 (현재)',
-    badgeColor: 'bg-blue-600/90 border-blue-400 text-blue-100',
-    title: 'V-World 실사 3D 디지털트윈 복원 및 민군상생 거점 착공',
-    summary: '국토교통부 브이월드 실사 3D 시가지 완벽 복원 및 복합환승센터·청년창업타운 스마트 착공',
-    details: '원주 구 1군지사 부지 혁신성장거점 조성사업 착공. 3D PBR 고정밀 도시 모델 기반 디지털트윈 마스터플랜 가동.',
-    militaryStatus: '민·군 상생 혁신 거점',
-    urbanPhase: '3D 스마트 콤플렉스 건축 착공',
-  },
-  {
-    id: 'epoch-2030',
-    year: 2030,
-    label: '2030+년',
-    tag: '첨단 스마트 복합도시 완성형',
-    badgeColor: 'bg-purple-600/90 border-purple-400 text-purple-100',
-    title: 'AI·바이오 디지털 헬스케어 메디컬 콤플렉스 완성',
-    summary: '국방 유휴지의 첨단 스마트시티 완전 탈바꿈: 메디컬 R&D, 친환경 수변공원, 스마트 트램 연계',
-    details: '강원 바이오헬스 특구 핵심 거점 완료. 친환경 주거·연구·상업 복합단지 및 탄소중립 스마트 생태계 완성.',
-    militaryStatus: '평화·첨단 미래 혁신 밸리',
-    urbanPhase: '초연결 스마트 도시 완성',
-  },
+  { id: 'epoch-1971', year: 1971, label: '1971', tag: '창설', title: '제1군수지원사령부 창설', summary: '1971년 1월 15일 원주시 단구동에서 창설됐습니다.', source: YNA_2025, planned: false },
+  { id: 'epoch-1977', year: 1977, label: '1977', tag: '학성동 이전', title: '학성동으로 이전', summary: '1977년 학성동으로 옮긴 뒤 약 50년간 주둔했습니다. 2015년 호저면 만종리 이전이 확정됐습니다.', source: YNA_2025, planned: false },
+  { id: 'epoch-2019', year: 2019, label: '2019', tag: '개발계획 확정', title: '원주권 군부지 개발사업 확정', summary: '기획재정부 국유재산정책심의회가 확정했습니다. 1군지사 터를 학성저류지와 연계해 호수공원을 갖춘 수변도시로 만드는 계획으로, 당시 완료 목표는 2028년이었습니다.', source: { name: '신아일보 2019-11-12', url: 'http://www.shinailbo.co.kr/news/articleView.html?idxno=1222690' }, planned: false },
+  { id: 'epoch-2025', year: 2025, label: '2025', tag: '부대 이전', title: '호저면 만종리로 부대 이전', summary: '2025년 2월 24일부터 3월 7일까지 이전한다고 발표했습니다. 이후 철거·착공 여부는 공개 자료로 확인하지 못했습니다.', source: YNA_2025, planned: false },
+  { id: 'epoch-plan', year: 2030, label: '구상안', tag: '가정', title: '개발 구상안 3D 보기', summary: '이 앱이 만든 가정 배치입니다. 확정된 정부·원주시 계획이 아닙니다.', source: null, planned: true },
 ];
 
 interface UrbanChronicleTimelineProps {
@@ -111,7 +57,7 @@ export const UrbanChronicleTimeline: React.FC<UrbanChronicleTimelineProps> = ({
   isSidebarMode = true,
   onEpochChange,
 }) => {
-  const [selectedIndex, setSelectedIndex] = useState<number>(3); // 2026년 기본 선택
+  const [selectedIndex, setSelectedIndex] = useState<number>(3); // 최근 사실을 기본 선택
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
   const [playSpeed, setPlaySpeed] = useState<number>(1); // 1x or 2x
   const [isExpanded, setIsExpanded] = useState<boolean>(true);
@@ -179,7 +125,7 @@ export const UrbanChronicleTimeline: React.FC<UrbanChronicleTimelineProps> = ({
             <Calendar className="w-3.5 h-3.5" />
           </span>
           <span className="font-extrabold tracking-wider text-cyan-300 uppercase text-[11px] truncate">
-            70년 시계열 연혁 타임라인
+            원주 1군지사 터 연혁
           </span>
         </div>
 
@@ -224,11 +170,8 @@ export const UrbanChronicleTimeline: React.FC<UrbanChronicleTimelineProps> = ({
         <div className="p-2.5 space-y-2">
           {/* 현재 선택 에포크 배지 */}
           <div className="flex items-center justify-between text-[11px]">
-            <span className={`px-2 py-0.5 rounded-full text-[11px] font-bold border ${activeEpoch.badgeColor}`}>
-              {activeEpoch.year}년 · {activeEpoch.tag}
-            </span>
-            <span className="text-[11px] text-slate-400 font-mono">
-              {activeEpoch.urbanPhase}
+            <span className="text-[11px] font-bold text-slate-200">
+              {activeEpoch.planned ? '구상안(가정)' : `${activeEpoch.year}년 · ${activeEpoch.tag}`}
             </span>
           </div>
 
@@ -245,13 +188,13 @@ export const UrbanChronicleTimeline: React.FC<UrbanChronicleTimelineProps> = ({
                       ? 'bg-cyan-500/25 border border-cyan-400 text-white shadow-[0_0_12px_rgba(6,182,212,0.35)] scale-[1.02]'
                       : 'bg-slate-900/60 hover:bg-slate-800/70 border border-white/5 text-slate-400 hover:text-slate-200'
                   }`}
-                  title={`${epoch.year}년: ${epoch.tag}`}
+                  title={epoch.title}
                 >
                   <span className="text-[11px] font-mono font-bold text-cyan-300">
-                    {epoch.year}
+                    {epoch.label}
                   </span>
                   <span className="text-[11px] font-medium truncate max-w-full">
-                    {epoch.tag.slice(0, 4)}
+                    {epoch.tag}
                   </span>
                   {isSelected && (
                     <span className="absolute -bottom-0.5 w-1.5 h-1.5 bg-cyan-400 rotate-45 rounded-[1px]" />
@@ -265,6 +208,7 @@ export const UrbanChronicleTimeline: React.FC<UrbanChronicleTimelineProps> = ({
           <div className="relative pt-1 px-0.5">
             <input
               type="range"
+              aria-label="연혁 시점"
               min={0}
               max={CHRONICLE_EPOCHS.length - 1}
               step={1}
@@ -272,13 +216,6 @@ export const UrbanChronicleTimeline: React.FC<UrbanChronicleTimelineProps> = ({
               onChange={(e) => handleSelectEpoch(parseInt(e.target.value, 10))}
               className="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-cyan-400"
             />
-            <div className="flex justify-between text-[11px] text-slate-400 font-mono mt-0.5">
-              <span>1954</span>
-              <span>1985</span>
-              <span>2024</span>
-              <span className="text-cyan-400 font-bold">2026</span>
-              <span>2030+</span>
-            </div>
           </div>
 
           {/* 3) 선택된 에포크 상세 해설 카드 */}
@@ -291,9 +228,11 @@ export const UrbanChronicleTimeline: React.FC<UrbanChronicleTimelineProps> = ({
             <p className="text-[11px] text-slate-300 leading-relaxed">
               {activeEpoch.summary}
             </p>
-            <div className="pt-1 border-t border-cyan-500/10 flex items-center justify-between text-[11px] text-slate-400">
-              <span>군사 지위: <b className="text-cyan-300">{activeEpoch.militaryStatus}</b></span>
-            </div>
+            {activeEpoch.source && (
+              <a href={activeEpoch.source.url} target="_blank" rel="noreferrer" className="block pt-1 text-[11px] text-cyan-300 underline underline-offset-2">
+                출처: {activeEpoch.source.name}
+              </a>
+            )}
           </div>
         </div>
       )}

@@ -52,7 +52,7 @@ export const UavHudOverlay: React.FC = () => {
       {/* 중앙 타깃 조준 십자선 (FPV 모드 시 활성화) */}
       {isFpv && (
         <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-          <div className="relative w-64 h-64 border border-emerald-400/30 rounded-full flex items-center justify-center animate-pulse">
+          <div className="relative w-64 h-64 border border-emerald-400/30 rounded-full flex items-center justify-center">
             {/* 내부 십자선 */}
             <div className="absolute w-full h-[1px] bg-emerald-400/40" />
             <div className="absolute h-full w-[1px] bg-emerald-400/40" />
@@ -63,29 +63,25 @@ export const UavHudOverlay: React.FC = () => {
               <span className="absolute -top-1 -right-1 w-2 h-2 border-t-2 border-r-2 border-emerald-300" />
               <span className="absolute -bottom-1 -left-1 w-2 h-2 border-b-2 border-l-2 border-emerald-300" />
               <span className="absolute -bottom-1 -right-1 w-2 h-2 border-b-2 border-r-2 border-emerald-300" />
-              <div className="w-1.5 h-1.5 rounded-full bg-rose-500 absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 animate-ping" />
+              <div className="w-1.5 h-1.5 rounded-full bg-rose-500 absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2" />
             </div>
 
-            {/* 거리/각도 텍스트 */}
-            <div className="absolute -bottom-8 font-mono text-[11px] text-emerald-300 bg-black/60 px-2 py-0.5 rounded border border-emerald-500/40">
-              TGT LOCK • LASER RNG 420m
-            </div>
           </div>
         </div>
       )}
 
       {/* 상단 텔레메트리 바 */}
-      <div className="absolute top-4 left-1/2 -translate-x-1/2 flex items-center gap-3 bg-[#07130d]/90 backdrop-blur-md border border-emerald-500/70 px-4 py-1.5 rounded-xl shadow-2xl text-[11px] font-mono pointer-events-auto">
+      <div className="absolute top-4 left-1/2 -translate-x-1/2 flex items-center gap-3 bg-[#07130d]/90 border border-emerald-500/70 px-4 py-1.5 rounded-xl shadow-2xl text-[11px] font-mono pointer-events-auto">
         <div className="flex items-center gap-1.5 text-rose-400 font-bold">
-          <span className="w-2.5 h-2.5 rounded-full bg-rose-500 animate-ping" />
-          <span>REC {formatRecTime(recSeconds)}</span>
+          <span className="w-2.5 h-2.5 rounded-full bg-rose-500" />
+          <span>비행 {formatRecTime(recSeconds)}</span>
         </div>
 
         <div className="h-3 w-[1px] bg-emerald-700/60" />
 
         <div className="flex items-center gap-1 text-emerald-300">
-          <Radio className="w-3.5 h-3.5 animate-pulse text-emerald-400" />
-          <span>UAV-01 RQ-4 RECON</span>
+          <Radio className="w-3.5 h-3.5 text-emerald-400" />
+          <span>드론 시점 시뮬레이션</span>
         </div>
 
         <div className="h-3 w-[1px] bg-emerald-700/60" />
@@ -144,7 +140,7 @@ export const UavHudOverlay: React.FC = () => {
                 : 'bg-slate-800 border-slate-600 text-slate-300'
             }`}
           >
-            {flirMode === 'flir' ? 'FLIR 열화상' : 'EO 광학'}
+            {flirMode === 'flir' ? '야간 효과' : '기본 화면'}
           </button>
         )}
 
@@ -161,14 +157,11 @@ export const UavHudOverlay: React.FC = () => {
 
       {/* FPV 모드 좌측 하단 텔레메트리 보드 */}
       {isFpv && (
-        <div className="absolute bottom-6 left-6 bg-[#06110a]/90 backdrop-blur-md border border-emerald-500/60 p-3 rounded-xl shadow-2xl text-[11px] font-mono text-emerald-300 space-y-1.5 min-w-[210px] pointer-events-auto">
+        <div className="absolute bottom-6 left-6 bg-[#06110a]/90 border border-emerald-500/60 p-3 rounded-xl shadow-2xl text-[11px] font-mono text-emerald-300 space-y-1.5 min-w-[210px] pointer-events-auto">
           <div className="flex items-center justify-between border-b border-emerald-800/40 pb-1">
             <span className="font-bold flex items-center gap-1">
               <Shield className="w-3.5 h-3.5 text-emerald-400" />
-              UAV SENSOR TELEMETRY
-            </span>
-            <span className="text-[11px] px-1 bg-emerald-950 text-emerald-200 border border-emerald-700 rounded">
-              ONLINE
+              시뮬레이션 상태
             </span>
           </div>
 
@@ -178,13 +171,13 @@ export const UavHudOverlay: React.FC = () => {
               <span className="text-white font-bold">
                 {uavFlight.currentLngLat
                   ? `${uavFlight.currentLngLat[1].toFixed(4)}°N, ${uavFlight.currentLngLat[0].toFixed(4)}°E`
-                  : '37.3421°N, 127.9254°E'}
+                  : '-'}
               </span>
             </div>
             <div>
               <span className="text-slate-400 block">해발 고도</span>
               <span className="text-white font-bold">
-                EL. {uavFlight.currentElevation || 200}m MSL
+                {uavFlight.currentElevation ? `${uavFlight.currentElevation}m` : '-'}
               </span>
             </div>
           </div>
@@ -197,6 +190,7 @@ export const UavHudOverlay: React.FC = () => {
             </div>
             <input
               type="range"
+              aria-label="순항 속도"
               min={20}
               max={80}
               step={5}

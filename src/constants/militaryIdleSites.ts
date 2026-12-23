@@ -137,7 +137,7 @@ export const MILITARY_IDLE_SITES: MilitaryIdleSite[] = [
     name: '철원 구 보병연대 주둔지',
     regionId: 'cheorwon',
     district: '강원특별자치도 철원군 갈말읍 지경리',
-    managingAgency: '국방부 / 관할사단 (국방혁신 4.0 감축지)',
+    managingAgency: '국방부 / 관할 부대 협의',
     areaSqm: 198000,
     areaPyeong: 59895,
     center: [127.3225, 38.1632],

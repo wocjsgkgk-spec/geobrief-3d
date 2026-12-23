@@ -25,6 +25,8 @@ export interface SiteOpinionInput {
   assumedRealizationMultiplier: number;
   /** 현행 용도지역 상한과 목표 용적률 중 낮은 쪽으로 계산한 B/C */
   bcRatio: number | null;
+  /** 분양가가 어디서 나온 값인지 */
+  salePriceNote: string;
   /** 분양가를 바꿔 본 B/C(현행 용적률) */
   bcLow: number | null;
   bcHigh: number | null;
@@ -125,7 +127,7 @@ export function buildSiteOpinions(i: SiteOpinionInput): { opinions: SiteOpinion[
         ...(i.zoneName && !blocked && i.bcLow != null ? [`분양가 -15% / 기준 / +10%: B/C ${i.bcLow} / ${i.bcRatio} / ${i.bcHigh}`] : []),
         ...(i.bcUpzoned != null && (blocked || i.bcUpzoned !== i.bcRatio) ? [`용도 상향이 된다고 가정하면 B/C ${i.bcUpzoned} (기부채납·협의 기간 미반영)`] : []),
         ...(mixed && i.zoneName ? [`부지 전체를 ${i.zoneName}으로 보고 계산한 값 — 다른 용도가 섞여 실제와 다를 수 있음`] : []),
-        '분양가 평당 1,450만원은 지역과 무관한 가정값 — 감정평가·타당성조사로 확인 필요',
+        `${i.salePriceNote} — 감정평가·타당성조사로 확인 필요`,
       ],
       source: '보상 엔진(추정) · V-World 개별공시지가',
     });

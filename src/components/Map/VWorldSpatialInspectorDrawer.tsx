@@ -6,6 +6,7 @@ import { useMapStore } from '@/store/useMapStore';
 import { buildSiteOpinions, tradeRatio, type SiteOpinionInput, type Stance } from '@/utils/siteOpinions';
 import { analyzeSurroundings, type FacilityData } from '@/utils/siteSurroundings';
 import type { LandTrade } from '@/utils/landTradeStats';
+import type { SalePriceEstimate } from '@/utils/landTradeStats';
 import { analyzeAccessibility } from '@/utils/infrastructureAnalysis';
 import { getGangwon18MilitarySiteById } from '@/constants/gangwon18MilitarySites';
 import { classifyLandUse, isMilitaryZone, type LandUseInfo } from '@/utils/landUseZones';
@@ -197,6 +198,24 @@ export const VWorldSpatialInspectorDrawer: React.FC<VWorldInspectorProps> = ({
     return () => { alive = false; };
   }, [isOpen, isPriceLoading, tradePnu, tradeUmd, siteJimok, siteZone]);
 
+  // [분양가] 같은 시·군 신축 아파트 실거래에서 추정. 초당 요청 제한이 있어 토지 실거래 응답 뒤에 이어서 받는다
+  const [aptData, setAptData] = useState<any | null>(null);
+  const tradeLoaded = tradeData !== null;
+  useEffect(() => {
+    setAptData(null);
+    if (!isOpen || !tradeLoaded || !/^\d{5}/.test(tradePnu)) return;
+    let alive = true;
+    fetch(`/api/apt-trades?lawdCd=${tradePnu.slice(0, 5)}&umdNm=${encodeURIComponent(tradeUmd)}`)
+      .then((r) => r.json())
+      .then((d) => { if (alive) setAptData(d); })
+      .catch(() => { if (alive) setAptData({ success: false, status: 'error' }); });
+    return () => { alive = false; };
+  }, [isOpen, tradeLoaded, tradePnu, tradeUmd]);
+  const salePrice: SalePriceEstimate | null = aptData?.salePrice ?? null;
+  const salePriceNote = salePrice
+    ? `분양가 평당 ${salePrice.manwonPerPyeong.toLocaleString()}만원(${salePrice.scope} 준공 10년 이내 아파트 실거래 ${salePrice.count}건 중앙값, 전용률 75% 가정${aptData.status === 'partial' ? ', 일부 달 조회 누락' : ''})`
+    : `분양가 평당 1,450만원(${aptData === null ? '실거래 조회 중, 임시 가정값' : aptData.success ? '신축 아파트 거래 5건 미만이라 쓴 가정값' : '실거래 조회 실패로 쓴 가정값'})`;
+
   // [주변 생활시설] 강원 전역 OSM 시설 목록(정적 파일) — 처음 열 때 한 번만 받는다
   const [facilities, setFacilities] = useState<FacilityData | null>(null);
   useEffect(() => {
@@ -290,6 +309,7 @@ export const VWorldSpatialInspectorDrawer: React.FC<VWorldInspectorProps> = ({
       daetoRatio,
       bondRatio,
       targetFAR,
+      buildingUnitCostManwon: salePrice?.manwonPerPyeong ?? 1450,
     });
   }, [
     landPriceApiData,
@@ -309,6 +329,7 @@ export const VWorldSpatialInspectorDrawer: React.FC<VWorldInspectorProps> = ({
     daetoRatio,
     bondRatio,
     targetFAR,
+    salePrice?.manwonPerPyeong,
   ]);
 
   // [다관점 종합 판단] 데이터가 없는 관점은 '판단 불가'로 남긴다
@@ -324,7 +345,7 @@ export const VWorldSpatialInspectorDrawer: React.FC<VWorldInspectorProps> = ({
     const currentFar = Math.min(targetFAR, legalMax ?? targetFAR);
     const bc = (far: number, salePriceFactor = 1) =>
       realPrice
-        ? LandCompensationEngine.calculate({ ...compensationAnalysis.input, targetFAR: far, buildingUnitCostManwon: 1450 * salePriceFactor }).financialSummary.bcRatio
+        ? LandCompensationEngine.calculate({ ...compensationAnalysis.input, targetFAR: far, buildingUnitCostManwon: (salePrice?.manwonPerPyeong ?? 1450) * salePriceFactor }).financialSummary.bcRatio
         : null;
     const input: SiteOpinionInput = {
       officialPricePerSqm: realPrice,
@@ -337,6 +358,7 @@ export const VWorldSpatialInspectorDrawer: React.FC<VWorldInspectorProps> = ({
       bcLow: bc(currentFar, 0.85),
       bcHigh: bc(currentFar, 1.1),
       bcUpzoned: bc(targetFAR),
+      salePriceNote,
       compensationTotalText: realPrice && knownArea ? compensationAnalysis.valuation3Tier.tier3.totalAmountFormatted : null,
       compensationWon: realPrice && knownArea ? compensationAnalysis.valuation3Tier.tier3.breakdown.landCompensation : null,
       zoneName: siteZone || null,
@@ -354,7 +376,7 @@ export const VWorldSpatialInspectorDrawer: React.FC<VWorldInspectorProps> = ({
       surroundingsAsOf: facilities?.asOf ?? null,
     };
     return { siteOpinions: buildSiteOpinions(input), marketRatio: tradeRatio(input), nearIc: row('expressway_ic'), nearRail: row('railway_ktx') };
-  }, [militarySite, selectedBuilding?.center, cadastralReport, landPriceApiData, tradeData, facilities, realizationMultiplier, targetFAR, compensationAnalysis, siteJimok, siteZone, maxVlRat, slopeDeg, elevM]);
+  }, [militarySite, selectedBuilding?.center, cadastralReport, landPriceApiData, tradeData, facilities, realizationMultiplier, targetFAR, compensationAnalysis, siteJimok, siteZone, maxVlRat, slopeDeg, elevM, salePrice?.manwonPerPyeong, salePriceNote]);
 
   // PPT 내보내기가 마지막으로 분석한 땅의 의견을 싣도록 공유한다
   useEffect(() => {
@@ -383,7 +405,7 @@ ${[...siteOpinions.uses, ...siteOpinions.stakeholders].map((v) => `- [${STANCE_S
 - 토지보상법 제70조 추정 보상금: ${compensationAnalysis.valuation3Tier.tier3.totalAmountFormatted}
 - 추천 취득방식: ${compensationAnalysis.recommendedStrategyLabel}
 - B/C 편익비용비: ${compensationAnalysis.financialSummary.bcRatio} (${compensationAnalysis.financialSummary.feasibilityVerdict})
-  (가정: 용적률 ${targetFAR}%, 분양가 평당 1,450만원, 건축비 ㎡당 232.8만원 - 국토부 기본형건축비 2026.9)
+  (가정: 용적률 ${targetFAR}%, ${salePriceNote}, 건축비 ㎡당 232.8만원 - 국토부 기본형건축비 2026.9)
 
 ■ [토지이용규제]
 ${landUseFindings.map((f) => `- ${f.name}: ${f.note}`).join('\n') || (landUse ? '- 주요 행위제한 지정 없음' : '- 조회하지 못함')}`;
@@ -681,7 +703,7 @@ ${landUseFindings.map((f) => `- ${f.name}: ${f.note}`).join('\n') || (landUse ? 
                     순익 {compensationAnalysis.financialSummary.netProfit.toLocaleString()}억원
                   </span>
                   <span className="text-[11px] text-slate-400 block leading-tight mt-0.5">
-                    가정: 용적률 {targetFAR}%·분양가 평당 1,450만원·건축비 ㎡당 232.8만원(국토부 기본형건축비 2026.9)
+                    가정: 용적률 {targetFAR}%·{salePriceNote}·건축비 ㎡당 232.8만원(국토부 기본형건축비 2026.9)
                   </span>
                 </div>
               </div>
@@ -1400,7 +1422,7 @@ ${landUseFindings.map((f) => `- ${f.name}: ${f.note}`).join('\n') || (landUse ? 
                     순익 {compensationAnalysis.financialSummary.netProfit.toLocaleString()}억원
                   </span>
                   <span className="text-[11px] text-slate-400 block leading-tight mt-0.5">
-                    가정: 용적률 {targetFAR}%·분양가 평당 1,450만원·건축비 ㎡당 232.8만원(국토부 기본형건축비 2026.9)
+                    가정: 용적률 {targetFAR}%·{salePriceNote}·건축비 ㎡당 232.8만원(국토부 기본형건축비 2026.9)
                   </span>
                 </div>
               </div>

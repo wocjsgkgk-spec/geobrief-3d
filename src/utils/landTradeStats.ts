@@ -48,3 +48,31 @@ export function pickComparables(trades: LandTrade[], umd: string, jimok: string,
     trades: [...ts].sort((a, b) => b.ymd.localeCompare(a.ymd)).slice(0, 10),
   };
 }
+
+export interface AptTrade {
+  umdNm: string;
+  buildYear: number;
+  pricePerSqm: number; // 전용면적 ㎡당 원
+}
+
+export interface SalePriceEstimate {
+  scope: string;
+  count: number;
+  /** 공급면적 평당 만원(중앙값). 연면적에 곱하는 분양가라 전용면적 단가를 전용률로 바꾼 값 */
+  manwonPerPyeong: number;
+}
+
+const NEW_APT_YEARS = 10;
+/** 공급면적 중 전용면적 비율 가정(전용 84㎡ ≒ 공급 112㎡) */
+export const EXCLUSIVE_RATIO = 0.75;
+
+/** 새로 지어 팔 값의 근거라 준공 10년 이내 거래만 쓴다. 5건 미만이면 추정하지 않는다 */
+export function pickSalePrice(trades: AptTrade[], umd: string, thisYear: number): SalePriceEstimate | null {
+  const fresh = trades.filter((t) => t.buildYear >= thisYear - NEW_APT_YEARS);
+  const town = umd.split(' ')[0];
+  const near = town ? fresh.filter((t) => t.umdNm.split(' ')[0] === town) : [];
+  const [scope, ts] = near.length >= MIN_COUNT ? [town, near] : ['시·군 전체', fresh];
+  if (ts.length < MIN_COUNT) return null;
+  const perSqm = quantile(ts.map((t) => t.pricePerSqm), 0.5);
+  return { scope, count: ts.length, manwonPerPyeong: Math.round((perSqm * EXCLUSIVE_RATIO) / 0.3025 / 10000) };
+}

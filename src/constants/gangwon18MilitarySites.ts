@@ -173,7 +173,7 @@ export const GANGWON_18_MILITARY_SITES: Gangwon18MilitarySite[] = [
     center: [127.9358, 37.3592],
     rotationDeg: -12,
     polygon: generateSitePolygon([127.9358, 37.3592], 310000, 1.7, -12),
-    currentStatus: '이전 진행 중 / 호저면 대체기지 완공 및 부지 반환 협의 완료',
+    currentStatus: '2025년 2~3월 호저면 만종리로 부대 이전(발표 기준) / 2019년 정부 토지개발사업(수변도시) 확정',
     targetUse: '첨단 반도체·디지털헬스케어 R&D 밸리 & 청년복합타운',
     averageSlope: '2.1° (평탄지)',
     zoning: '준주거지역 / 제2종일반주거지역',

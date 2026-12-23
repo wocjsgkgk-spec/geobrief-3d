@@ -92,18 +92,18 @@ export const CinematicOsdOverlay: React.FC<CinematicOsdOverlayProps> = ({
   return (
     <div className="pointer-events-none fixed inset-0 z-40 flex flex-col justify-between font-mono select-none">
       {/* 1. 상단 시네마틱 레터박스 (CinemaScope Top Bar) */}
-      <div className="pointer-events-auto h-12 md:h-14 bg-black/92 backdrop-blur-md border-b border-cyan-500/20 px-4 md:px-8 flex items-center justify-between text-xs text-slate-200 shadow-2xl transition-all">
+      <div className="pointer-events-auto h-12 md:h-14 bg-black/92 border-b border-cyan-500/20 px-4 md:px-8 flex items-center justify-between text-xs text-slate-200 shadow-2xl transition-all">
         {/* 좌측: REC / PLAY 인디케이터 & 타임코드 */}
         <div className="flex items-center gap-3">
           {isRecording ? (
             <div className="flex items-center gap-1.5 px-2.5 py-1 rounded bg-rose-950/80 border border-rose-500/80 text-rose-300 font-bold shadow-lg shadow-rose-950/50">
-              <span className="w-2.5 h-2.5 rounded-full bg-rose-500 animate-ping" />
-              <span className="text-[11px] tracking-wider">REC ● 60FPS</span>
+              <span className="w-2.5 h-2.5 rounded-full bg-rose-500" />
+              <span className="text-[11px] tracking-wider">녹화 중</span>
             </div>
           ) : (
             <div className="flex items-center gap-1.5 px-2.5 py-1 rounded bg-cyan-950/80 border border-cyan-500/80 text-cyan-300 font-bold">
               <Play className="w-3 h-3 fill-cyan-400" />
-              <span className="text-[11px] tracking-wider">CINEMATIC PLAY</span>
+              <span className="text-[11px] tracking-wider">재생 중</span>
             </div>
           )}
 
@@ -114,8 +114,6 @@ export const CinematicOsdOverlay: React.FC<CinematicOsdOverlayProps> = ({
           </div>
 
           <div className="hidden sm:flex items-center gap-1 text-[11px] text-slate-400 border-l border-slate-700/80 pl-3">
-            <span className="px-1.5 py-0.5 rounded bg-slate-800 text-cyan-300 font-semibold">1080P</span>
-            <span className="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">CATMULL-ROM</span>
             {loop && (
               <span className="px-1.5 py-0.5 rounded bg-amber-950/80 text-amber-300 border border-amber-700/60 font-semibold">
                 LOOP
@@ -190,7 +188,7 @@ export const CinematicOsdOverlay: React.FC<CinematicOsdOverlayProps> = ({
       )}
 
       {/* 3. 하단 시네마틱 레터박스 & 밀리터리 HUD 계기판 (Bottom Bar) */}
-      <div className="pointer-events-auto bg-black/95 backdrop-blur-md border-t border-cyan-500/20 transition-all shadow-2xl">
+      <div className="pointer-events-auto bg-black/95 border-t border-cyan-500/20 transition-all shadow-2xl">
         {/* 상단 미세 네온 프로그레스 라인 */}
         <div className="h-0.5 w-full bg-slate-800/80 overflow-hidden">
           <div
@@ -247,17 +245,17 @@ export const CinematicOsdOverlay: React.FC<CinematicOsdOverlayProps> = ({
               {/* ALT (EL.) */}
               <div className="text-center">
                 <div className="text-[11px] text-slate-400 uppercase tracking-wider">
-                  ELEVATION (EL.)
+                  지면 고도
                 </div>
                 <div className="font-bold text-amber-300 text-sm md:text-base">
-                  EL. {Math.round(currentElevation)} m
+                  {currentElevation ? `${Math.round(currentElevation)} m` : '-'}
                 </div>
               </div>
 
               {/* SPEED */}
               <div className="hidden md:block text-center">
                 <div className="text-[11px] text-slate-400 uppercase tracking-wider">
-                  AIR SPEED
+                  가상 속도
                 </div>
                 <div className="font-bold text-emerald-300 text-sm">
                   {virtualSpeedKnots} KT{' '}
@@ -270,7 +268,7 @@ export const CinematicOsdOverlay: React.FC<CinematicOsdOverlayProps> = ({
             <div className="flex items-center gap-4 md:gap-6 text-right">
               <div className="hidden sm:block">
                 <div className="text-[11px] text-slate-400 uppercase tracking-wider">
-                  GPS COORD
+                  화면 중심 좌표
                 </div>
                 <div className="text-[11px] text-slate-300 font-mono">
                   {currentLat.toFixed(4)}°N, {currentLng.toFixed(4)}°E

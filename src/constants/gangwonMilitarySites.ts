@@ -308,7 +308,7 @@ export const GANGWON_MILITARY_SITES: GangwonMilitarySite[] = [
     hubCategoryLabel: '영서·접경권',
     district: '강원특별자치도 철원군 갈말읍 지경리',
     regionId: 'cheorwon',
-    managingAgency: '국방부 / 관할사단 (국방혁신 4.0 감축지)',
+    managingAgency: '국방부 / 관할 부대 협의',
     areaSqm: 198000,
     areaPyeong: 59895,
     center: [127.3225, 38.1632],

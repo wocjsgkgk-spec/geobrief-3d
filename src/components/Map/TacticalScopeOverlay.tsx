@@ -3,7 +3,7 @@
 import React, { useMemo } from 'react';
 import { useMapStore } from '@/store/useMapStore';
 import { formatMGRS } from '@/lib/vendor/mgrs';
-import { Eye, Shield, Radio, Crosshair, Flame, Moon, Monitor } from 'lucide-react';
+import { Flame, Moon, Monitor } from 'lucide-react';
 import { useShallow } from 'zustand/react/shallow';
 
 export const TacticalScopeOverlay: React.FC = () => {
@@ -70,13 +70,6 @@ export const TacticalScopeOverlay: React.FC = () => {
                 'radial-gradient(ellipse at center, transparent 48%, rgba(20, 5, 30, 0.70) 80%, rgba(5, 0, 15, 0.95) 100%)',
             }}
           />
-          {/* 열화상 컬러 바 레전드 (Cold -> Warm -> Hot) */}
-          <div className="absolute right-6 top-32 flex flex-col items-center gap-1 bg-black/80 border border-orange-500/50 p-1.5 rounded text-[11px] font-mono font-bold text-orange-300">
-            <span>+45°C</span>
-            <div className="w-2.5 h-24 rounded bg-gradient-to-b from-white via-red-500 via-amber-400 to-indigo-900 border border-white/40" />
-            <span>-10°C</span>
-            <span className="text-[11px] text-orange-400 mt-0.5">FLIR IR</span>
-          </div>
         </>
       )}
 
@@ -190,7 +183,7 @@ export const TacticalScopeOverlay: React.FC = () => {
       {/* 3. 상단 및 하단 전술 텔레메트리 오버레이 바 */}
       <div className="absolute top-28 left-6 flex items-center gap-2 font-mono text-[11px] font-bold">
         <span
-          className={`flex items-center gap-1.5 px-2 py-0.5 rounded border backdrop-blur-md ${
+          className={`flex items-center gap-1.5 px-2 py-0.5 rounded border ${
             reconOpticsMode === 'nvg'
               ? 'bg-emerald-950/80 border-emerald-500/70 text-emerald-300 shadow-[0_0_12px_rgba(16,185,129,0.3)]'
               : reconOpticsMode === 'flir'
@@ -203,15 +196,15 @@ export const TacticalScopeOverlay: React.FC = () => {
           {reconOpticsMode === 'crt' && <Monitor className="w-3 h-3 text-amber-400" />}
           <span className="uppercase tracking-widest">
             {reconOpticsMode === 'nvg'
-              ? 'NVG GEN3 녹색형광'
+              ? '야간 화면 효과'
               : reconOpticsMode === 'flir'
-              ? 'FLIR 열화상 IR'
-              : '전술 CRT 앰버'}
+              ? '열화상풍 화면 효과'
+              : '모니터 화면 효과'}
           </span>
         </span>
 
         <span
-          className={`px-2 py-0.5 rounded border backdrop-blur-md ${
+          className={`px-2 py-0.5 rounded border ${
             reconOpticsMode === 'nvg'
               ? 'bg-emerald-950/70 border-emerald-500/50 text-emerald-200'
               : reconOpticsMode === 'flir'
@@ -221,26 +214,9 @@ export const TacticalScopeOverlay: React.FC = () => {
         >
           MGRS: {mgrsCoords}
         </span>
+        <span className="px-2 py-0.5 rounded bg-black/80 text-slate-200">색만 바꾼 화면이며 센서 영상이 아닙니다</span>
       </div>
 
-      {/* 4. 우측 상단 정찰 센서 제원 (Sensor Specifications) */}
-      <div
-        className={`absolute top-28 right-6 font-mono text-[11px] text-right p-2 rounded border backdrop-blur-md ${
-          reconOpticsMode === 'nvg'
-            ? 'bg-emerald-950/70 border-emerald-500/50 text-emerald-300'
-            : reconOpticsMode === 'flir'
-            ? 'bg-orange-950/70 border-orange-500/50 text-orange-300'
-            : 'bg-amber-950/70 border-amber-500/50 text-amber-300'
-        }`}
-      >
-        <div>SENSOR: EO/IR RECON MK-IV</div>
-        <div>FOV: 45.2° | GSD: 0.25m</div>
-        <div>GAIN: AGC AUTO (+18dB)</div>
-        <div className="flex items-center justify-end gap-1 mt-0.5 text-[11px] font-bold text-white">
-          <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-ping" />
-          <span>LIVE TELEMETRY</span>
-        </div>
-      </div>
     </div>
   );
 };
