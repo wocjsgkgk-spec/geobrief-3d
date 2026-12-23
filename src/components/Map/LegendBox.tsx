@@ -25,14 +25,14 @@ export const LegendBoxContent: React.FC = () => {
           <span className="w-3.5 h-3.5 rounded-sm bg-blue-500/40 border-2 border-blue-500 inline-block" />
           <span className="font-medium">군 유휴부지 경계</span>
         </div>
-        <span className="text-[10px] font-mono text-blue-400">
+        <span className="text-[11px] font-mono text-blue-400">
           {completedPolygon ? '지정' : '미지정'}
         </span>
       </div>
 
       {/* 2. 정량 거리 분석 버퍼 링 */}
       <div className="pt-1.5 border-t border-[#232f26] space-y-1.5">
-        <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+        <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
           정량 반경 분석 (Buffer)
         </div>
         {/* 500m */}
@@ -41,7 +41,7 @@ export const LegendBoxContent: React.FC = () => {
             <span className="w-3 h-3 rounded-full border border-emerald-400 bg-emerald-500/25 inline-block" />
             <span>500m 권역 (도보권)</span>
           </div>
-          <span className="text-[10px] font-mono text-emerald-400">
+          <span className="text-[11px] font-mono text-emerald-400">
             {bufferRings.r500m ? 'ON' : 'OFF'}
           </span>
         </div>
@@ -51,7 +51,7 @@ export const LegendBoxContent: React.FC = () => {
             <span className="w-3 h-3 rounded-full border border-amber-400 bg-amber-500/25 inline-block" />
             <span>1km 권역 (생활권)</span>
           </div>
-          <span className="text-[10px] font-mono text-amber-400">
+          <span className="text-[11px] font-mono text-amber-400">
             {bufferRings.r1km ? 'ON' : 'OFF'}
           </span>
         </div>
@@ -61,7 +61,7 @@ export const LegendBoxContent: React.FC = () => {
             <span className="w-3 h-3 rounded-full border border-indigo-400 bg-indigo-500/25 inline-block" />
             <span>2km 권역 (차량 접근권)</span>
           </div>
-          <span className="text-[10px] font-mono text-indigo-400">
+          <span className="text-[11px] font-mono text-indigo-400">
             {bufferRings.r2km ? 'ON' : 'OFF'}
           </span>
         </div>
@@ -69,7 +69,7 @@ export const LegendBoxContent: React.FC = () => {
 
       {/* 3. 도로망 위계화 */}
       <div className="pt-1.5 border-t border-[#232f26] space-y-1.5">
-        <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+        <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
           교통 및 인프라
         </div>
         <div className="flex items-center justify-between">
@@ -77,14 +77,14 @@ export const LegendBoxContent: React.FC = () => {
             <span className="w-4 h-1 bg-amber-500 rounded-full inline-block" />
             <span>주간선·국도 축선</span>
           </div>
-          <span className="text-[10px] text-slate-400">주황</span>
+          <span className="text-[11px] text-slate-400">주황</span>
         </div>
         <div className="flex items-center justify-between">
           <div className="flex items-center space-x-2">
             <span className="w-4 h-0.5 bg-slate-400 rounded-full inline-block" />
             <span>보조도로·진입로</span>
           </div>
-          <span className="text-[10px] text-slate-400">회색</span>
+          <span className="text-[11px] text-slate-400">회색</span>
         </div>
       </div>
 
@@ -101,8 +101,8 @@ export const LegendBoxContent: React.FC = () => {
             }`} />
             <span className="group-hover:text-emerald-300 transition-colors">건축물 3D 돌출</span>
           </div>
-          <span className={`text-[10px] font-mono font-bold ${
-            layers.buildings3D ? 'text-emerald-400' : 'text-slate-500'
+          <span className={`text-[11px] font-mono font-bold ${
+            layers.buildings3D ? 'text-emerald-400' : 'text-slate-400'
           }`}>
             {layers.buildings3D ? 'ON (실사)' : 'OFF'}
           </span>
@@ -112,7 +112,7 @@ export const LegendBoxContent: React.FC = () => {
             <span className="w-3 h-3 rounded bg-emerald-700/80 border border-emerald-400 inline-block" />
             <span>3D 지형 (DEM)</span>
           </div>
-          <span className="text-[10px] font-mono text-emerald-400">
+          <span className="text-[11px] font-mono text-emerald-400">
             {terrainEnabled ? `${terrainExaggeration.toFixed(1)}x` : 'OFF'}
           </span>
         </div>
@@ -121,9 +121,9 @@ export const LegendBoxContent: React.FC = () => {
       {/* 5. [접경 안보 관제] 군사분계선 및 민통선 범례 */}
       {borderSecurityVisible && (
         <div className="pt-2 border-t border-rose-900/50 space-y-1.5 bg-rose-950/25 -mx-3 px-3 py-2 rounded-b">
-          <div className="flex items-center justify-between text-[10px] font-bold text-rose-400 uppercase tracking-wider">
+          <div className="flex items-center justify-between text-[11px] font-bold text-rose-400 uppercase tracking-wider">
             <span>안보 및 군사 통제선</span>
-            <span className="font-mono text-[9px] px-1 py-0.5 rounded bg-rose-900/60 text-rose-200">
+            <span className="font-mono text-[11px] px-1 py-0.5 rounded bg-rose-900/60 text-rose-200">
               관제 활성
             </span>
           </div>
@@ -135,7 +135,7 @@ export const LegendBoxContent: React.FC = () => {
               />
               <span className="text-rose-200 font-medium">군사분계선 (MDL)</span>
             </div>
-            <span className="text-[10px] text-rose-400 font-mono">적색 파선</span>
+            <span className="text-[11px] text-rose-400 font-mono">적색 파선</span>
           </div>
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-2">
@@ -145,14 +145,14 @@ export const LegendBoxContent: React.FC = () => {
               />
               <span className="text-amber-200 font-medium">민통선 (CCL)</span>
             </div>
-            <span className="text-[10px] text-amber-400 font-mono">황색 파선</span>
+            <span className="text-[11px] text-amber-400 font-mono">황색 파선</span>
           </div>
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-2">
               <span className="w-3.5 h-3.5 rounded-sm bg-rose-600/25 border border-rose-500/80 inline-block" />
               <span className="text-slate-300">비무장지대 (DMZ)</span>
             </div>
-            <span className="text-[10px] text-rose-400/80 font-mono">2km 완충</span>
+            <span className="text-[11px] text-rose-400/80 font-mono">2km 완충</span>
           </div>
         </div>
       )}

@@ -1,6 +1,6 @@
 import * as turf from '@turf/turf';
 import type { DefenseAnalysisResult } from '@/types/defense';
-import { classifyLandUse, isFlightZone, isMilitaryZone, type LandUseInfo } from '@/utils/landUseZones';
+import { classifyLandUse, dominantZoning, isFlightZone, isMilitaryZone, type LandUseInfo } from '@/utils/landUseZones';
 import { GANGWON_REGIONS } from '@/constants/gangwonRegions';
 
 // 도형별 토지이용계획 조회 결과(null = 조회 실패). 같은 도형을 다시 분석해도 '조회 중'으로 돌아가지 않게 보관한다
@@ -116,6 +116,7 @@ ${others.length ? others.map((f) => `- ${f.name} (필지 ${f.parcels}/${landUse.
     assumedCeilingM: 45,
     officialOpinionDraft,
     findings,
+    zoning: dominantZoning(landUse),
     keyCheckpoints: [
       check('통제보호구역', controlled, 'block'),
       check('제한보호구역', military.filter((f) => f.stance !== 'negative'), 'warn'),

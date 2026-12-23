@@ -88,7 +88,6 @@ import {
   VWorldTacticalLosEngine,
   VWorldInspectorEngine,
   VWorldCutFillEngine,
-  VWorldSiteDevelopmentEngine,
 } from '@/lib/vendor/vworldAnalysisSuite';
 import { MilitarySiteUtilizationEngine } from '@/lib/vendor/militarySiteUtilizationEngine';
 import {
@@ -139,7 +138,6 @@ import {
 import { TacticalScopeOverlay } from './TacticalScopeOverlay';
 import { AtmosphericWeatherOverlay } from './AtmosphericWeatherOverlay';
 import { SpatialCompareMatrixModal } from '@/components/Modal/SpatialCompareMatrixModal';
-import { DefenseBorderRiskModal } from '@/components/Modal/DefenseBorderRiskModal';
 import { WEATHER_PRESETS } from '@/lib/vendor/weatherEffects';
 import { formatMGRS } from '@/lib/vendor/mgrs';
 import { calculateSunLight, safeSetLight } from '@/utils/sunLightCalculator';
@@ -791,7 +789,6 @@ export const MapViewer: React.FC = () => {
 
   // [긴급 에러 오버레이 상태] Window Error, Promise Rejection, MapLibre Error 실시간 수집
   const [debugErrors, setDebugErrors] = useState<string[]>([]);
-  const [isDebugCollapsed, setIsDebugCollapsed] = useState<boolean>(true);
   const orbitAnimRef = useRef<number | null>(null);
   const threeDLayerRef = useRef<ThreeDModelLayer | null>(null);
   const threeboxLayerRef = useRef<ThreeboxBuildingLayer | null>(null);
@@ -1040,13 +1037,9 @@ export const MapViewer: React.FC = () => {
     // [신규 벤더링]: 전술 정찰 광학계 및 후보지 비교 분석 모달
     reconOpticsMode,
     setReconOpticsMode,
-    isCompareMatrixOpen,
-    toggleCompareMatrix,
     // [대규모 2차 벤더링]: 기상 시뮬레이션 및 군사보호구역 위험도 분석 모달
     weatherPreset,
     setWeatherPreset,
-    isBorderRiskModalOpen,
-    toggleBorderRiskModal,
     // [신규] 3D 실측 줄자
     isMeasureMode,
     measurePoints,
@@ -1154,7 +1147,7 @@ export const MapViewer: React.FC = () => {
     toggleSunPlaying,
     showLegendBox,
   } = useMapStore(
-    useShallow((s) => ({ setViewport: s.setViewport, selectedIdleSiteId: s.selectedIdleSiteId, terrainEnabled: s.terrainEnabled, terrainExaggeration: s.terrainExaggeration, baseMap: s.baseMap, buildingTheme: s.buildingTheme, layers: s.layers, isOrbiting: s.isOrbiting, toggleOrbiting: s.toggleOrbiting, isDrawingMode: s.isDrawingMode, drawingPoints: s.drawingPoints, completedPolygon: s.completedPolygon, polygonCenter: s.polygonCenter, polygonArea: s.polygonArea, addDrawingPoint: s.addDrawingPoint, completePolygonDrawing: s.completePolygonDrawing, bufferRings: s.bufferRings, borderSecurityVisible: s.borderSecurityVisible, polygonStyle: s.polygonStyle, stampMode: s.stampMode, applyStampAt: s.applyStampAt, rotatePolygon: s.rotatePolygon, movePolygon: s.movePolygon, viewMode: s.viewMode, flyToSignal: s.flyToSignal, defenseAnalysisResult: s.defenseAnalysisResult, showFlightCeiling3D: s.showFlightCeiling3D, showBuildingMass3D: s.showBuildingMass3D, buildingMassPreset: s.buildingMassPreset, customGltfUrl: s.customGltfUrl, hoveredInfrastructureRow: s.hoveredInfrastructureRow, slidePackSignal: s.slidePackSignal, setSlidePackProgress: s.setSlidePackProgress, resetSlidePackProgress: s.resetSlidePackProgress, metadata: s.metadata, selectedRegionId: s.selectedRegionId, accessibilityResult: s.accessibilityResult, setVworldDiagnostic: s.setVworldDiagnostic, molitDiagnostic: s.molitDiagnostic, setMolitDiagnostic: s.setMolitDiagnostic, showSlopeAnalysis: s.showSlopeAnalysis, toggleSlopeAnalysis: s.toggleSlopeAnalysis, showTerrainProfile: s.showTerrainProfile, setShowTerrainProfile: s.setShowTerrainProfile, sunHour: s.sunHour, sunSeason: s.sunSeason, setSunHour: s.setSunHour, isViewshedMode: s.isViewshedMode, viewshedResult: s.viewshedResult, toggleViewshedMode: s.toggleViewshedMode, setViewshedResult: s.setViewshedResult, clearViewshed: s.clearViewshed, reconOpticsMode: s.reconOpticsMode, setReconOpticsMode: s.setReconOpticsMode, isCompareMatrixOpen: s.isCompareMatrixOpen, toggleCompareMatrix: s.toggleCompareMatrix, weatherPreset: s.weatherPreset, setWeatherPreset: s.setWeatherPreset, isBorderRiskModalOpen: s.isBorderRiskModalOpen, toggleBorderRiskModal: s.toggleBorderRiskModal, isMeasureMode: s.isMeasureMode, measurePoints: s.measurePoints, measureResult: s.measureResult, toggleMeasureMode: s.toggleMeasureMode, setMeasurePoints: s.setMeasurePoints, addMeasurePoint: s.addMeasurePoint, setMeasureResult: s.setMeasureResult, clearMeasure: s.clearMeasure, spatialPins: s.spatialPins, isPinMode: s.isPinMode, togglePinMode: s.togglePinMode, addSpatialPin: s.addSpatialPin, updateSpatialPin: s.updateSpatialPin, removeSpatialPin: s.removeSpatialPin, clearSpatialPins: s.clearSpatialPins, tacticalArrows: s.tacticalArrows, isArrowMode: s.isArrowMode, arrowDraftPoints: s.arrowDraftPoints, toggleArrowMode: s.toggleArrowMode, addArrowDraftPoint: s.addArrowDraftPoint, removeTacticalArrow: s.removeTacticalArrow, clearTacticalArrows: s.clearTacticalArrows, waterLevel: s.waterLevel, setWaterLevel: s.setWaterLevel, showTitleBlock: s.showTitleBlock, toggleTitleBlock: s.toggleTitleBlock, exportProjectFile: s.exportProjectFile, importProjectFile: s.importProjectFile, surveillanceSensors: s.surveillanceSensors, isSensorPlacementMode: s.isSensorPlacementMode, selectedSensorFov: s.selectedSensorFov, selectedSensorRange: s.selectedSensorRange, toggleSensorPlacementMode: s.toggleSensorPlacementMode, setSelectedSensorFov: s.setSelectedSensorFov, setSelectedSensorRange: s.setSelectedSensorRange, addSurveillanceSensor: s.addSurveillanceSensor, removeSurveillanceSensor: s.removeSurveillanceSensor, clearSurveillanceSensors: s.clearSurveillanceSensors, uavFlight: s.uavFlight, toggleUavFlight: s.toggleUavFlight, setUavCameraMode: s.setUavCameraMode, updateUavTelemetry: s.updateUavTelemetry, cutFill: s.cutFill, toggleCutFill: s.toggleCutFill, setCutFillEnabled: s.setCutFillEnabled, setCutFillGridSize: s.setCutFillGridSize, setCutFillTargetElevation: s.setCutFillTargetElevation, setCutFillResult: s.setCutFillResult, resetCutFill: s.resetCutFill, tile3DStream: s.tile3DStream, setTile3DStreamStatus: s.setTile3DStreamStatus, placedFacilities: s.placedFacilities, selectedFacilityId: s.selectedFacilityId, placingFacilityPreset: s.placingFacilityPreset, setPlacingFacilityPreset: s.setPlacingFacilityPreset, addPlacedFacility: s.addPlacedFacility, transformGizmoMode: s.transformGizmoMode, selectFacility: s.selectFacility, updateFacilityTransform: s.updateFacilityTransform, removePlacedFacility: s.removePlacedFacility, setTransformGizmoMode: s.setTransformGizmoMode, detail3DMode: s.detail3DMode, setDetail3DMode: s.setDetail3DMode, threatDome: s.threatDome, securityWall: s.securityWall, losAnalysis: s.losAnalysis, setThreatDome: s.setThreatDome, toggleThreatDome: s.toggleThreatDome, setSecurityWall: s.setSecurityWall, toggleSecurityWall: s.toggleSecurityWall, startLosAnalysis: s.startLosAnalysis, setLosPointA: s.setLosPointA, setLosPointB: s.setLosPointB, setLosResult: s.setLosResult, setLosObserverHeight: s.setLosObserverHeight, setLosViewshedMode: s.setLosViewshedMode, setLosViewshedRadius: s.setLosViewshedRadius, resetLosAnalysis: s.resetLosAnalysis, cinematicFlight: s.cinematicFlight, setCinematicProgress: s.setCinematicProgress, setCinematicPlaying: s.setCinematicPlaying, setCinematicRecording: s.setCinematicRecording, setCinematicBuilderOpen: s.setCinematicBuilderOpen, renderMode3D: s.renderMode3D, setRenderMode3D: s.setRenderMode3D, setViewMode: s.setViewMode, setTerrainEnabled: s.setTerrainEnabled, isStreetView: s.isStreetView, streetViewTarget: s.streetViewTarget, toggleStreetView: s.toggleStreetView, isSunPlaying: s.isSunPlaying, toggleSunPlaying: s.toggleSunPlaying, showLegendBox: s.showLegendBox }))
+    useShallow((s) => ({ setViewport: s.setViewport, selectedIdleSiteId: s.selectedIdleSiteId, terrainEnabled: s.terrainEnabled, terrainExaggeration: s.terrainExaggeration, baseMap: s.baseMap, buildingTheme: s.buildingTheme, layers: s.layers, isOrbiting: s.isOrbiting, toggleOrbiting: s.toggleOrbiting, isDrawingMode: s.isDrawingMode, drawingPoints: s.drawingPoints, completedPolygon: s.completedPolygon, polygonCenter: s.polygonCenter, polygonArea: s.polygonArea, addDrawingPoint: s.addDrawingPoint, completePolygonDrawing: s.completePolygonDrawing, bufferRings: s.bufferRings, borderSecurityVisible: s.borderSecurityVisible, polygonStyle: s.polygonStyle, stampMode: s.stampMode, applyStampAt: s.applyStampAt, rotatePolygon: s.rotatePolygon, movePolygon: s.movePolygon, viewMode: s.viewMode, flyToSignal: s.flyToSignal, defenseAnalysisResult: s.defenseAnalysisResult, showFlightCeiling3D: s.showFlightCeiling3D, showBuildingMass3D: s.showBuildingMass3D, buildingMassPreset: s.buildingMassPreset, customGltfUrl: s.customGltfUrl, hoveredInfrastructureRow: s.hoveredInfrastructureRow, slidePackSignal: s.slidePackSignal, setSlidePackProgress: s.setSlidePackProgress, resetSlidePackProgress: s.resetSlidePackProgress, metadata: s.metadata, selectedRegionId: s.selectedRegionId, accessibilityResult: s.accessibilityResult, setVworldDiagnostic: s.setVworldDiagnostic, molitDiagnostic: s.molitDiagnostic, setMolitDiagnostic: s.setMolitDiagnostic, showSlopeAnalysis: s.showSlopeAnalysis, toggleSlopeAnalysis: s.toggleSlopeAnalysis, showTerrainProfile: s.showTerrainProfile, setShowTerrainProfile: s.setShowTerrainProfile, sunHour: s.sunHour, sunSeason: s.sunSeason, setSunHour: s.setSunHour, isViewshedMode: s.isViewshedMode, viewshedResult: s.viewshedResult, toggleViewshedMode: s.toggleViewshedMode, setViewshedResult: s.setViewshedResult, clearViewshed: s.clearViewshed, reconOpticsMode: s.reconOpticsMode, setReconOpticsMode: s.setReconOpticsMode, weatherPreset: s.weatherPreset, setWeatherPreset: s.setWeatherPreset, isMeasureMode: s.isMeasureMode, measurePoints: s.measurePoints, measureResult: s.measureResult, toggleMeasureMode: s.toggleMeasureMode, setMeasurePoints: s.setMeasurePoints, addMeasurePoint: s.addMeasurePoint, setMeasureResult: s.setMeasureResult, clearMeasure: s.clearMeasure, spatialPins: s.spatialPins, isPinMode: s.isPinMode, togglePinMode: s.togglePinMode, addSpatialPin: s.addSpatialPin, updateSpatialPin: s.updateSpatialPin, removeSpatialPin: s.removeSpatialPin, clearSpatialPins: s.clearSpatialPins, tacticalArrows: s.tacticalArrows, isArrowMode: s.isArrowMode, arrowDraftPoints: s.arrowDraftPoints, toggleArrowMode: s.toggleArrowMode, addArrowDraftPoint: s.addArrowDraftPoint, removeTacticalArrow: s.removeTacticalArrow, clearTacticalArrows: s.clearTacticalArrows, waterLevel: s.waterLevel, setWaterLevel: s.setWaterLevel, showTitleBlock: s.showTitleBlock, toggleTitleBlock: s.toggleTitleBlock, exportProjectFile: s.exportProjectFile, importProjectFile: s.importProjectFile, surveillanceSensors: s.surveillanceSensors, isSensorPlacementMode: s.isSensorPlacementMode, selectedSensorFov: s.selectedSensorFov, selectedSensorRange: s.selectedSensorRange, toggleSensorPlacementMode: s.toggleSensorPlacementMode, setSelectedSensorFov: s.setSelectedSensorFov, setSelectedSensorRange: s.setSelectedSensorRange, addSurveillanceSensor: s.addSurveillanceSensor, removeSurveillanceSensor: s.removeSurveillanceSensor, clearSurveillanceSensors: s.clearSurveillanceSensors, uavFlight: s.uavFlight, toggleUavFlight: s.toggleUavFlight, setUavCameraMode: s.setUavCameraMode, updateUavTelemetry: s.updateUavTelemetry, cutFill: s.cutFill, toggleCutFill: s.toggleCutFill, setCutFillEnabled: s.setCutFillEnabled, setCutFillGridSize: s.setCutFillGridSize, setCutFillTargetElevation: s.setCutFillTargetElevation, setCutFillResult: s.setCutFillResult, resetCutFill: s.resetCutFill, tile3DStream: s.tile3DStream, setTile3DStreamStatus: s.setTile3DStreamStatus, placedFacilities: s.placedFacilities, selectedFacilityId: s.selectedFacilityId, placingFacilityPreset: s.placingFacilityPreset, setPlacingFacilityPreset: s.setPlacingFacilityPreset, addPlacedFacility: s.addPlacedFacility, transformGizmoMode: s.transformGizmoMode, selectFacility: s.selectFacility, updateFacilityTransform: s.updateFacilityTransform, removePlacedFacility: s.removePlacedFacility, setTransformGizmoMode: s.setTransformGizmoMode, detail3DMode: s.detail3DMode, setDetail3DMode: s.setDetail3DMode, threatDome: s.threatDome, securityWall: s.securityWall, losAnalysis: s.losAnalysis, setThreatDome: s.setThreatDome, toggleThreatDome: s.toggleThreatDome, setSecurityWall: s.setSecurityWall, toggleSecurityWall: s.toggleSecurityWall, startLosAnalysis: s.startLosAnalysis, setLosPointA: s.setLosPointA, setLosPointB: s.setLosPointB, setLosResult: s.setLosResult, setLosObserverHeight: s.setLosObserverHeight, setLosViewshedMode: s.setLosViewshedMode, setLosViewshedRadius: s.setLosViewshedRadius, resetLosAnalysis: s.resetLosAnalysis, cinematicFlight: s.cinematicFlight, setCinematicProgress: s.setCinematicProgress, setCinematicPlaying: s.setCinematicPlaying, setCinematicRecording: s.setCinematicRecording, setCinematicBuilderOpen: s.setCinematicBuilderOpen, renderMode3D: s.renderMode3D, setRenderMode3D: s.setRenderMode3D, setViewMode: s.setViewMode, setTerrainEnabled: s.setTerrainEnabled, isStreetView: s.isStreetView, streetViewTarget: s.streetViewTarget, toggleStreetView: s.toggleStreetView, isSunPlaying: s.isSunPlaying, toggleSunPlaying: s.toggleSunPlaying, showLegendBox: s.showLegendBox }))
   );
 
   // [URL ?region= 초기 동기화] 직접 권역 URL 진입 시 해당 시·군으로 즉시 전환
@@ -1422,13 +1415,6 @@ export const MapViewer: React.FC = () => {
             realisticKoreanCityLayerRef.current.updateBuildings(viewportFeatures, [center.lng, center.lat]);
           }
 
-          // 렌더링 피처 카운트 메트릭 즉시 동기화
-          realtimeMetricsRef.current.renderedBuildingCount = viewportFeatures.length;
-          const badgeEl = document.getElementById('realtime-metrics-badge');
-          if (badgeEl) {
-            badgeEl.textContent = `[V-World 실사 3D | 화면 건물: ${viewportFeatures.length.toLocaleString()}동 | EL. +350m | 55° 틸트 | 레이어: ${realtimeMetricsRef.current.activeLayersCount || 19}개]`;
-          }
-
           // [C] 브이월드 POI 심볼 레이어 무해화 (사용자 지시: 부정확한 노란 핀 레이어 GeoJSON 스톨 차단)
 
           // [D] 공간정보 실시간 진단 상태 동기화
@@ -1473,104 +1459,6 @@ export const MapViewer: React.FC = () => {
 
   // [신규] WebGL 컨텍스트 유실(Crash 방지) 자동 2D 폴백 알림 배너 상태
   const [webglFallbackWarning, setWebglFallbackWarning] = useState<string | null>(null);
-
-  // [2단계: 실시간 3D 렌더링 자가 진단 메트릭 - React 리렌더링 0회 달성을 위해 Ref 및 DOM 직접 조작으로 전환]
-  const realtimeMetricsRef = useRef<{
-    renderedBuildingCount: number;
-    activeLayersCount: number;
-  }>({
-    renderedBuildingCount: 0,
-    activeLayersCount: 0,
-  });
-
-  const metricsDebounceTimerRef = useRef<NodeJS.Timeout | null>(null);
-
-  const updateRealtimeMetrics = useCallback(() => {
-    const map = mapRef.current;
-    if (!map) return;
-    if (isInteractingRef.current || map.isMoving() || map.isRotating() || map.isZooming()) return;
-
-    if (metricsDebounceTimerRef.current) return;
-    metricsDebounceTimerRef.current = setTimeout(() => {
-      metricsDebounceTimerRef.current = null;
-      const currentMap = mapRef.current;
-      if (!currentMap) return;
-      if (isInteractingRef.current || currentMap.isMoving() || currentMap.isRotating() || currentMap.isZooming()) return;
-
-      try {
-        const styleLayers = currentMap.getStyle()?.layers || [];
-        let activeCount = 0;
-        for (const l of styleLayers) {
-          try {
-            if (currentMap.getLayoutProperty(l.id, 'visibility') !== 'none') {
-              activeCount++;
-            }
-          } catch {}
-        }
-
-        // 레이어 카운트 집계 (강제 숨김 대신 메트릭 카운트만 유지하여 레이아웃 쓰레싱 방지)
-        // if (activeCount > 20) activeCount = enforceMaxActiveLayers(currentMap, 20);
-
-        const vworldSrc = currentMap.getSource('vworld-buildings-source') as any;
-        const srcFeatLen = (vworldSrc?._data?.geojson?.features || vworldSrc?._data?.features)?.length;
-        const bldgCount = realisticKoreanCityLayerRef.current?.getBuildingCount() ||
-          srcFeatLen ||
-          (realtimeMetricsRef.current.renderedBuildingCount > 0 ? realtimeMetricsRef.current.renderedBuildingCount : 1500);
-
-        realtimeMetricsRef.current = { renderedBuildingCount: bldgCount, activeLayersCount: activeCount };
-      } catch {
-        // ignore
-      }
-    }, 500);
-  }, []);
-
-  // [2-B. 60FPS 및 카메라 고도/틸트 실시간 텔레메트리 (React 리렌더링 0회 달성)]
-  useEffect(() => {
-    let animId: number;
-    let lastTime = performance.now();
-    let frameCount = 0;
-    let currentFps = 60;
-
-    const fpsLoop = (now: number) => {
-      frameCount++;
-      const elapsed = now - lastTime;
-      if (elapsed >= 1000) {
-        currentFps = Math.round((frameCount * 1000) / elapsed);
-        frameCount = 0;
-        lastTime = now;
-
-        const map = mapRef.current;
-        if (map) {
-          const zoom = map.getZoom();
-          const pitch = Math.round(map.getPitch());
-          const center = map.getCenter();
-          const latRad = (center.lat * Math.PI) / 180;
-          const freeCam = (map as any).getFreeCameraOptions?.();
-          let altM = 350;
-          if (freeCam && freeCam.position && typeof freeCam.position.z === 'number') {
-            altM = Math.round(freeCam.position.z * 40075016.68 * Math.cos(latRad));
-          } else {
-            const groundRes = (156543.03392 * Math.cos(latRad)) / Math.pow(2, zoom);
-            altM = Math.round((map.getCanvas().height || 800) * 1.5 * groundRes);
-          }
-          if (!Number.isFinite(altM) || altM <= 0) altM = 350;
-
-          const badgeEl = document.getElementById('realtime-metrics-badge');
-          if (badgeEl) {
-            const curMode = useMapStore.getState().renderMode3D || 'facade';
-            const modeLabel = curMode === 'facade' ? 'V-World 실사 3D' : '클린화이트 GPU';
-            const bldgCount = realisticKoreanCityLayerRef.current?.getBuildingCount() || realtimeMetricsRef.current.renderedBuildingCount || 3000;
-            const actLayers = realtimeMetricsRef.current.activeLayersCount || 19;
-            badgeEl.textContent = `[${modeLabel} | ${currentFps} FPS | 화면 건물: ${bldgCount.toLocaleString()}동 | EL. +${altM}m | ${pitch}° 틸트 | 레이어: ${actLayers}개]`;
-          }
-        }
-      }
-      animId = requestAnimationFrame(fpsLoop);
-    };
-
-    animId = requestAnimationFrame(fpsLoop);
-    return () => cancelAnimationFrame(animId);
-  }, []);
 
   // [긴급 에러 오버레이] Window Error & Unhandled Promise Rejection 실시간 감지 리스너
   useEffect(() => {
@@ -1733,10 +1621,14 @@ export const MapViewer: React.FC = () => {
     radiusMeters: number;
   } | null>(null);
   // 모바일(폭 768px 미만)은 화면이 좁아 정보 패널을 처음엔 접어 두고 버튼으로 연다
-  const [showPolygonHUD, setShowPolygonHUD] = useState<boolean>(() => typeof window === 'undefined' || window.innerWidth >= 768);
+  const [showPolygonHUD, setShowPolygonHUD] = useState<boolean>(false); // 지도가 먼저 보이게 닫아 두고 아래 도구 모음에서 연다
   useEffect(() => {
     if (window.innerWidth < 768) useMapStore.setState({ showLegendBox: false, showTitleBlock: false, showAccessibilityTable: false });
   }, []);
+  // 지금 부지가 등록된 유휴부지 그대로인지(직접 그린 부지면 null)
+  const selectedSite = getGangwon18MilitarySiteById(selectedIdleSiteId || '');
+  const registeredSite = selectedSite && polygonCenter?.[0] === selectedSite.center[0] && polygonCenter[1] === selectedSite.center[1] ? selectedSite : null;
+  const showAccessibilityTable = useMapStore((s) => s.showAccessibilityTable);
   const [showPolygonLabel, setShowPolygonLabel] = useState<boolean>(true);
 
   const cadastralRequestRef = useRef(0);
@@ -2869,7 +2761,6 @@ export const MapViewer: React.FC = () => {
       los: VWorldTacticalLosEngine,
       inspector: VWorldInspectorEngine,
       cutFill: VWorldCutFillEngine,
-      feasibility: VWorldSiteDevelopmentEngine,
     };
     (window as any).__vworldReaCore = VWorldReaCoreEngine;
     (window as any).__vworldBuildingComposer = VWorldBuildingComposer;
@@ -2997,7 +2888,6 @@ export const MapViewer: React.FC = () => {
           curStore.viewport.bearing = b;
         }
 
-        updateRealtimeMetrics();
       }, 500); // [조치 1: 500ms 디바운스 엄격 준수]
     };
 
@@ -3043,7 +2933,6 @@ export const MapViewer: React.FC = () => {
       if (hasInitializedMapLayers) return;
       hasInitializedMapLayers = true;
       setIsMapLoaded(true);
-      updateRealtimeMetrics();
 
       // [1. 검은색 background 레이어 존재 시 제거하여 위성 타일 가림 방지]
       try {
@@ -3197,7 +3086,7 @@ export const MapViewer: React.FC = () => {
         }
       } catch (wmsErr) {
         console.error(
-          `%c[GeoBrief 3D MapLibre ERROR]%c 🚨 브이월드 연속지적도 WMS 주입 오류!\n` +
+          `%c[GeoBrief 3D MapLibre ERROR]%c 브이월드 연속지적도 WMS 주입 오류!\n` +
           ` • 소스 ID: vworld-cadastral-wms | 레이어 ID: vworld-cadastral-layer\n` +
           ` • 오류 원인: ${(wmsErr as Error)?.message || wmsErr}`,
           'background: #DC2626; color: #FFFFFF; font-weight: bold; padding: 2px 6px; border-radius: 4px; font-size: 11px;',
@@ -3534,7 +3423,7 @@ export const MapViewer: React.FC = () => {
         promoteBuildingLayersToTop(map);
       } catch (vectorErr) {
         console.error(
-          `%c[GeoBrief 3D MapLibre ERROR]%c 🚨 오픈 벡터 타일(openmaptiles-vector) 주입 오류!\n` +
+          `%c[GeoBrief 3D MapLibre ERROR]%c 오픈 벡터 타일(openmaptiles-vector) 주입 오류!\n` +
           ` • 소스 ID: openmaptiles-vector | 레이어: roads / 3d-buildings\n` +
           ` • 오류 원인: ${(vectorErr as Error)?.message || vectorErr}`,
           'background: #DC2626; color: #FFFFFF; font-weight: bold; padding: 2px 6px; border-radius: 4px; font-size: 11px;',
@@ -3577,13 +3466,8 @@ export const MapViewer: React.FC = () => {
         // [모드 1: 브이월드 3D 실사 디지털 트윈 (Three.js 16종 독립 Multi-Material & 병합 버퍼)]
         if (!map.getLayer('realistic-korean-city-layer')) {
           const realisticLayer = new RealisticKoreanCityLayer({
-            onBuildingCountChange: (cnt) => {
-              realtimeMetricsRef.current.renderedBuildingCount = cnt;
+            onBuildingCountChange: () => {
               polygonCountTickRef.current();
-              const badgeEl = document.getElementById('realtime-metrics-badge');
-              if (badgeEl) {
-                badgeEl.textContent = `[V-World 실사 3D | 화면 건물: ${cnt.toLocaleString()}동 | EL. +350m | 55° 틸트 | 레이어: ${realtimeMetricsRef.current.activeLayersCount || 19}개]`;
-              }
             },
           });
           map.addLayer(realisticLayer, VWORLD_POI_LAYER_ID);
@@ -3694,7 +3578,7 @@ export const MapViewer: React.FC = () => {
         waterLevelLayerRef.current = wlLayer;
       } catch (wlErr) {
         console.error(
-          `%c[GeoBrief 3D MapLibre ERROR]%c 🚨 WaterLevelLayer 등록 실패!\n` +
+          `%c[GeoBrief 3D MapLibre ERROR]%c WaterLevelLayer 등록 실패!\n` +
           ` • 레이어 ID: custom-water-level-layer\n` +
           ` • 오류 원인: ${(wlErr as Error)?.message || wlErr}`,
           'background: #DC2626; color: #FFFFFF; font-weight: bold; padding: 2px 6px; border-radius: 4px; font-size: 11px;',
@@ -3717,7 +3601,7 @@ export const MapViewer: React.FC = () => {
         uavSensorLayerRef.current = uavLayer;
       } catch (uavErr) {
         console.error(
-          `%c[GeoBrief 3D MapLibre ERROR]%c 🚨 UavSensorLayer 등록 실패!\n` +
+          `%c[GeoBrief 3D MapLibre ERROR]%c UavSensorLayer 등록 실패!\n` +
           ` • 레이어 ID: uav-sensor-layer\n` +
           ` • 오류 원인: ${(uavErr as Error)?.message || uavErr}`,
           'background: #DC2626; color: #FFFFFF; font-weight: bold; padding: 2px 6px; border-radius: 4px; font-size: 11px;',
@@ -3736,7 +3620,7 @@ export const MapViewer: React.FC = () => {
         (window as any).__tacticalDefenseLayer = tdLayer;
       } catch (tdErr) {
         console.error(
-          `%c[GeoBrief 3D MapLibre ERROR]%c 🚨 TacticalDefenseLayer 등록 실패!\n` +
+          `%c[GeoBrief 3D MapLibre ERROR]%c TacticalDefenseLayer 등록 실패!\n` +
           ` • 레이어 ID: tactical-defense-layer\n` +
           ` • 오류 원인: ${(tdErr as Error)?.message || tdErr}`,
           'background: #DC2626; color: #FFFFFF; font-weight: bold; padding: 2px 6px; border-radius: 4px; font-size: 11px;',
@@ -3814,20 +3698,18 @@ export const MapViewer: React.FC = () => {
       const webglEvent = e as any;
       const statusMessage = webglEvent?.statusMessage || 'Context lost by browser/GPU';
       console.error(
-        `%c[GeoBrief 3D WebGL CRITICAL]%c 🚨 WebGL 컨텍스트 손실 감지 (webglcontextlost)!\n` +
+        `%c[GeoBrief 3D WebGL CRITICAL]%c WebGL 컨텍스트 손실 감지 (webglcontextlost)!\n` +
         ` • 상태 메시지: ${statusMessage}\n` +
         ` • 조치: 화면 멈춤 방지를 위해 가벼운 2D 네이티브 모드로 자동 폴백`,
         'background: #7F1D1D; color: #FCA5A5; font-weight: bold; padding: 2px 6px; border-radius: 4px; font-size: 11px;',
         'color: #F87171; font-weight: bold;'
       );
 
-      setDebugErrors((prev) => [...prev.slice(-19), `[WebGL Context Lost] 🚨 ${statusMessage}`]);
-
       // 브라우저 GPU Crash 방지: 2D 수직 뷰로 강제 전환 및 무거운 3D 레이어 일체 안전 해제
-      setWebglFallbackWarning('⚠️ 그래픽 메모리 보호를 위해 가벼운 2D 모드로 자동 전환되었습니다.');
+      setWebglFallbackWarning('그래픽 장치 연결이 끊겨 2D 지도로 바꿨습니다.');
       setViewMode('2D');
       setRenderMode3D('native');
-      setTerrainEnabled(false);
+      // terrainEnabled는 저장되는 설정이라 여기서 끄지 않는다(끄면 새로고침해도 3D 지형이 꺼진 채 열린다)
       setDetail3DMode('lod1');
 
       if (lod2BuildingEngineRef.current) {
@@ -3866,11 +3748,11 @@ export const MapViewer: React.FC = () => {
 
     const handleContextRestored = () => {
       console.info(
-        `%c[GeoBrief 3D WebGL RESTORED]%c ✅ WebGL 컨텍스트 복구 완료. 캔버스 뷰포트를 재초기화합니다.`,
+        `%c[GeoBrief 3D WebGL RESTORED]%c WebGL 컨텍스트 복구 완료. 캔버스 뷰포트를 재초기화합니다.`,
         'background: #065F46; color: #A7F3D0; font-weight: bold; padding: 2px 6px; border-radius: 4px; font-size: 11px;',
         'color: #34D399; font-weight: bold;'
       );
-      setWebglFallbackWarning(null);
+      // 직접 만든 3D 레이어는 복원되지 않으므로 '3D 다시 열기' 안내는 남겨 둔다
       map.triggerRepaint();
     };
 
@@ -3955,7 +3837,7 @@ export const MapViewer: React.FC = () => {
       }
 
       console.error(
-        `%c[GeoBrief 3D MapLibre ERROR]%c 🚨 렌더링 충돌/오류 감지!\n` +
+        `%c[GeoBrief 3D MapLibre ERROR]%c 렌더링 충돌/오류 감지!\n` +
         ` • 레이어 ID: %c${layerId}%c\n` +
         ` • 소스 ID: %c${sourceId}%c\n` +
         ` • 위치/파일명: ${fileInfo}\n` +
@@ -4611,7 +4493,6 @@ export const MapViewer: React.FC = () => {
       map.setLayoutProperty(VWORLD_POI_LAYER_ID, 'visibility', 'none');
     }
 
-    updateRealtimeMetrics();
     map.triggerRepaint();
   }, [
     renderMode3D,
@@ -4624,7 +4505,6 @@ export const MapViewer: React.FC = () => {
     tile3DStream.maximumScreenSpaceError,
     tile3DStream.pointSize,
     isMapLoaded,
-    updateRealtimeMetrics,
   ]);
 
   // 7-B. [즉시 반응형 렌더 모드 이벤트 수신기: 0ms 레이턴시 배타적 3D 모드 전환]
@@ -5837,7 +5717,6 @@ export const MapViewer: React.FC = () => {
               '공부상 면적': `${Number(fullSite?.areaSqm || mp.areaSqm || 125000).toLocaleString()} ㎡ (${Number(fullSite?.areaPyeong || mp.areaPyeong || 37812).toLocaleString()} 평)`,
               '현재 상태': fullSite?.currentStatus || mp.currentStatus || mp.currentUsage || '군사시설 이전부지',
               '계획 용도': fullSite?.targetUse || mp.targetUse || mp.plannedUsage || '민군 첨단 복합단지 개발',
-              '용도지역': fullSite?.zoning || mp.zoning || '자연녹지지역·군사시설보호구역',
               '소재지': fullSite?.district || mp.address || '강원특별자치도',
             },
           });
@@ -6834,17 +6713,16 @@ export const MapViewer: React.FC = () => {
   useEffect(() => {
     const site = getGangwon18MilitarySiteById(selectedIdleSiteId || '');
     const siteArea = site?.areaSqm || polygonArea?.sqm || 310000;
-    const zoningName = site?.zoning || '제2종일반주거지역';
     const feasibility = MilitarySiteUtilizationEngine.calculate({
       siteId: selectedIdleSiteId,
       siteAreaSqm: siteArea,
-      legalZoningName: zoningName,
+      zoning: defenseAnalysisResult?.zoning,
       placedFacilities,
       scenario: idleSiteScenario,
       cutFillState,
     });
     useMapStore.getState().setSiteFeasibilityResult(feasibility);
-  }, [placedFacilities, selectedIdleSiteId, polygonArea?.sqm, idleSiteScenario, cutFillState]);
+  }, [placedFacilities, selectedIdleSiteId, polygonArea?.sqm, idleSiteScenario, cutFillState, defenseAnalysisResult?.zoning]);
 
   // 22. [ESC 키 단축키로 사계 분석 또는 3D 줄자 해제]
   useEffect(() => {
@@ -7955,75 +7833,18 @@ export const MapViewer: React.FC = () => {
           }}
         />
 
-        {/* [1. 브라우저 화면 내 긴급 에러 오버레이 & WebGL 3D 엔진 정상 표시줄 - UI 포인터 간섭 0% 보장] */}
-        <div
-          id="map-debug-overlay"
-          className={`absolute bottom-8 left-4 z-20 pointer-events-none transition-all text-xs font-mono rounded-lg shadow-xl backdrop-blur-md border ${
-            debugErrors.length > 0 ? '' : 'hidden md:block '}${
-            debugErrors.length > 0
-              ? 'bg-red-950/95 border-red-500 text-red-200 p-3 max-h-56 overflow-y-auto max-w-xl'
-              : 'bg-black/80 border-emerald-500/60 text-emerald-300 px-3 py-1.5'
-          }`}
-        >
-          <div className="flex items-center gap-2">
-            <span
-              className={`w-2 h-2 rounded-full ${
-                debugErrors.length > 0 ? 'bg-red-500 animate-ping' : 'bg-emerald-400'
-              }`}
-            />
-            <span className="font-bold">
-              {debugErrors.length > 0 ? (
-                <span className="text-red-400">🚨 렌더링 에러 {debugErrors.length}건 감지</span>
-              ) : (
-                <span className="text-emerald-300 flex items-center gap-1.5 flex-wrap">
-                  <span>✅ WebGL 3D 엔진 정상</span>
-                  <span id="realtime-metrics-badge" className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-mono font-bold bg-emerald-950/90 text-emerald-300 border border-emerald-500/60 shadow-sm ml-1">
-                    [V-World 실사 3D | 화면 건물: {realtimeMetricsRef.current.renderedBuildingCount.toLocaleString()}동 | EL. +350m | 55° 틸트 | 레이어: {realtimeMetricsRef.current.activeLayersCount}개]
-                  </span>
-                  <span className="inline-flex items-center px-2 py-0.5 rounded text-[10.5px] font-mono font-extrabold bg-gradient-to-r from-cyan-950 via-teal-950 to-emerald-950 text-cyan-300 border border-cyan-400 shadow-md ml-1.5 whitespace-nowrap ring-1 ring-cyan-400/50">
-                    [UI Astro-Checked v2.0]
-                  </span>
-                </span>
-              )}
-            </span>
-            {debugErrors.length > 0 ? (
-              <button
-                onClick={() => setDebugErrors([])}
-                className="text-[10px] bg-red-800 hover:bg-red-700 px-2 py-0.5 rounded text-white font-sans ml-auto pointer-events-auto cursor-pointer"
-              >
-                로그 초기화
-              </button>
-            ) : (
-              <button
-                onClick={() => setIsDebugCollapsed(!isDebugCollapsed)}
-                className="text-[10px] text-emerald-400/70 hover:text-emerald-200 underline ml-2 cursor-pointer pointer-events-auto"
-              >
-                {isDebugCollapsed ? '상세보기' : '접기'}
-              </button>
-            )}
-          </div>
-          {(!isDebugCollapsed || debugErrors.length > 0) && (
-            <div className="mt-2 pt-2 border-t border-white/10 text-[11px] leading-relaxed">
-              {debugErrors.length === 0 ? (
-                <div className="text-emerald-400/90">
-                  • 현재 브라우저 런타임 WebGL 및 MapLibre 에러가 0건입니다.<br />
-                  • 강원특별자치도 18개 시·군 3D 랜드마크 및 DEM 입체 지형이 정상 렌더링 중입니다.
-                </div>
-              ) : (
-                <div className="space-y-1.5 max-h-40 overflow-y-auto">
-                  {debugErrors.map((err, idx) => (
-                    <div
-                      key={idx}
-                      className="break-all whitespace-pre-wrap text-[11px] bg-red-900/60 p-1.5 rounded border border-red-700/60 font-mono"
-                    >
-                      {err}
-                    </div>
-                  ))}
-                </div>
-              )}
+        {/* 렌더링 오류가 있을 때만 보이는 알림 */}
+        {debugErrors.length > 0 && !webglFallbackWarning && (
+          <div role="alert" className="absolute bottom-20 left-4 z-40 max-w-xl max-h-56 overflow-y-auto rounded-lg border border-red-500 bg-red-950/95 p-3 text-xs text-red-200 shadow-xl">
+            <div className="flex items-center justify-between gap-4 font-bold">
+              <span>지도 표시 오류 {debugErrors.length}건</span>
+              <button onClick={() => setDebugErrors([])} className="rounded bg-red-800 px-2 py-1 text-white hover:bg-red-700">닫기</button>
             </div>
-          )}
-        </div>
+            {debugErrors.map((err, idx) => (
+              <div key={idx} className="mt-2 break-all whitespace-pre-wrap font-mono text-[11px]">{err}</div>
+            ))}
+          </div>
+        )}
 
         {/* 16:9 브리핑 오버레이 프레임워크 */}
         {/* 상단 인라인 편집 가능 보고서 헤더 바 */}
@@ -8032,46 +7853,42 @@ export const MapViewer: React.FC = () => {
         {/* [화면 중앙 3D 마스터 모드 스위처 (실사 3D & 클린화이트 단독 유지)] */}
         <div
           id="quick-3d-mode-switcher"
-          className="absolute top-20 left-1/2 -translate-x-1/2 z-20 pointer-events-auto select-none hidden md:flex items-center bg-[#0b1410]/95 backdrop-blur-md border border-emerald-500/60 rounded-full px-2.5 py-1.5 shadow-[0_4px_25px_rgba(0,0,0,0.6)] ring-1 ring-emerald-500/30 gap-2"
+          className="absolute top-20 left-1/2 -translate-x-1/2 z-20 pointer-events-auto select-none hidden md:flex items-center bg-[#0e1511]/95 border border-[#2b3a2e] rounded-full p-1 shadow-xl gap-1"
         >
           <button
             id="btn-3d-mode-facade"
+            aria-pressed={renderMode3D === 'facade'}
             onClick={() => {
               setRenderMode3D('facade');
               if (viewMode === '2D') setViewMode('3D');
             }}
             className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
               renderMode3D === 'facade'
-                ? 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-md ring-1 ring-emerald-300'
+                ? 'bg-emerald-600 text-white'
                 : 'text-slate-300 hover:text-white hover:bg-emerald-950/60'
             }`}
             title="V-World 한국형 실사 3D 마스터 렌더러 (실측 파사드 + 4종 옥상 우레탄 도료)"
           >
             <Building2 className="w-3.5 h-3.5 text-emerald-300" />
             <span>실사 3D</span>
-            <span className="text-[9px] px-1 py-0.2 bg-emerald-900/80 text-emerald-200 rounded font-mono font-bold">
-              REA
-            </span>
           </button>
 
           <button
             id="btn-3d-mode-native"
+            aria-pressed={renderMode3D === 'native'}
             onClick={() => {
               setRenderMode3D('native');
               if (viewMode === '2D') setViewMode('3D');
             }}
             className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
               renderMode3D === 'native'
-                ? 'bg-gradient-to-r from-slate-600 to-slate-700 text-white shadow-md ring-1 ring-slate-400'
+                ? 'bg-slate-600 text-white'
                 : 'text-slate-300 hover:text-white hover:bg-slate-800/60'
             }`}
             title="V-World 클린 화이트/아이보리 입체 모형 (MapLibre GPU 네이티브 Extrusion)"
           >
             <Boxes className="w-3.5 h-3.5 text-slate-300" />
             <span>클린화이트</span>
-            <span className="text-[9px] px-1 py-0.2 bg-slate-800 text-slate-300 rounded font-mono font-bold">
-              GPU
-            </span>
           </button>
         </div>
 
@@ -8103,13 +7920,13 @@ export const MapViewer: React.FC = () => {
             <div className="bg-[#121914]/95 backdrop-blur-md border border-amber-400 px-3.5 py-1.5 rounded-lg shadow-2xl flex items-center space-x-2 text-xs ring-1 ring-amber-400/40">
               <span className="w-2.5 h-2.5 rounded-full bg-amber-400 animate-ping flex-shrink-0" />
               <div className="flex flex-col">
-                <span className="text-[10px] text-amber-300 font-bold leading-tight">
+                <span className="text-[11px] text-amber-300 font-bold leading-tight">
                   {tieLineMarkerScreenPos.category}
                 </span>
                 <span className="text-white font-extrabold text-xs">
                   {tieLineMarkerScreenPos.name}
                 </span>
-                <span className="text-[10px] text-emerald-300 font-mono">
+                <span className="text-[11px] text-emerald-300 font-mono">
                   직선 {tieLineMarkerScreenPos.dist} km (차량 {tieLineMarkerScreenPos.time})
                 </span>
               </div>
@@ -8133,7 +7950,7 @@ export const MapViewer: React.FC = () => {
               }}
             >
               <div className="bg-[#240c11]/95 backdrop-blur-md border border-rose-500/80 px-3.5 py-2 rounded-lg shadow-2xl text-center flex flex-col items-center min-w-[200px] ring-1 ring-rose-500/40">
-                <div className="flex items-center space-x-1.5 text-[10px] text-rose-300 font-bold mb-0.5">
+                <div className="flex items-center space-x-1.5 text-[11px] text-rose-300 font-bold mb-0.5">
                   <ShieldAlert className="w-3.5 h-3.5 text-rose-400 animate-pulse" />
                   <span>3D 비행안전 고도제한면 (Ceiling)</span>
                 </div>
@@ -8150,18 +7967,17 @@ export const MapViewer: React.FC = () => {
         {completedPolygon && polygonArea && labelScreenPos && showPolygonLabel && (
           <div
             id="polygon-center-label-wrap"
-            className="absolute pointer-events-none transform -translate-x-1/2 -translate-y-full mb-4 z-20 transition-transform duration-75 select-none"
+            className={`absolute pointer-events-none transform -translate-x-1/2 -translate-y-full mb-4 z-20 transition-transform duration-75 select-none ${registeredSite ? 'md:hidden' : ''}`}
             style={{
               left: `${labelScreenPos.x}px`,
               top: `${labelScreenPos.y}px`,
             }}
           >
             {(() => {
-              const activeSite = getGangwon18MilitarySiteById(selectedIdleSiteId || '');
-              const siteName = activeSite?.name || '군 유휴부지 산출구역';
-              const zoningName = activeSite?.zoning || '준주거지역 (개발구상구역)';
+              const siteName = registeredSite?.name || '지정한 부지';
+              const zoningName = defenseAnalysisResult?.zoning?.name;
               return (
-                <div className="bg-[#0b1410]/95 backdrop-blur-xl border-2 border-emerald-400/90 px-3.5 py-2.5 rounded-xl shadow-[0_0_25px_rgba(16,185,129,0.35)] text-center flex flex-col items-center min-w-[200px] ring-1 ring-emerald-500/50 relative">
+                <div className="bg-[#0b1410]/95 backdrop-blur-xl border border-emerald-500/80 px-3.5 py-2.5 rounded-xl shadow-xl text-center flex flex-col items-center min-w-[200px] relative">
                   <button
                     onClick={() => setShowPolygonLabel(false)}
                     className="pointer-events-auto absolute top-1 right-1.5 text-slate-400 hover:text-rose-400 text-sm leading-none"
@@ -8170,17 +7986,15 @@ export const MapViewer: React.FC = () => {
                     ×
                   </button>
                   <div className="flex items-center space-x-1 text-xs text-emerald-300 font-extrabold mb-1">
-                    <span>🛡️ {siteName}</span>
+                    <span>{siteName}</span>
                   </div>
-                  <div className="flex items-baseline space-x-1.5 text-sm font-mono font-black text-white">
+                  <div className="flex items-baseline space-x-1.5 whitespace-nowrap text-sm tabular-nums font-bold text-white">
                     <span>{polygonArea.sqm.toLocaleString()} ㎡</span>
                     <span className="text-xs font-bold text-emerald-400">
                       (약 {polygonArea.pyeong.toLocaleString()}평)
                     </span>
                   </div>
-                  <div className="mt-1 px-2 py-0.5 rounded bg-emerald-950/80 border border-emerald-500/40 text-[10.5px] font-medium text-emerald-300">
-                    용도지역: {zoningName}
-                  </div>
+                  {zoningName && <div className="mt-1 text-[11px] text-slate-300">{zoningName}</div>}
                   <div className="w-0 h-0 border-l-[7px] border-l-transparent border-r-[7px] border-r-transparent border-t-[7px] border-t-emerald-400/90 absolute -bottom-[7px] left-1/2 -translate-x-1/2" />
                 </div>
               );
@@ -8190,7 +8004,7 @@ export const MapViewer: React.FC = () => {
 
         {/* 드로잉 활성화 상태 알림 배너 */}
         {isDrawingMode && (
-          <div className="absolute top-20 right-16 z-10 pointer-events-none animate-bounce">
+          <div className="absolute top-20 right-16 z-10 pointer-events-none">
             <div className="bg-blue-600/90 backdrop-blur-md border border-blue-300 text-white px-3 py-1.5 rounded-full shadow-lg text-xs font-bold flex items-center space-x-1.5">
               <span className="w-2 h-2 rounded-full bg-white animate-ping" />
               <span>[2D 평면 정밀 모드] 클릭: 꼭짓점 추가 / 더블클릭: 3D 조감도 복귀</span>
@@ -8200,7 +8014,7 @@ export const MapViewer: React.FC = () => {
 
         {/* 스탬프 모드 활성화 알림 배너 */}
         {stampMode && (
-          <div className="absolute top-20 right-16 z-10 pointer-events-none animate-bounce">
+          <div className="absolute top-20 right-16 z-10 pointer-events-none">
             <div className="bg-amber-600/90 backdrop-blur-md border border-amber-300 text-white px-3.5 py-1.5 rounded-full shadow-lg text-xs font-bold flex items-center space-x-1.5">
               <span className="w-2 h-2 rounded-full bg-white animate-ping" />
               <span>지도 위 클릭 지점에 정확한 규격 부지 스탬프가 배치됩니다</span>
@@ -8239,65 +8053,35 @@ export const MapViewer: React.FC = () => {
             onOpenCutFillModal={toggleCutFill}
           />
         )}
-        {/* 필지 선택으로 부지 경계 지정 */}
-        <div className="absolute bottom-28 left-6 max-md:bottom-[8.5rem] z-20 flex flex-col items-start gap-1 text-xs">
-          {parcelPick.active && (
-            <div className="bg-[#0b1310]/95 border border-amber-500/60 rounded-xl px-3 py-2 text-slate-200 max-w-[260px]">
+        {/* 부지 도구 모음: 흩어져 서로 겹치던 버튼을 한 줄로 모았다 */}
+        <div className="absolute bottom-20 left-4 right-4 max-md:bottom-[7.5rem] z-20 flex flex-col items-start gap-1.5 text-xs pointer-events-none [&>*]:pointer-events-auto">
+          {parcelPick.active ? (
+            <div className="bg-[#0e1511]/95 border border-amber-500/60 rounded-xl px-3 py-2.5 text-slate-200 max-w-[280px] shadow-xl">
               <div className="font-bold text-amber-300 mb-1">필지 선택 {parcelPick.feats.length}개 · {Math.round(parcelPick.feats.reduce((t, f) => t + (f.properties.areaSqm || 0), 0)).toLocaleString()}㎡</div>
-              <div className="text-[10px] text-slate-400 mb-1.5">지도에서 필지를 누르면 추가, 다시 누르면 빠집니다.</div>
-              {parcelPick.msg && <div className="text-[10px] text-rose-300 mb-1.5">{parcelPick.msg}</div>}
+              <div className="text-[11px] text-slate-400 mb-2">지도에서 필지를 누르면 추가, 다시 누르면 빠집니다.</div>
+              {parcelPick.msg && <div className="text-[11px] text-rose-300 mb-2">{parcelPick.msg}</div>}
               <div className="flex gap-1.5">
-                <button onClick={applyParcelPick} disabled={parcelPick.feats.length === 0} className="px-2 py-1 rounded-lg bg-amber-600 disabled:opacity-40 text-white font-bold">부지로 지정</button>
-                <button onClick={() => setParcelPick({ active: false, feats: [], msg: '' })} className="px-2 py-1 rounded-lg bg-[#17271e] border border-[#2d4b38]">취소</button>
+                <button onClick={applyParcelPick} disabled={parcelPick.feats.length === 0} className="px-3 py-1.5 rounded-lg bg-amber-600 disabled:opacity-40 text-white font-bold">부지로 지정</button>
+                <button onClick={() => setParcelPick({ active: false, feats: [], msg: '' })} className="px-3 py-1.5 rounded-lg bg-[#17271e] border border-[#2d4b38]">취소</button>
               </div>
             </div>
-          )}
-          {!parcelPick.active && (
+          ) : (
             <>
-              {parcelPick.msg && <div className="bg-[#0b1310]/95 border border-amber-500/60 rounded-lg px-2 py-1 text-[10px] text-amber-200">{parcelPick.msg}</div>}
-              <button
-                onClick={() => setParcelPick({ active: true, feats: [], msg: '' })}
-                className="bg-[#0b1310]/95 backdrop-blur-md border border-amber-500/60 hover:border-amber-400 px-3 py-1.5 rounded-xl shadow-xl font-bold text-amber-300 hover:text-white"
-                title="지도에서 필지를 골라 실제 지적 경계로 부지를 지정"
-              >
-                필지로 부지 지정
-              </button>
+              {parcelPick.msg && <div className="bg-[#0e1511]/95 border border-amber-500/60 rounded-lg px-2.5 py-1.5 text-[11px] text-amber-200">{parcelPick.msg}</div>}
+              <div role="toolbar" aria-label="부지 도구" className="flex max-w-full overflow-x-auto no-scrollbar rounded-xl border border-[#2b3a2e] bg-[#0e1511]/95 p-1 font-semibold text-slate-300 shadow-xl">
+                <button onClick={() => setParcelPick({ active: true, feats: [], msg: '' })} className="px-3 py-2 rounded-lg hover:bg-[#223326] hover:text-white whitespace-nowrap" title="지도에서 필지를 골라 실제 지적 경계로 부지를 지정">필지로 부지 지정</button>
+                {completedPolygon && (
+                  <>
+                    <button onClick={() => setShowPolygonHUD((v) => !v)} aria-pressed={showPolygonHUD} className="px-3 py-2 rounded-lg hover:bg-[#223326] hover:text-white whitespace-nowrap aria-pressed:bg-emerald-900/70 aria-pressed:text-emerald-200" title="면적·둘레·표고·경사와 구역 내 필지 공시지가">부지 측정</button>
+                    <button onClick={() => useMapStore.getState().toggleAccessibilityTable()} aria-pressed={showAccessibilityTable} className="px-3 py-2 rounded-lg hover:bg-[#223326] hover:text-white whitespace-nowrap aria-pressed:bg-emerald-900/70 aria-pressed:text-emerald-200" title="가까운 고속도로·철도·국도까지의 거리">교통 접근성</button>
+                    <button onClick={() => setShowTerrainProfile(true)} className="px-3 py-2 rounded-lg hover:bg-[#223326] hover:text-white whitespace-nowrap" title="부지 횡단 해발고도 단면도와 경사도">지형 단면</button>
+                    {!showPolygonLabel && <button onClick={() => setShowPolygonLabel(true)} className="px-3 py-2 rounded-lg hover:bg-[#223326] hover:text-white whitespace-nowrap">면적 라벨</button>}
+                  </>
+                )}
+              </div>
             </>
           )}
         </div>
-        {/* 닫은 측정 HUD를 다시 여는 버튼 */}
-        {completedPolygon && !showPolygonHUD && (
-          <button
-            onClick={() => setShowPolygonHUD(true)}
-            className="absolute top-[140px] left-1/2 -translate-x-1/2 z-20 bg-[#0b1310]/95 backdrop-blur-md border border-emerald-500/60 hover:border-emerald-400 px-3 py-1.5 rounded-xl shadow-xl text-xs font-bold text-emerald-300 hover:text-white whitespace-nowrap"
-            title="다각형 부지 정밀 측정 HUD 다시 열기"
-          >
-            부지 측정 HUD 열기
-          </button>
-        )}
-        {completedPolygon && !showPolygonLabel && (
-          <button
-            onClick={() => setShowPolygonLabel(true)}
-            className="absolute top-[176px] left-1/2 -translate-x-1/2 z-20 bg-[#0b1310]/95 backdrop-blur-md border border-emerald-500/60 hover:border-emerald-400 px-3 py-1.5 rounded-xl shadow-xl text-xs font-bold text-emerald-300 hover:text-white whitespace-nowrap"
-            title="부지 면적 라벨 다시 열기"
-          >
-            부지 면적 라벨 열기
-          </button>
-        )}
-
-        {/* 지형 단면 분석 플로팅 퀵 버튼 */}
-        {completedPolygon && (
-          <div className="absolute bottom-16 left-6 max-md:bottom-24 z-20">
-            <button
-              onClick={() => setShowTerrainProfile(true)}
-              className="bg-[#121914]/90 backdrop-blur-md border border-emerald-500/50 hover:border-emerald-400 px-3 py-1.5 rounded-lg shadow-xl text-xs font-bold text-emerald-300 hover:text-white flex items-center gap-1.5 transition-all group"
-              title="부지 횡단 해발고도(EL.) 단면도 및 경사도 분석 열기"
-            >
-              <span className="w-2 h-2 rounded-full bg-emerald-400 group-hover:animate-ping"></span>
-              <span>지형 고도단면 & 경사도 분석</span>
-            </button>
-          </div>
-        )}
 
         {/* [군사·입지 분석] 3D 가시권(Viewshed/사계) 분석 플로팅 컨트롤 & 결과 카드 */}
         {(isViewshedMode || viewshedResult) && (
@@ -8312,7 +8096,7 @@ export const MapViewer: React.FC = () => {
                   <h3 className="font-bold text-slate-100 text-xs">
                     3D 가시권(사계) 정밀 분석
                   </h3>
-                  <p className="text-[10px] text-teal-300/80">
+                  <p className="text-[11px] text-teal-300/80">
                     반경 1.5km 360° 시선 차폐 시뮬레이션
                   </p>
                 </div>
@@ -8334,25 +8118,25 @@ export const MapViewer: React.FC = () => {
                   <span className="w-2 h-2 rounded-full bg-teal-400 animate-ping" />
                   <span>지도 위 관측 지점(부지/고지대)을 클릭하세요</span>
                 </div>
-                <p className="text-[10px] text-slate-300 leading-relaxed">
+                <p className="text-[11px] text-slate-300 leading-relaxed">
                   지표면 +10m 관측소 높이 기준 360도 전방위 4도 간격 Ray Marching으로 능선과 지형 표고 차폐를 실시간 분석합니다.
                 </p>
               </div>
             ) : (
               <div className="space-y-2.5">
                 {/* 관측소 고도 및 좌표 */}
-                <div className="grid grid-cols-2 gap-2 text-[10.5px] bg-[#121f19] p-2 rounded-lg border border-[#23382d]">
+                <div className="grid grid-cols-2 gap-2 text-[11px] bg-[#121f19] p-2 rounded-lg border border-[#23382d]">
                   <div>
-                    <span className="text-slate-400 block text-[10px]">관측 지표 표고</span>
+                    <span className="text-slate-400 block text-[11px]">관측 지표 표고</span>
                     <span className="font-bold text-slate-200 font-mono">
                       EL. {viewshedResult.elevation} m
                     </span>
-                    <span className="text-[9.5px] text-teal-300/80 block">
+                    <span className="text-[11px] text-teal-300/80 block">
                       (+관측탑 {viewshedResult.observerHeight}m)
                     </span>
                   </div>
                   <div>
-                    <span className="text-slate-400 block text-[10px]">가시율 (Coverage)</span>
+                    <span className="text-slate-400 block text-[11px]">가시율 (Coverage)</span>
                     <span className="font-extrabold text-teal-300 font-mono text-sm">
                       {viewshedResult.coverageRatio}%
                     </span>
@@ -8371,7 +8155,7 @@ export const MapViewer: React.FC = () => {
                       style={{ width: `${100 - viewshedResult.coverageRatio}%` }}
                     />
                   </div>
-                  <div className="flex justify-between text-[10px] font-mono px-0.5">
+                  <div className="flex justify-between text-[11px] font-mono px-0.5">
                     <span className="text-emerald-400 font-semibold">
                       가시: {(viewshedResult.visibleAreaSqm / 10000).toFixed(1)}만㎡
                     </span>
@@ -8382,7 +8166,7 @@ export const MapViewer: React.FC = () => {
                 </div>
 
                 {/* 범례 */}
-                <div className="flex items-center justify-between text-[10px] text-slate-400 pt-0.5 border-t border-[#1f3026]">
+                <div className="flex items-center justify-between text-[11px] text-slate-400 pt-0.5 border-t border-[#1f3026]">
                   <span className="flex items-center gap-1">
                     <span className="w-2.5 h-2.5 rounded-sm bg-emerald-500/80 border border-emerald-400" />
                     가시 구역
@@ -8391,14 +8175,14 @@ export const MapViewer: React.FC = () => {
                     <span className="w-2.5 h-2.5 rounded-sm bg-rose-500/80 border border-rose-400" />
                     능선 차폐 사각
                   </span>
-                  <span className="text-[9.5px] font-mono text-slate-500">
+                  <span className="text-[11px] font-mono text-slate-400">
                     반경 1.5km
                   </span>
                 </div>
 
                 {/* 재측정 가이드 */}
-                <p className="text-[9.5px] text-teal-300/80 text-center">
-                  💡 지도의 다른 지점을 클릭하면 즉시 재계산됩니다
+                <p className="text-[11px] text-teal-300/80 text-center">
+                  지도의 다른 지점을 클릭하면 즉시 재계산됩니다
                 </p>
               </div>
             )}
@@ -8418,7 +8202,7 @@ export const MapViewer: React.FC = () => {
                   <h3 className="font-bold text-slate-100 text-xs">
                     3D 전술 가시선(LOS) & 관측권 분석
                   </h3>
-                  <p className="text-[10px] text-cyan-300/80">
+                  <p className="text-[11px] text-cyan-300/80">
                     DEM 고도 + 3D 건물 통합 레이캐스팅 (Raycasting)
                   </p>
                 </div>
@@ -8463,7 +8247,7 @@ export const MapViewer: React.FC = () => {
 
             {/* 관측점 OP 높이 설정 */}
             <div className="space-y-1 bg-[#0f1d2a] p-2 rounded-lg border border-[#1d354a]">
-              <div className="flex items-center justify-between text-[10px]">
+              <div className="flex items-center justify-between text-[11px]">
                 <span className="text-slate-400">관측점(OP/초소) 지상고</span>
                 <span className="font-mono font-bold text-cyan-300">
                   +{losAnalysis.observerHeight || 15}m
@@ -8475,7 +8259,7 @@ export const MapViewer: React.FC = () => {
                     key={h}
                     type="button"
                     onClick={() => setLosObserverHeight(h)}
-                    className={`flex-1 py-0.5 rounded text-[10px] font-mono transition-colors ${
+                    className={`flex-1 py-0.5 rounded text-[11px] font-mono transition-colors ${
                       (losAnalysis.observerHeight || 15) === h
                         ? 'bg-cyan-500/30 text-cyan-300 border border-cyan-400/50 font-bold'
                         : 'bg-slate-800/60 text-slate-400 hover:text-slate-200 border border-slate-700/40'
@@ -8490,7 +8274,7 @@ export const MapViewer: React.FC = () => {
             {/* 360° 전방위 반경 설정 (전방위 모드일 때만) */}
             {losAnalysis.viewshedMode && (
               <div className="space-y-1 bg-[#0f1d2a] p-2 rounded-lg border border-[#1d354a]">
-                <div className="flex items-center justify-between text-[10px]">
+                <div className="flex items-center justify-between text-[11px]">
                   <span className="text-slate-400">전방위 탐지 반경</span>
                   <span className="font-mono font-bold text-emerald-300">
                     {(losAnalysis.viewshedRadius || 1500) >= 1000
@@ -8504,7 +8288,7 @@ export const MapViewer: React.FC = () => {
                       key={r}
                       type="button"
                       onClick={() => setLosViewshedRadius(r)}
-                      className={`flex-1 py-0.5 rounded text-[10px] font-mono transition-colors ${
+                      className={`flex-1 py-0.5 rounded text-[11px] font-mono transition-colors ${
                         (losAnalysis.viewshedRadius || 1500) === r
                           ? 'bg-emerald-500/30 text-emerald-300 border border-emerald-400/50 font-bold'
                           : 'bg-slate-800/60 text-slate-400 hover:text-slate-200 border border-slate-700/40'
@@ -8530,7 +8314,7 @@ export const MapViewer: React.FC = () => {
                       : '2단계: 표적점 B (표적/접근로)를 클릭하세요'}
                   </span>
                 </div>
-                <p className="text-[10px] text-slate-300 leading-relaxed">
+                <p className="text-[11px] text-slate-300 leading-relaxed">
                   {!losAnalysis.pointA
                     ? `지도에서 관측 지점을 클릭하세요. 지표면 +${losAnalysis.observerHeight || 15}m 기준 3D 가시선이 투사됩니다.`
                     : losAnalysis.viewshedMode
@@ -8552,16 +8336,16 @@ export const MapViewer: React.FC = () => {
                     {losAnalysis.result.isClear ? (
                       <>
                         <Check className="w-4 h-4 text-emerald-400" />
-                        <span>🟢 관측 확보 (Clear LOS)</span>
+                        <span>관측 확보 (Clear LOS)</span>
                       </>
                     ) : (
                       <>
                         <AlertTriangle className="w-4 h-4 text-rose-400" />
-                        <span>🔴 {losAnalysis.result.statusText || '지형·건물 차폐'}</span>
+                        <span>{losAnalysis.result.statusText || '지형·건물 차폐'}</span>
                       </>
                     )}
                   </div>
-                  <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-black/40">
+                  <span className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-black/40">
                     가시율 {losAnalysis.result.visibilityRate !== undefined ? `${losAnalysis.result.visibilityRate}%` : (losAnalysis.result.isClear ? '100%' : '0%')}
                   </span>
                 </div>
@@ -8583,29 +8367,29 @@ export const MapViewer: React.FC = () => {
                 </div>
 
                 {/* 거리 및 표고 정보 */}
-                <div className="grid grid-cols-2 gap-2 text-[10.5px] bg-[#0f1d2a] p-2.5 rounded-lg border border-[#1d354a]">
+                <div className="grid grid-cols-2 gap-2 text-[11px] bg-[#0f1d2a] p-2.5 rounded-lg border border-[#1d354a]">
                   <div>
-                    <span className="text-slate-400 block text-[10px]">직선거리 (3D)</span>
+                    <span className="text-slate-400 block text-[11px]">직선거리 (3D)</span>
                     <span className="font-bold text-slate-100 font-mono text-xs">
                       {losAnalysis.result.distanceMeters.toLocaleString()} m
                     </span>
                   </div>
                   <div>
-                    <span className="text-slate-400 block text-[10px]">고저차 (Δh)</span>
+                    <span className="text-slate-400 block text-[11px]">고저차 (Δh)</span>
                     <span className="font-bold text-slate-100 font-mono text-xs">
                       {losAnalysis.result.elevationDiffMeters > 0 ? '+' : ''}
                       {losAnalysis.result.elevationDiffMeters} m
                     </span>
                   </div>
                   <div>
-                    <span className="text-slate-400 block text-[10px]">수평거리 (2D)</span>
+                    <span className="text-slate-400 block text-[11px]">수평거리 (2D)</span>
                     <span className="font-bold text-slate-300 font-mono">
                       {losAnalysis.result.horizontalDistanceMeters.toLocaleString()} m
                     </span>
                   </div>
                   <div>
-                    <span className="text-slate-400 block text-[10px]">관측 / 목표 표고</span>
-                    <span className="font-bold text-slate-300 font-mono text-[10px]">
+                    <span className="text-slate-400 block text-[11px]">관측 / 목표 표고</span>
+                    <span className="font-bold text-slate-300 font-mono text-[11px]">
                       EL.{losAnalysis.pointA?.elevation}m → EL.{losAnalysis.pointB?.elevation}m
                     </span>
                   </div>
@@ -8613,7 +8397,7 @@ export const MapViewer: React.FC = () => {
 
                 {/* 차폐 장애물 분석 */}
                 <div
-                  className={`p-2.5 rounded-lg border text-[10.5px] space-y-1.5 ${
+                  className={`p-2.5 rounded-lg border text-[11px] space-y-1.5 ${
                     losAnalysis.result.isClear
                       ? 'bg-emerald-950/40 border-emerald-800/40'
                       : 'bg-rose-950/50 border-rose-800/60'
@@ -8630,29 +8414,29 @@ export const MapViewer: React.FC = () => {
 
                   {losAnalysis.result.blockedPoint ? (
                     <>
-                      <div className="flex items-center justify-between text-[10px] text-slate-300">
+                      <div className="flex items-center justify-between text-[11px] text-slate-300">
                         <span className="text-slate-400">최대 차폐 돌출량</span>
                         <span className="font-mono text-rose-300 font-bold">
                           +{losAnalysis.result.maxPenetrationDepth || (losAnalysis.result.blockedPoint.elevation - losAnalysis.result.blockedPoint.rayElevation).toFixed(1)} m
                         </span>
                       </div>
-                      <div className="flex items-center justify-between text-[10px] text-slate-300">
+                      <div className="flex items-center justify-between text-[11px] text-slate-300">
                         <span className="text-slate-400">차단 지점 거리 (A 기준)</span>
                         <span className="font-mono text-slate-200">
                           {losAnalysis.result.blockedPoint.distanceFromA.toLocaleString()} m
                         </span>
                       </div>
-                      <div className="text-[9.5px] text-rose-300/90 leading-tight pt-0.5">
-                        ⚠️ [{losAnalysis.result.obstacleType === 'building' ? '건물 차폐' : '시계 차단 능선'}] {losAnalysis.result.firstObstacleName || '장애물'}에 가려져 직시가 불가능합니다. (3D 적색 경고 마커 및 펄스 표출)
+                      <div className="text-[11px] text-rose-300/90 leading-tight pt-0.5">
+                        [{losAnalysis.result.obstacleType === 'building' ? '건물 차폐' : '시계 차단 능선'}] {losAnalysis.result.firstObstacleName || '장애물'}에 가려져 직시가 불가능합니다. (3D 적색 경고 마커 및 펄스 표출)
                       </div>
                     </>
                   ) : (
-                    <div className="text-[9.5px] text-emerald-300/90 leading-tight pt-0.5">
-                      ✅ [직시 가능 (Clear LOS)] 관측점과 목표점 간 지형·건물 간섭이 없습니다. (에메랄드 그린 빔 활성화)
+                    <div className="text-[11px] text-emerald-300/90 leading-tight pt-0.5">
+                      [직시 가능 (Clear LOS)] 관측점과 목표점 간 지형·건물 간섭이 없습니다. (에메랄드 그린 빔 활성화)
                     </div>
                   )}
 
-                  <div className="text-[9px] text-slate-400 pt-1 border-t border-slate-800/60 flex items-center justify-between font-mono">
+                  <div className="text-[11px] text-slate-400 pt-1 border-t border-slate-800/60 flex items-center justify-between font-mono">
                     <span>DEM + 3D 건물 레이캐스팅</span>
                     <span className="text-slate-300">{losAnalysis.result.samplingCount}개 지점 (5m 간격)</span>
                   </div>
@@ -8694,7 +8478,7 @@ export const MapViewer: React.FC = () => {
                   <h3 className="font-bold text-slate-100 text-xs">
                     3D 실측 줄자 (3D Ruler)
                   </h3>
-                  <p className="text-[10px] text-amber-300/80">
+                  <p className="text-[11px] text-amber-300/80">
                     지형 표고 굴곡 반영 3D 실측 거리 & 고저차
                   </p>
                 </div>
@@ -8712,14 +8496,14 @@ export const MapViewer: React.FC = () => {
             {/* 진행 단계 안내 */}
             {measurePoints.length === 0 && (
               <div className="p-2.5 rounded-lg bg-amber-950/30 border border-amber-800/40 text-[11px] text-amber-200">
-                <span className="font-bold block mb-0.5">📍 1단계: 측정 시작점 (A) 클릭</span>
+                <span className="font-bold block mb-0.5">1단계: 측정 시작점 (A) 클릭</span>
                 지도 상의 측정 출발 지점을 클릭해 주세요.
               </div>
             )}
 
             {measurePoints.length === 1 && (
               <div className="p-2.5 rounded-lg bg-amber-950/30 border border-amber-800/40 text-[11px] text-amber-200">
-                <span className="font-bold block mb-0.5">🏁 2단계: 측정 끝점 (B) 클릭</span>
+                <span className="font-bold block mb-0.5">2단계: 측정 끝점 (B) 클릭</span>
                 시작점: [{measurePoints[0][0].toFixed(4)}, {measurePoints[0][1].toFixed(4)}] 지정됨. 목표 지점을 클릭해 주세요.
               </div>
             )}
@@ -8729,28 +8513,28 @@ export const MapViewer: React.FC = () => {
               <div className="space-y-2.5">
                 {/* 메인 하이라이트: 3D 실제 지표 거리 */}
                 <div className="p-2.5 rounded-lg bg-gradient-to-r from-amber-950/70 to-[#1f2333] border border-amber-500/50">
-                  <span className="text-[10px] text-amber-300 font-semibold block uppercase tracking-wider">
+                  <span className="text-[11px] text-amber-300 font-semibold block uppercase tracking-wider">
                     3D 실제 지표 거리 (Surface Distance)
                   </span>
                   <div className="text-xl font-extrabold text-white font-mono mt-0.5 flex items-baseline gap-1">
                     <span>{measureResult.surfaceDistanceMeters.toLocaleString()}</span>
                     <span className="text-xs text-amber-300 font-sans font-bold">m</span>
                   </div>
-                  <span className="text-[9.5px] text-slate-400 block mt-0.5">
+                  <span className="text-[11px] text-slate-400 block mt-0.5">
                     * 24개 세부 지표면 표고 굴곡 실시간 적분 반영
                   </span>
                 </div>
 
                 {/* 상세 수치 그리드 */}
-                <div className="grid grid-cols-2 gap-2 text-[10.5px] bg-[#0d131f] p-2 rounded-lg border border-[#1e293b]">
+                <div className="grid grid-cols-2 gap-2 text-[11px] bg-[#0d131f] p-2 rounded-lg border border-[#1e293b]">
                   <div>
-                    <span className="text-slate-400 block text-[10px]">2D 수평 거리</span>
+                    <span className="text-slate-400 block text-[11px]">2D 수평 거리</span>
                     <span className="font-bold text-slate-200 font-mono">
                       {measureResult.horizontalDistanceMeters.toLocaleString()} m
                     </span>
                   </div>
                   <div>
-                    <span className="text-slate-400 block text-[10px]">표고차 (ΔH)</span>
+                    <span className="text-slate-400 block text-[11px]">표고차 (ΔH)</span>
                     <span
                       className={`font-bold font-mono ${
                         measureResult.elevationDeltaMeters >= 0
@@ -8763,13 +8547,13 @@ export const MapViewer: React.FC = () => {
                     </span>
                   </div>
                   <div>
-                    <span className="text-slate-400 block text-[10px]">평균 경사도</span>
+                    <span className="text-slate-400 block text-[11px]">평균 경사도</span>
                     <span className="font-bold text-emerald-400 font-mono">
                       {measureResult.slopePercent}% ({measureResult.slopeDegrees}°)
                     </span>
                   </div>
                   <div>
-                    <span className="text-slate-400 block text-[10px]">공간 직선 거리</span>
+                    <span className="text-slate-400 block text-[11px]">공간 직선 거리</span>
                     <span className="font-bold text-slate-300 font-mono">
                       {measureResult.directDistanceMeters.toLocaleString()} m
                     </span>
@@ -8777,7 +8561,7 @@ export const MapViewer: React.FC = () => {
                 </div>
 
                 {/* 지점 표고 비교 */}
-                <div className="text-[10px] text-slate-400 bg-[#0d131f] px-2 py-1.5 rounded border border-[#1e293b] flex justify-between font-mono">
+                <div className="text-[11px] text-slate-400 bg-[#0d131f] px-2 py-1.5 rounded border border-[#1e293b] flex justify-between font-mono">
                   <span>시점 (A): EL. {measureResult.elevations[0]}m</span>
                   <span>→</span>
                   <span>종점 (B): EL. {measureResult.elevations[1]}m</span>
@@ -8830,7 +8614,7 @@ export const MapViewer: React.FC = () => {
                 <div className="bg-[#0b1219]/95 backdrop-blur-md border border-cyan-400/80 rounded-lg shadow-2xl p-2 min-w-[130px] max-w-[210px] ring-1 ring-cyan-400/30 transition-all hover:scale-105">
                   {/* 상단 메타 바 */}
                   <div className="flex items-center justify-between gap-1 mb-1 border-b border-cyan-900/50 pb-1">
-                    <span className="text-[9px] font-bold px-1 py-0.2 rounded bg-cyan-950 text-cyan-300 border border-cyan-800">
+                    <span className="text-[11px] font-bold px-1 py-0.2 rounded bg-cyan-950 text-cyan-300 border border-cyan-800">
                       {pin.category === 'access'
                         ? '기동로/진입축'
                         : pin.category === 'elevation'
@@ -8840,7 +8624,7 @@ export const MapViewer: React.FC = () => {
                         : '군 유휴시설'}
                     </span>
                     <div className="flex items-center gap-1">
-                      <span className="text-[9px] font-mono text-cyan-200">
+                      <span className="text-[11px] font-mono text-cyan-200">
                         EL.{pin.elevation}m
                       </span>
                       <button
@@ -8889,11 +8673,11 @@ export const MapViewer: React.FC = () => {
                       title="더블클릭하여 명칭 수정"
                     >
                       <span className="truncate">{pin.title}</span>
-                      <Edit3 className="w-2.5 h-2.5 text-slate-500 opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0" />
+                      <Edit3 className="w-2.5 h-2.5 text-slate-400 opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0" />
                     </div>
                   )}
 
-                  <div className="text-[8.5px] text-slate-400/80 mt-0.5">
+                  <div className="text-[11px] text-slate-400/80 mt-0.5">
                     더블클릭으로 명칭 수정
                   </div>
                 </div>
@@ -8910,12 +8694,12 @@ export const MapViewer: React.FC = () => {
         {/* [3D 공간 주석 핀 모드] 상단 안내 배너 */}
         {isPinMode && (
           <div className="absolute top-20 right-16 z-30 pointer-events-auto">
-            <div className="bg-cyan-900/90 backdrop-blur-md border border-cyan-400 text-white px-3.5 py-1.5 rounded-full shadow-lg text-xs font-bold flex items-center space-x-2 animate-bounce">
+            <div className="bg-cyan-900/90 backdrop-blur-md border border-cyan-400 text-white px-3.5 py-1.5 rounded-full shadow-lg text-xs font-bold flex items-center space-x-2">
               <span className="w-2 h-2 rounded-full bg-cyan-300 animate-ping" />
               <span>[3D 공간 주석 핀] 지도 위 원하는 위치를 클릭하여 핀을 꽂으세요</span>
               <button
                 onClick={togglePinMode}
-                className="ml-2 px-2 py-0.5 rounded bg-cyan-950 hover:bg-cyan-800 text-cyan-200 text-[10px] border border-cyan-700 transition-colors"
+                className="ml-2 px-2 py-0.5 rounded bg-cyan-950 hover:bg-cyan-800 text-cyan-200 text-[11px] border border-cyan-700 transition-colors"
               >
                 종료
               </button>
@@ -8926,7 +8710,7 @@ export const MapViewer: React.FC = () => {
         {/* [3D 계획·접근 축선 화살표 모드] 상단 안내 배너 */}
         {isArrowMode && (
           <div className="absolute top-20 right-16 z-30 pointer-events-auto">
-            <div className="bg-amber-900/90 backdrop-blur-md border border-amber-400 text-white px-3.5 py-1.5 rounded-full shadow-lg text-xs font-bold flex items-center space-x-2 animate-bounce">
+            <div className="bg-amber-900/90 backdrop-blur-md border border-amber-400 text-white px-3.5 py-1.5 rounded-full shadow-lg text-xs font-bold flex items-center space-x-2">
               <span className="w-2 h-2 rounded-full bg-amber-300 animate-ping" />
               <span>
                 {arrowDraftPoints.length === 0
@@ -8935,7 +8719,7 @@ export const MapViewer: React.FC = () => {
               </span>
               <button
                 onClick={toggleArrowMode}
-                className="ml-2 px-2 py-0.5 rounded bg-amber-950 hover:bg-amber-800 text-amber-200 text-[10px] border border-amber-700 transition-colors"
+                className="ml-2 px-2 py-0.5 rounded bg-amber-950 hover:bg-amber-800 text-amber-200 text-[11px] border border-amber-700 transition-colors"
               >
                 취소
               </button>
@@ -8956,13 +8740,13 @@ export const MapViewer: React.FC = () => {
 
               {/* 수평 화각(FOV) 선택 칩 */}
               <div className="flex items-center gap-1 bg-[#0f2d1e] px-2 py-1 rounded-lg border border-emerald-600/50">
-                <span className="text-[10px] text-slate-300 font-semibold">화각:</span>
+                <span className="text-[11px] text-slate-300 font-semibold">화각:</span>
                 {[60, 90, 120].map((deg) => (
                   <button
                     key={deg}
                     type="button"
                     onClick={() => setSelectedSensorFov(deg as 60 | 90 | 120)}
-                    className={`px-1.5 py-0.5 rounded text-[10px] font-bold transition-colors ${
+                    className={`px-1.5 py-0.5 rounded text-[11px] font-bold transition-colors ${
                       selectedSensorFov === deg
                         ? 'bg-emerald-600 text-white shadow-sm'
                         : 'text-emerald-300 hover:text-white'
@@ -8975,13 +8759,13 @@ export const MapViewer: React.FC = () => {
 
               {/* 유효 반경 선택 칩 */}
               <div className="flex items-center gap-1 bg-[#0f2d1e] px-2 py-1 rounded-lg border border-emerald-600/50">
-                <span className="text-[10px] text-slate-300 font-semibold">반경:</span>
+                <span className="text-[11px] text-slate-300 font-semibold">반경:</span>
                 {[200, 300, 500].map((rng) => (
                   <button
                     key={rng}
                     type="button"
                     onClick={() => setSelectedSensorRange(rng)}
-                    className={`px-1.5 py-0.5 rounded text-[10px] font-bold transition-colors ${
+                    className={`px-1.5 py-0.5 rounded text-[11px] font-bold transition-colors ${
                       selectedSensorRange === rng
                         ? 'bg-emerald-600 text-white shadow-sm'
                         : 'text-emerald-300 hover:text-white'
@@ -8995,7 +8779,7 @@ export const MapViewer: React.FC = () => {
               <button
                 type="button"
                 onClick={toggleSensorPlacementMode}
-                className="px-2.5 py-1 rounded-lg bg-rose-950/80 hover:bg-rose-900 border border-rose-600 text-rose-200 text-[10px] font-bold transition-colors"
+                className="px-2.5 py-1 rounded-lg bg-rose-950/80 hover:bg-rose-900 border border-rose-600 text-rose-200 text-[11px] font-bold transition-colors"
               >
                 배치 종료
               </button>
@@ -9005,7 +8789,7 @@ export const MapViewer: React.FC = () => {
 
         {/* [3D 시설물 배치 모드] 상단 인터랙티브 안내 배너 */}
         {placingFacilityPreset && (
-          <div className="absolute top-20 right-16 z-30 pointer-events-auto animate-bounce">
+          <div className="absolute top-20 right-16 z-30 pointer-events-auto">
             <div className="bg-[#041a24]/95 backdrop-blur-md border border-cyan-400 text-white px-4 py-2 rounded-2xl shadow-2xl text-xs font-bold flex items-center space-x-2.5 ring-1 ring-cyan-500/50">
               <span className="w-2.5 h-2.5 rounded-full bg-cyan-400 animate-ping" />
               <span>
@@ -9014,7 +8798,7 @@ export const MapViewer: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setPlacingFacilityPreset(null)}
-                className="ml-2 px-2.5 py-1 rounded-lg bg-rose-950/80 hover:bg-rose-900 border border-rose-600 text-rose-200 text-[10px] font-bold transition-colors"
+                className="ml-2 px-2.5 py-1 rounded-lg bg-rose-950/80 hover:bg-rose-900 border border-rose-600 text-rose-200 text-[11px] font-bold transition-colors"
               >
                 취소
               </button>
@@ -9037,7 +8821,7 @@ export const MapViewer: React.FC = () => {
               top: hoveredCutFillCell.y,
             }}
           >
-            <div className="bg-[#08150f]/95 backdrop-blur-md border border-emerald-500/80 px-2.5 py-1.5 rounded-lg shadow-2xl text-[10px] font-mono text-slate-100 ring-1 ring-emerald-500/40 space-y-0.5">
+            <div className="bg-[#08150f]/95 backdrop-blur-md border border-emerald-500/80 px-2.5 py-1.5 rounded-lg shadow-2xl text-[11px] font-mono text-slate-100 ring-1 ring-emerald-500/40 space-y-0.5">
               <div className="flex items-center gap-1.5 font-bold">
                 <span
                   className={`w-2 h-2 rounded-full ${
@@ -9098,18 +8882,12 @@ export const MapViewer: React.FC = () => {
 
         {/* [신규] WebGL 컨텍스트 보호 2D 자동 전환 알림 배너 */}
         {webglFallbackWarning && (
-          <div className="absolute top-4 left-1/2 -translate-x-1/2 z-40 bg-rose-950/90 border border-rose-500/80 text-rose-200 px-4 py-2 rounded-xl backdrop-blur-md shadow-2xl flex items-center gap-3 animate-bounce">
-            <span className="text-xs sm:text-sm font-semibold">{webglFallbackWarning}</span>
-            <button
-              onClick={() => setWebglFallbackWarning(null)}
-              className="text-xs bg-rose-800/80 hover:bg-rose-700 text-white px-2 py-0.5 rounded transition-colors"
-            >
-              닫기
-            </button>
+          <div role="alert" className="absolute top-36 left-1/2 -translate-x-1/2 z-40 bg-[#1c0f12] border border-rose-500/70 text-rose-100 px-4 py-2 rounded-xl shadow-2xl flex items-center gap-3 text-sm whitespace-nowrap">
+            <span>{webglFallbackWarning}</span>
+            <button onClick={() => { setViewport({ pitch: 55 }); window.location.reload(); }} className="bg-rose-700 hover:bg-rose-600 text-white font-semibold px-3 py-1 rounded-lg">3D 다시 열기</button>
+            <button onClick={() => setWebglFallbackWarning(null)} className="text-rose-200 hover:text-white px-1 py-1">닫기</button>
           </div>
         )}
-
-
 
         {/* [4단계 신규] 3D 시네마틱 방송용 OSD 레터박스 및 비행 계기판 오버레이 */}
         <CinematicOsdOverlay
@@ -9128,12 +8906,6 @@ export const MapViewer: React.FC = () => {
         {/* [우측 하단] 보고서 도면 범례 (Legend) */}
         {showLegendBox && <LegendBox />}
 
-        {/* 16:9 규격 워터마크 태그 */}
-        <div className="absolute bottom-2 left-1/2 -translate-x-1/2 pointer-events-none z-10 hidden md:block">
-          <span className="text-[10px] tracking-wider text-slate-400/60 font-mono uppercase bg-black/40 px-2 py-0.5 rounded backdrop-blur-sm border border-white/5">
-            16:9 Widescreen Briefing Viewport (3840×2160 Target)
-          </span>
-        </div>
       </div>
 
       {/* 3단 보고서 슬라이드 팩 (.pptx) 순차 캡처 및 빌드 진행 상태 모달 */}
@@ -9165,11 +8937,9 @@ export const MapViewer: React.FC = () => {
         onStartRecordingWithFlight={handleStartRecordingWithFlight}
       />
 
-      {/* [타 저장소 벤더링]: 강원 18개 군 유휴지 6대 지표 1:1 다각적 비교 분석 매트릭스 모달 */}
+      {/* 유휴부지 비교(실시간 공시지가·용도지역·토지이용계획) */}
       <SpatialCompareMatrixModal />
 
-      {/* [대규모 2차 벤더링]: 접경·군사시설보호구역 3D 위험도 및 비행안전 심의 매트릭스 모달 */}
-      <DefenseBorderRiskModal />
     </div>
   );
 };

@@ -16,7 +16,7 @@ export const TitleBlock: React.FC<TitleBlockProps> = ({ siteName }) => {
   );
   const [position, setPosition] = useState<'bottom-right' | 'top-right'>('bottom-right');
   const [activeTab, setActiveTab] = useState<'title' | 'legend'>('title');
-  const [collapsed, setCollapsed] = useState<boolean>(false);
+  const [collapsed, setCollapsed] = useState<boolean>(true); // 처음엔 접어 지도를 가리지 않는다
 
   const isVisible = showTitleBlock || showLegendBox;
 
@@ -42,7 +42,7 @@ export const TitleBlock: React.FC<TitleBlockProps> = ({ siteName }) => {
   const sheetNo = metadata.sheetNo || 'GB-2026-002';
   const scale = metadata.scale || '1:5,000';
   const department = metadata.department || '강원특별자치도 기획조정실';
-  const securityLevel = metadata.securityLevel || '일반 (대외비 해제)';
+  const securityLevel = metadata.securityLevel || '공개';
 
   const isClassified =
     metadata.securityLevel === '군사대외비' || metadata.securityLevel === '대외비';
@@ -64,7 +64,7 @@ export const TitleBlock: React.FC<TitleBlockProps> = ({ siteName }) => {
                 setActiveTab('title');
                 setCollapsed(false);
               }}
-              className={`px-2 py-1 rounded text-[10.5px] font-bold flex items-center gap-1 transition-colors ${
+              className={`px-2 py-1 rounded text-[11px] font-bold flex items-center gap-1 transition-colors ${
                 activeTab === 'title'
                   ? 'bg-emerald-900/90 text-emerald-200 border border-emerald-500/60 shadow-sm'
                   : 'text-slate-400 hover:text-slate-200'
@@ -79,7 +79,7 @@ export const TitleBlock: React.FC<TitleBlockProps> = ({ siteName }) => {
                 setActiveTab('legend');
                 setCollapsed(false);
               }}
-              className={`px-2 py-1 rounded text-[10.5px] font-bold flex items-center gap-1 transition-colors ${
+              className={`px-2 py-1 rounded text-[11px] font-bold flex items-center gap-1 transition-colors ${
                 activeTab === 'legend'
                   ? 'bg-emerald-900/90 text-emerald-200 border border-emerald-500/60 shadow-sm'
                   : 'text-slate-400 hover:text-slate-200'
@@ -122,7 +122,7 @@ export const TitleBlock: React.FC<TitleBlockProps> = ({ siteName }) => {
           <>
             {/* 도면명 본문 */}
             <div className="p-2.5 bg-[#09130e] border-b border-emerald-900/60">
-              <span className="text-[9.5px] text-slate-400 block font-semibold mb-0.5">
+              <span className="text-[11px] text-slate-400 block font-semibold mb-0.5">
                 문서명 / 도면명 (DRAWING TITLE)
               </span>
               <h4 className="font-bold text-white text-xs sm:text-sm truncate leading-snug">
@@ -131,43 +131,43 @@ export const TitleBlock: React.FC<TitleBlockProps> = ({ siteName }) => {
             </div>
 
             {/* 표제란 정보 그리드 */}
-            <div className="grid grid-cols-2 divide-x divide-y divide-emerald-900/60 bg-[#060b08] text-[10.5px]">
+            <div className="grid grid-cols-2 divide-x divide-y divide-emerald-900/60 bg-[#060b08] text-[11px]">
               <div className="p-2 space-y-0.5">
-                <span className="text-[9px] text-slate-400 block font-mono">도면번호 (SHEET NO.)</span>
+                <span className="text-[11px] text-slate-400 block font-mono">도면번호 (SHEET NO.)</span>
                 <span className="font-bold text-slate-200 font-mono">{sheetNo}</span>
               </div>
               <div className="p-2 space-y-0.5">
-                <span className="text-[9px] text-slate-400 block font-mono">기준축척 (SCALE)</span>
+                <span className="text-[11px] text-slate-400 block font-mono">기준축척 (SCALE)</span>
                 <span className="font-semibold text-emerald-400 font-mono">{scale} (3D 입체)</span>
               </div>
               <div className="p-2 space-y-0.5">
-                <span className="text-[9px] text-slate-400 block font-mono">기안처 (DEPARTMENT)</span>
+                <span className="text-[11px] text-slate-400 block font-mono">기안처 (DEPARTMENT)</span>
                 <span className="font-semibold text-slate-200 truncate block">
                   {department}
                 </span>
               </div>
               <div className="p-2 space-y-0.5">
-                <span className="text-[9px] text-slate-400 block font-mono">작성자 (ANALYST)</span>
+                <span className="text-[11px] text-slate-400 block font-mono">작성자 (ANALYST)</span>
                 <span className="font-semibold text-slate-300 truncate block">
                   {metadata.author || '공간정책분석관'}
                 </span>
               </div>
               <div className="p-2 space-y-0.5">
-                <span className="text-[9px] text-slate-400 block font-mono">작성일자 (DATE)</span>
+                <span className="text-[11px] text-slate-400 block font-mono">작성일자 (DATE)</span>
                 <span className="font-mono text-slate-300">
                   {metadata.date || new Date().toLocaleDateString('ko-KR')}
                 </span>
               </div>
               <div className="p-2 space-y-0.5">
-                <span className="text-[9px] text-slate-400 block font-mono">보안등급 (SECURITY)</span>
+                <span className="text-[11px] text-slate-400 block font-mono">보안등급 (SECURITY)</span>
                 <span className="font-mono text-emerald-300 font-semibold">{securityLevel}</span>
               </div>
             </div>
 
             {/* 하단 각주 바 */}
-            <div className="px-3 py-1 bg-[#0a140f] border-t border-emerald-800/40 flex items-center justify-between text-[9px] text-slate-400 font-mono">
+            <div className="px-3 py-1 bg-[#0a140f] border-t border-emerald-800/40 flex items-center justify-between text-[11px] text-slate-400 font-mono">
               <span>GeoBrief 3D Geospatial Engine</span>
-              <span className="text-emerald-400 font-semibold">정부공공표준양식 (CAD BLOCK)</span>
+              <span className="text-emerald-400 font-semibold">도면 표제란</span>
             </div>
           </>
         )}
@@ -222,7 +222,7 @@ export function drawCadTitleBlockOnCanvas(
   ctx.font = 'bold 11px sans-serif';
   ctx.fillText('표준 도면 표제관 (CAD TITLE BLOCK)', x + 10, y + 17);
 
-  const sec = meta.securityLevel || '일반 (대외비 해제)';
+  const sec = meta.securityLevel || '공개';
   ctx.fillStyle = '#6EE7B7';
   ctx.font = 'bold 10px sans-serif';
   ctx.fillText(sec, x + blockW - 120, y + 17);

@@ -236,15 +236,15 @@ export const Header: React.FC = () => {
             <span className="font-bold text-sm sm:text-base tracking-wider text-slate-100 whitespace-nowrap">
               GeoBrief <span className="text-emerald-400">3D</span>
             </span>
-            <span className="hidden 2xl:inline-flex text-[10px] font-semibold px-2 py-0.5 rounded-full bg-blue-950/80 border border-blue-700/60 text-blue-300 whitespace-nowrap">
+            <span className="hidden 2xl:inline-flex text-[11px] font-semibold px-2 py-0.5 rounded-full bg-blue-950/80 border border-blue-700/60 text-blue-300 whitespace-nowrap">
               3D Briefing Builder
             </span>
-            <span className="hidden xl:inline-flex text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-950/70 border border-emerald-700/60 text-emerald-300 items-center gap-1 whitespace-nowrap">
+            <span className="hidden xl:inline-flex text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-950/70 border border-emerald-700/60 text-emerald-300 items-center gap-1 whitespace-nowrap">
               <CheckCircle2 className="w-3 h-3 text-emerald-400" />
               자동저장
             </span>
           </div>
-          <p className="hidden md:block text-[10px] sm:text-[11px] text-slate-400 font-medium truncate max-w-[120px] lg:max-w-xs">
+          <p className="hidden md:block text-[11px] sm:text-[11px] text-slate-400 font-medium truncate max-w-[120px] lg:max-w-xs">
             {metadata.title}
           </p>
         </div>
@@ -306,21 +306,21 @@ export const Header: React.FC = () => {
               {/* 1) 18개 시·군 4대 권역별 목록 */}
               {siteTab === 'regions' && (
                 <div className="flex flex-col space-y-2.5 max-h-[60vh] overflow-y-auto pr-1">
-                  <div className="px-1 py-0.5 text-[10px] font-bold text-slate-400 uppercase tracking-wider flex items-center justify-between border-b border-[#24382a] pb-1">
+                  <div className="px-1 py-0.5 text-[11px] font-bold text-slate-400 uppercase tracking-wider flex items-center justify-between border-b border-[#24382a] pb-1">
                     <span className="text-emerald-300">강원특별자치도 18개 시·군 4대 권역</span>
-                    <span className="text-emerald-400 font-mono text-[9px]">권역별 즉시 3D 이동</span>
+                    <span className="text-emerald-400 font-mono text-[11px]">권역별 즉시 3D 이동</span>
                   </div>
 
                   {GANGWON_SUBREGIONS.map((subregion) => {
                     const regionsInSub = GANGWON_18_REGIONS.filter((r) => r.subregion === subregion);
                     return (
                       <div key={subregion} className="bg-[#142017]/80 rounded-lg p-1.5 border border-[#233829]">
-                        <div className="px-1.5 py-0.5 text-[10.5px] font-bold text-amber-300/90 flex items-center justify-between mb-1">
+                        <div className="px-1.5 py-0.5 text-[11px] font-bold text-amber-300/90 flex items-center justify-between mb-1">
                           <span className="flex items-center gap-1">
                             <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
                             {subregion}
                           </span>
-                          <span className="text-[9.5px] font-mono text-slate-400">{regionsInSub.length}개 시·군</span>
+                          <span className="text-[11px] font-mono text-slate-400">{regionsInSub.length}개 시·군</span>
                         </div>
 
                         <div className="space-y-1">
@@ -346,13 +346,13 @@ export const Header: React.FC = () => {
                                   <div>
                                     <div className="flex items-center gap-1.5">
                                       <span className="font-bold text-xs text-slate-100">{region.name}</span>
-                                      <span className="text-[10px] text-slate-400">{region.fullName}</span>
+                                      <span className="text-[11px] text-slate-400">{region.fullName}</span>
                                     </div>
-                                    <p className="text-[9.5px] text-emerald-400/90 font-mono mt-0.5 truncate max-w-[200px]">
+                                    <p className="text-[11px] text-emerald-400/90 font-mono mt-0.5 truncate max-w-[200px]">
                                       {region.terrainCharacteristic} · {region.type}
                                     </p>
                                   </div>
-                                  <span className="text-[10px] px-1.5 py-0.5 rounded font-mono font-bold bg-[#142218] text-emerald-300 border border-[#223627]">
+                                  <span className="text-[11px] px-1.5 py-0.5 rounded font-mono font-bold bg-[#142218] text-emerald-300 border border-[#223627]">
                                     {region.militarySites.length}개 거점
                                   </span>
                                 </button>
@@ -373,12 +373,12 @@ export const Header: React.FC = () => {
                     const sitesInSub = GANGWON_18_MILITARY_SITES.filter((s) => s.subregion === subreg);
                     return (
                       <div key={subreg} className="bg-[#131f17]/90 rounded-lg p-1.5 border border-[#233829]">
-                        <div className="px-1.5 py-0.5 text-[10.5px] font-bold text-emerald-300 flex items-center justify-between mb-1">
+                        <div className="px-1.5 py-0.5 text-[11px] font-bold text-emerald-300 flex items-center justify-between mb-1">
                           <span className="flex items-center gap-1">
                             <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
                             {subreg}
                           </span>
-                          <span className="text-[9.5px] font-mono text-slate-400">{sitesInSub.length}개 거점</span>
+                          <span className="text-[11px] font-mono text-slate-400">{sitesInSub.length}개 거점</span>
                         </div>
                         <div className="space-y-1">
                           {sitesInSub.map((site) => {
@@ -399,18 +399,18 @@ export const Header: React.FC = () => {
                               >
                                 <div className="min-w-0 pr-2">
                                   <div className="flex items-center gap-1.5">
-                                    <span className="text-[9px] px-1 py-0.2 rounded font-mono font-semibold bg-[#17251c] text-emerald-300 border border-[#263c2c]">
+                                    <span className="text-[11px] px-1 py-0.2 rounded font-mono font-semibold bg-[#17251c] text-emerald-300 border border-[#263c2c]">
                                       {site.regionName}
                                     </span>
                                     <span className="font-bold text-slate-100 truncate text-[11px]">
                                       {site.shortName}
                                     </span>
                                   </div>
-                                  <p className="text-[9.5px] text-slate-400 truncate mt-0.5">
+                                  <p className="text-[11px] text-slate-400 truncate mt-0.5">
                                     {site.targetUse}
                                   </p>
                                 </div>
-                                <div className="flex flex-col items-end flex-shrink-0 text-[9.5px] font-mono">
+                                <div className="flex flex-col items-end flex-shrink-0 text-[11px] font-mono">
                                   <span className="text-emerald-400 font-semibold">
                                     약 {site.areaPyeong.toLocaleString()}평
                                   </span>
@@ -460,7 +460,7 @@ export const Header: React.FC = () => {
                   <Box className="w-3.5 h-3.5 text-blue-400" />
                   <span>2D 평면 / 3D 조감도 전환</span>
                 </div>
-                <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-blue-950/80 text-blue-300 border border-blue-800">
+                <span className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-blue-950/80 text-blue-300 border border-blue-800">
                   {viewMode === '2D' ? '2D 평면' : '3D 조감'}
                 </span>
               </button>
@@ -477,7 +477,7 @@ export const Header: React.FC = () => {
                   <span>드론 360° 궤도 선회 투어</span>
                 </div>
                 {isOrbiting && (
-                  <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-950 text-emerald-300 animate-pulse border border-emerald-700">
+                  <span className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-emerald-950 text-emerald-300 animate-pulse border border-emerald-700">
                     회전 중
                   </span>
                 )}
@@ -497,7 +497,7 @@ export const Header: React.FC = () => {
                   <User className="w-3.5 h-3.5 text-amber-400" />
                   <span>1인칭 거리뷰 (스트리트 뷰)</span>
                 </div>
-                <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">
+                <span className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">
                   {isStreetView ? '피치 80°' : '지상 눈높이'}
                 </span>
               </button>
@@ -526,19 +526,19 @@ export const Header: React.FC = () => {
               >
                 <div className="flex items-center gap-2">
                   <Building2 className="w-3.5 h-3.5 text-sky-300 group-hover:scale-110 transition-transform" />
-                  <span className="text-sky-100 font-semibold tracking-tight">🏙️ V-World 서울식 스카이라인 뷰</span>
+                  <span className="text-sky-100 font-semibold tracking-tight">V-World 서울식 스카이라인 뷰</span>
                 </div>
-                <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-sky-950 text-sky-200 border border-sky-600/60">
+                <span className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-sky-950 text-sky-200 border border-sky-600/60">
                   Pitch 65°
                 </span>
               </button>
 
               {/* [3단계 신규: 베이스맵 4종 즉시 전환] */}
               <div className="pt-1.5 pb-1 border-t border-[#24372a] space-y-1 px-1">
-                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
-                  🗺️ 베이스맵 4종 전환
+                <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">
+                  베이스맵 4종 전환
                 </span>
-                <div className="grid grid-cols-2 gap-1 text-[10px]">
+                <div className="grid grid-cols-2 gap-1 text-[11px]">
                   <button
                     onClick={() => {
                       setBaseMap('satellite');
@@ -600,33 +600,33 @@ export const Header: React.FC = () => {
 
               {/* 시점 프리셋 */}
               <div className="pt-1 border-t border-[#24372a] space-y-1 px-1">
-                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
+                <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">
                   시점 프리셋 (주요 거점)
                 </span>
-                <div className="grid grid-cols-2 gap-1 text-[10px]">
+                <div className="grid grid-cols-2 gap-1 text-[11px]">
                   <button
                     onClick={() => handleFlyToPreset([127.925, 37.342], 16.5, 65, 35)}
                     className="p-1.5 rounded bg-[#101913] hover:bg-[#18281d] text-emerald-300 font-semibold border border-[#213526] text-left truncate"
                   >
-                    📍 원주 1군지사
+                    원주 1군지사
                   </button>
                   <button
                     onClick={() => handleFlyToPreset([127.728, 37.885], 16.0, 60, 45)}
                     className="p-1.5 rounded bg-[#101913] hover:bg-[#18281d] text-emerald-300 font-semibold border border-[#213526] text-left truncate"
                   >
-                    📍 춘천 캠프페이지
+                    춘천 캠프페이지
                   </button>
                   <button
                     onClick={() => handleFlyToPreset([128.986, 37.732], 15.5, 55, 60)}
                     className="p-1.5 rounded bg-[#101913] hover:bg-[#18281d] text-cyan-300 font-semibold border border-[#213526] text-left truncate"
                   >
-                    🌊 강릉 안인진
+                    강릉 안인진
                   </button>
                   <button
                     onClick={() => handleFlyToPreset([127.313, 38.286], 15.0, 50, 0)}
                     className="p-1.5 rounded bg-[#101913] hover:bg-[#18281d] text-amber-300 font-semibold border border-[#213526] text-left truncate"
                   >
-                    🛡️ 철원 접경 거점
+                    철원 접경 거점
                   </button>
                 </div>
               </div>
@@ -644,7 +644,7 @@ export const Header: React.FC = () => {
                   <Sun className={`w-3.5 h-3.5 text-amber-400 ${isSunPlaying ? 'animate-spin' : ''}`} />
                   <span>주야간 일조 시뮬레이션</span>
                 </div>
-                <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-amber-950 text-amber-300 border border-amber-800 flex items-center gap-1">
+                <span className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-amber-950 text-amber-300 border border-amber-800 flex items-center gap-1">
                   {isSunPlaying ? <Pause className="w-2.5 h-2.5" /> : <Play className="w-2.5 h-2.5" />}
                   {isSunPlaying ? '재생 중' : `${sunHour.toFixed(1)}시`}
                 </span>
@@ -662,7 +662,7 @@ export const Header: React.FC = () => {
                   <span>시네마틱 비행 빌더</span>
                 </div>
                 {cinematicFlight.waypoints.length > 0 && (
-                  <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-cyan-950 text-cyan-300 border border-cyan-800">
+                  <span className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-cyan-950 text-cyan-300 border border-cyan-800">
                     {cinematicFlight.waypoints.length} WP
                   </span>
                 )}
@@ -684,7 +684,7 @@ export const Header: React.FC = () => {
                   <span>대형 스크린 브리핑 뷰</span>
                 </div>
                 {isPresentationMode && (
-                  <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-amber-950 text-amber-300 border border-amber-700">
+                  <span className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-amber-950 text-amber-300 border border-amber-700">
                     활성 (ESC)
                   </span>
                 )}
@@ -713,6 +713,17 @@ export const Header: React.FC = () => {
             <div className="fixed left-2 right-2 top-14 max-h-[75vh] overflow-y-auto md:max-h-none md:overflow-visible md:absolute md:top-11 md:left-0 md:right-auto md:w-72 bg-[#141d17]/95 backdrop-blur-xl border border-[#2a3e31] rounded-xl shadow-2xl p-1.5 z-50 flex flex-col space-y-1 animate-in fade-in zoom-in-95 duration-100">
               <button
                 onClick={() => {
+                  useMapStore.getState().setCompareMatrixOpen(true);
+                  setActiveDropdown(null);
+                }}
+                className="w-full px-2.5 py-2 text-xs rounded-lg hover:bg-[#223326] text-slate-200 flex items-center gap-2 transition-colors"
+              >
+                <Scale className="w-3.5 h-3.5 text-emerald-400" />
+                <span>유휴부지 비교 (공시지가·규제)</span>
+              </button>
+
+              <button
+                onClick={() => {
                   setShowTerrainProfile(true);
                   setActiveDropdown(null);
                 }}
@@ -722,7 +733,7 @@ export const Header: React.FC = () => {
                   <BarChart3 className="w-3.5 h-3.5 text-cyan-400" />
                   <span>지형 횡단 고도 프로파일</span>
                 </div>
-                <span className="text-[10px] text-slate-400 font-mono">모달 분석</span>
+                <span className="text-[11px] text-slate-400 font-mono">모달 분석</span>
               </button>
 
               <button
@@ -736,7 +747,7 @@ export const Header: React.FC = () => {
                   <Activity className="w-3.5 h-3.5 text-amber-400" />
                   <span>3단 경사도 분석 격자 (15°/25°)</span>
                 </div>
-                <span className={`text-[10px] font-mono px-1.5 py-0.5 rounded ${
+                <span className={`text-[11px] font-mono px-1.5 py-0.5 rounded ${
                   showSlopeAnalysis ? 'bg-amber-950 text-amber-300 border border-amber-700' : 'bg-slate-800 text-slate-400'
                 }`}>
                   {showSlopeAnalysis ? 'ON' : 'OFF'}
@@ -754,7 +765,7 @@ export const Header: React.FC = () => {
                   <Boxes className="w-3.5 h-3.5 text-emerald-400" />
                   <span>3D 토공량(Cut & Fill) 계산기</span>
                 </div>
-                <span className={`text-[10px] font-mono px-1.5 py-0.5 rounded ${
+                <span className={`text-[11px] font-mono px-1.5 py-0.5 rounded ${
                   cutFill.enabled ? 'bg-emerald-950 text-emerald-300 border border-emerald-700' : 'bg-slate-800 text-slate-400'
                 }`}>
                   {cutFill.enabled ? `EL.${cutFill.targetElevation}m` : 'OFF'}
@@ -772,7 +783,7 @@ export const Header: React.FC = () => {
                   <Waves className="w-3.5 h-3.5 text-blue-400" />
                   <span>가상 수위·침수 시뮬레이터</span>
                 </div>
-                <span className={`text-[10px] font-mono px-1.5 py-0.5 rounded ${
+                <span className={`text-[11px] font-mono px-1.5 py-0.5 rounded ${
                   waterLevel.enabled ? 'bg-blue-950 text-blue-300 border border-blue-700' : 'bg-slate-800 text-slate-400'
                 }`}>
                   {waterLevel.enabled ? `+${waterLevel.elevation}m` : 'OFF'}
@@ -791,7 +802,7 @@ export const Header: React.FC = () => {
                   <span>다각형 면적·경사거리 측정 (줄자)</span>
                 </div>
                 {isMeasureMode && (
-                  <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-amber-950 text-amber-300 border border-amber-700 animate-pulse">
+                  <span className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-amber-950 text-amber-300 border border-amber-700 animate-pulse">
                     측정 중
                   </span>
                 )}
@@ -813,12 +824,12 @@ export const Header: React.FC = () => {
                   <span>3D 가시선(LOS) 광선 추적</span>
                 </div>
                 {losAnalysis.isActive && (
-                  <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-700 animate-pulse">
+                  <span className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-700 animate-pulse">
                     {losAnalysis.step === 'pick_a' ? 'A점' : 'B점'}
                   </span>
                 )}
                 {losAnalysis.result && !losAnalysis.isActive && (
-                  <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-900/80 text-emerald-300 border border-emerald-600">
+                  <span className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-emerald-900/80 text-emerald-300 border border-emerald-600">
                     완료
                   </span>
                 )}
@@ -851,7 +862,7 @@ export const Header: React.FC = () => {
                   <Scale className="w-3.5 h-3.5 text-amber-400" />
                   <span>토지가격 & 맞춤형 보상방안 (3-Tier)</span>
                 </div>
-                <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-amber-950 text-amber-300 border border-amber-800">
+                <span className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-amber-950 text-amber-300 border border-amber-800">
                   원클릭 산정
                 </span>
               </button>
@@ -863,7 +874,7 @@ export const Header: React.FC = () => {
                     <Building2 className="w-3.5 h-3.5 text-amber-400" />
                     V-World 건물 스타일러
                   </span>
-                  <span className="text-[9.5px] px-1.5 py-0.2 rounded bg-amber-950 text-amber-300 border border-amber-800/60 font-mono">
+                  <span className="text-[11px] px-1.5 py-0.2 rounded bg-amber-950 text-amber-300 border border-amber-800/60 font-mono">
                     {buildingTheme === 'photorealistic' ? '실사 포토' : buildingTheme === 'landuse' ? '용도별' : '층수·높이'}
                   </span>
                 </div>
@@ -874,7 +885,7 @@ export const Header: React.FC = () => {
                       setBuildingTheme('photorealistic');
                       setActiveDropdown(null);
                     }}
-                    className={`px-1.5 py-1.5 text-[10.5px] rounded-lg font-medium flex flex-col items-center justify-center transition-all ${
+                    className={`px-1.5 py-1.5 text-[11px] rounded-lg font-medium flex flex-col items-center justify-center transition-all ${
                       buildingTheme === 'photorealistic'
                         ? 'bg-emerald-600 text-white font-bold shadow-md shadow-emerald-950/80 ring-1 ring-emerald-400'
                         : 'bg-[#18231c] text-slate-300 hover:text-white hover:bg-[#203126]'
@@ -888,7 +899,7 @@ export const Header: React.FC = () => {
                       setBuildingTheme('landuse');
                       setActiveDropdown(null);
                     }}
-                    className={`px-1.5 py-1.5 text-[10.5px] rounded-lg font-medium flex flex-col items-center justify-center transition-all ${
+                    className={`px-1.5 py-1.5 text-[11px] rounded-lg font-medium flex flex-col items-center justify-center transition-all ${
                       buildingTheme === 'landuse'
                         ? 'bg-amber-600 text-white font-bold shadow-md shadow-amber-950/80 ring-1 ring-amber-400'
                         : 'bg-[#18231c] text-slate-300 hover:text-white hover:bg-[#203126]'
@@ -902,7 +913,7 @@ export const Header: React.FC = () => {
                       setBuildingTheme('height_spectrum');
                       setActiveDropdown(null);
                     }}
-                    className={`px-1.5 py-1.5 text-[10.5px] rounded-lg font-medium flex flex-col items-center justify-center transition-all ${
+                    className={`px-1.5 py-1.5 text-[11px] rounded-lg font-medium flex flex-col items-center justify-center transition-all ${
                       buildingTheme === 'height_spectrum'
                         ? 'bg-cyan-600 text-white font-bold shadow-md shadow-cyan-950/80 ring-1 ring-cyan-400'
                         : 'bg-[#18231c] text-slate-300 hover:text-white hover:bg-[#203126]'
@@ -946,7 +957,7 @@ export const Header: React.FC = () => {
                   <span>360° 레이캐스팅 3D 가시권 시뮬레이션</span>
                 </div>
                 {isViewshedMode && (
-                  <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-teal-950 text-teal-300 border border-teal-700 animate-pulse">
+                  <span className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-teal-950 text-teal-300 border border-teal-700 animate-pulse">
                     클릭 측정
                   </span>
                 )}
@@ -954,13 +965,13 @@ export const Header: React.FC = () => {
 
               {/* 반경 버퍼 링 */}
               <div className="p-1.5 bg-[#101813] rounded-lg border border-[#233527] space-y-1">
-                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
+                <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">
                   반경 분석 버퍼 링
                 </span>
                 <div className="grid grid-cols-3 gap-1">
                   <button
                     onClick={() => toggleBufferRing('r500m')}
-                    className={`py-1 text-[10px] font-bold rounded border transition-all ${
+                    className={`py-1 text-[11px] font-bold rounded border transition-all ${
                       bufferRings.r500m
                         ? 'bg-emerald-600 border-emerald-400 text-white'
                         : 'bg-[#18231c] border-[#29382c] text-slate-300 hover:text-white'
@@ -970,7 +981,7 @@ export const Header: React.FC = () => {
                   </button>
                   <button
                     onClick={() => toggleBufferRing('r1km')}
-                    className={`py-1 text-[10px] font-bold rounded border transition-all ${
+                    className={`py-1 text-[11px] font-bold rounded border transition-all ${
                       bufferRings.r1km
                         ? 'bg-amber-600 border-amber-400 text-white'
                         : 'bg-[#18231c] border-[#29382c] text-slate-300 hover:text-white'
@@ -980,7 +991,7 @@ export const Header: React.FC = () => {
                   </button>
                   <button
                     onClick={() => toggleBufferRing('r2km')}
-                    className={`py-1 text-[10px] font-bold rounded border transition-all ${
+                    className={`py-1 text-[11px] font-bold rounded border transition-all ${
                       bufferRings.r2km
                         ? 'bg-cyan-600 border-cyan-400 text-white'
                         : 'bg-[#18231c] border-[#29382c] text-slate-300 hover:text-white'
@@ -1003,7 +1014,7 @@ export const Header: React.FC = () => {
                   <ShieldAlert className="w-3.5 h-3.5 text-rose-400" />
                   <span>군사분계선(MDL) / 민통선(CCL) 레이어</span>
                 </div>
-                <span className={`text-[10px] font-mono px-1.5 py-0.5 rounded ${
+                <span className={`text-[11px] font-mono px-1.5 py-0.5 rounded ${
                   borderSecurityVisible ? 'bg-rose-950 text-rose-300 border border-rose-700' : 'bg-slate-800 text-slate-400'
                 }`}>
                   {borderSecurityVisible ? 'ON' : 'OFF'}
@@ -1012,10 +1023,10 @@ export const Header: React.FC = () => {
 
               {/* 3D 시설물 배치 기즈모 프리셋 */}
               <div className="p-1.5 bg-[#101813] rounded-lg border border-[#233527] space-y-1">
-                <span className="text-[10px] font-bold text-cyan-300 flex items-center justify-between">
+                <span className="text-[11px] font-bold text-cyan-300 flex items-center justify-between">
                   <span>3D 시설물 즉시 배치 ({placedFacilities.length}개소)</span>
                 </span>
-                <div className="grid grid-cols-2 gap-1 text-[10px]">
+                <div className="grid grid-cols-2 gap-1 text-[11px]">
                   {(Object.keys(FACILITY_PRESETS) as FacilityPresetId[]).slice(0, 4).map((id) => (
                     <button
                       key={id}
@@ -1045,12 +1056,12 @@ export const Header: React.FC = () => {
                 </div>
                 <div className="flex items-center gap-1">
                   {spatialPins.length > 0 && (
-                    <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-cyan-950 text-cyan-300 border border-cyan-800">
+                    <span className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-cyan-950 text-cyan-300 border border-cyan-800">
                       {spatialPins.length}개
                     </span>
                   )}
                   {isPinMode && (
-                    <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-cyan-900 text-cyan-200 animate-pulse">
+                    <span className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-cyan-900 text-cyan-200 animate-pulse">
                       배치 중
                     </span>
                   )}
@@ -1070,12 +1081,12 @@ export const Header: React.FC = () => {
                 </div>
                 <div className="flex items-center gap-1">
                   {tacticalArrows.length > 0 && (
-                    <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-amber-950 text-amber-300 border border-amber-800">
+                    <span className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-amber-950 text-amber-300 border border-amber-800">
                       {tacticalArrows.length}개
                     </span>
                   )}
                   {isArrowMode && (
-                    <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-amber-900 text-amber-200 animate-pulse">
+                    <span className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-amber-900 text-amber-200 animate-pulse">
                       작도 중
                     </span>
                   )}
@@ -1094,7 +1105,7 @@ export const Header: React.FC = () => {
                   <span>UAV 3D 정찰 비행 시뮬레이터</span>
                 </div>
                 {uavFlight.isActive && (
-                  <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-700 animate-pulse">
+                  <span className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-700 animate-pulse">
                     순찰 중
                   </span>
                 )}
@@ -1112,7 +1123,7 @@ export const Header: React.FC = () => {
                   <span>3D 감시 센서 콘 (FOV)</span>
                 </div>
                 {isSensorPlacementMode && (
-                  <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-teal-900 text-teal-200 animate-pulse">
+                  <span className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-teal-900 text-teal-200 animate-pulse">
                     배치 중
                   </span>
                 )}
@@ -1150,7 +1161,7 @@ export const Header: React.FC = () => {
                   <FileCheck className="w-3.5 h-3.5 text-emerald-400" />
                   <span>도정·국방 도면 표제란 토글</span>
                 </div>
-                <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">
+                <span className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">
                   {showTitleBlock ? '표시 중' : '숨김'}
                 </span>
               </button>
@@ -1167,7 +1178,7 @@ export const Header: React.FC = () => {
                   <Presentation className="w-3.5 h-3.5 text-emerald-400" />
                   <span>3단 보고서 슬라이드 (.pptx)</span>
                 </div>
-                <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-900/80 text-emerald-300 border border-emerald-700">
+                <span className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-emerald-900/80 text-emerald-300 border border-emerald-700">
                   {slidePackProgress.isExporting ? '생성 중' : 'PPTX'}
                 </span>
               </button>
@@ -1184,7 +1195,7 @@ export const Header: React.FC = () => {
                   <Camera className="w-3.5 h-3.5 text-teal-400" />
                   <span>고해상도 브리핑 이미지 (PNG)</span>
                 </div>
-                <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-teal-950 text-teal-300 border border-teal-800">
+                <span className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-teal-950 text-teal-300 border border-teal-800">
                   PNG 저장
                 </span>
               </button>
@@ -1201,7 +1212,7 @@ export const Header: React.FC = () => {
                   <Printer className="w-3.5 h-3.5 text-amber-400" />
                   <span>브리핑 보고서 인쇄 및 PDF</span>
                 </div>
-                <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-amber-950 text-amber-300 border border-amber-800">
+                <span className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-amber-950 text-amber-300 border border-amber-800">
                   PDF 인쇄
                 </span>
               </button>
@@ -1214,7 +1225,7 @@ export const Header: React.FC = () => {
                   <FileDown className="w-3.5 h-3.5 text-cyan-400" />
                   <span>.geobrief 프로젝트 파일 백업</span>
                 </div>
-                <span className="text-[10px] text-cyan-300 font-mono">저장</span>
+                <span className="text-[11px] text-cyan-300 font-mono">저장</span>
               </button>
 
               <button
@@ -1225,7 +1236,7 @@ export const Header: React.FC = () => {
                   <FileUp className="w-3.5 h-3.5 text-cyan-400" />
                   <span>.geobrief 프로젝트 복원</span>
                 </div>
-                <span className="text-[10px] text-cyan-300 font-mono">열기</span>
+                <span className="text-[11px] text-cyan-300 font-mono">열기</span>
               </button>
 
               <div className="h-px bg-[#242f27] my-1" />
@@ -1250,13 +1261,8 @@ export const Header: React.FC = () => {
         />
       </div>
 
-      {/* 3. 우측: [UI Astro-Checked v2.0] + [✨ 3D 디테일: 실사(LOD2+)] + [🖨️ 도면 저장] 버튼 */}
+      {/* 3. 우측: [✨ 3D 디테일: 실사(LOD2+)] + [🖨️ 도면 저장] 버튼 */}
       <div className="flex items-center space-x-1 sm:space-x-1.5 flex-shrink-0 ml-auto">
-        {/* [UI Astro-Checked v2.0 배지] - 초광폭 화면에서만 표시 */}
-        <span className="hidden 2xl:inline-flex items-center px-2 py-1 rounded-lg text-[10.5px] font-mono font-bold bg-cyan-950/80 text-cyan-300 border border-cyan-400 shadow-sm whitespace-nowrap ring-1 ring-cyan-400/30">
-          [UI Astro-Checked v2.0]
-        </span>
-
         {/* [✨ 3D 디테일: 상시 토글 버튼] */}
         <button
           type="button"
@@ -1266,7 +1272,7 @@ export const Header: React.FC = () => {
         >
           <Sparkles className="w-3.5 h-3.5 text-emerald-400 group-hover:scale-110 transition-transform shrink-0" />
           <span className="hidden md:inline text-slate-300 font-medium">3D:</span>
-          <span className={`px-1.5 py-0.5 rounded text-[10px] font-mono font-bold border transition-colors ${
+          <span className={`px-1.5 py-0.5 rounded text-[11px] font-mono font-bold border transition-colors ${
             detail3DMode === 'lod2'
               ? 'bg-emerald-500/25 text-emerald-300 border-emerald-500/50'
               : 'bg-blue-500/25 text-blue-300 border-blue-500/50'
@@ -1282,7 +1288,7 @@ export const Header: React.FC = () => {
         {/* [🖨️ 도면 저장]: 프로젝트 보관함 및 클라우드/로컬 저장 */}
         <button
           onClick={() => setIsProjectModalOpen(true)}
-          className="px-2 sm:px-3 py-1.5 text-xs font-bold rounded-lg bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white border border-emerald-400/60 shadow-md shadow-emerald-950/60 flex items-center space-x-1 sm:space-x-1.5 transition-all whitespace-nowrap ring-1 ring-emerald-400/30 cursor-pointer"
+          className="px-2 sm:px-3 py-1.5 text-xs font-bold rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white flex items-center space-x-1 sm:space-x-1.5 transition-colors whitespace-nowrap cursor-pointer"
           title="클라우드 및 로컬 프로젝트 보관함 열기 및 도면 저장"
         >
           <Save className="w-3.5 h-3.5 text-emerald-200 shrink-0" />

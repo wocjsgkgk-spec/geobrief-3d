@@ -311,12 +311,12 @@ export const ProjectManagerModal: React.FC<ProjectManagerModalProps> = ({
                 </div>
               ) : projectsList.length === 0 ? (
                 <div className="py-12 text-center text-slate-400 border border-dashed border-slate-700 rounded-xl space-y-3">
-                  <FolderOpen className="w-10 h-10 mx-auto text-slate-500 opacity-60" />
+                  <FolderOpen className="w-10 h-10 mx-auto text-slate-400 opacity-60" />
                   <div>
                     <p className="text-sm font-semibold text-slate-300">
                       저장된 프로젝트가 없습니다.
                     </p>
-                    <p className="text-xs text-slate-500 mt-1">
+                    <p className="text-xs text-slate-400 mt-1">
                       상단의 [현재 상태 신규 저장] 탭에서 현재 부지와 분석 내용을 보관해보세요.
                     </p>
                   </div>
@@ -347,7 +347,7 @@ export const ProjectManagerModal: React.FC<ProjectManagerModalProps> = ({
                             <span className="font-bold text-sm text-slate-100 truncate">
                               {proj.title}
                             </span>
-                            <span className="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">
+                            <span className="text-[11px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">
                               {proj.region || '강원권'}
                             </span>
                           </div>
@@ -409,21 +409,21 @@ export const ProjectManagerModal: React.FC<ProjectManagerModalProps> = ({
 
                 <div className="grid grid-cols-2 gap-2 pt-1 text-xs text-slate-400">
                   <div className="p-2.5 rounded bg-[#0b111a] border border-slate-800">
-                    <span className="text-slate-500 block text-[10px]">대상 지역</span>
+                    <span className="text-slate-400 block text-[11px]">대상 지역</span>
                     <span className="font-semibold text-slate-200">{selectedRegionId || '원주'}</span>
                   </div>
                   <div className="p-2.5 rounded bg-[#0b111a] border border-slate-800">
-                    <span className="text-slate-500 block text-[10px]">지정 부지 면적</span>
+                    <span className="text-slate-400 block text-[11px]">지정 부지 면적</span>
                     <span className="font-semibold text-emerald-400">
                       {polygonArea ? `${polygonArea.pyeong.toLocaleString()}평 (${polygonArea.sqm.toLocaleString()}㎡)` : '미지정'}
                     </span>
                   </div>
                   <div className="p-2.5 rounded bg-[#0b111a] border border-slate-800">
-                    <span className="text-slate-500 block text-[10px]">시점 북마크</span>
+                    <span className="text-slate-400 block text-[11px]">시점 북마크</span>
                     <span className="font-semibold text-blue-300">{bookmarks.length}개 보관</span>
                   </div>
                   <div className="p-2.5 rounded bg-[#0b111a] border border-slate-800">
-                    <span className="text-slate-500 block text-[10px]">저장 대상지</span>
+                    <span className="text-slate-400 block text-[11px]">저장 대상지</span>
                     <span className="font-semibold text-amber-300">
                       {isCloudActive ? 'Supabase 클라우드' : '브라우저 로컬 스토리지'}
                     </span>

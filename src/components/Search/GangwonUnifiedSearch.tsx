@@ -180,7 +180,7 @@ export const GangwonUnifiedSearch: React.FC<GangwonUnifiedSearchProps> = ({
             if (results.length > 0) setIsOpen(true);
           }}
           onKeyDown={handleKeyDown}
-          placeholder="🔍 주소·지번 또는 '원주 제한보호구역 3만평 산업적지' 자연어 검색..."
+          placeholder="주소·지번 또는 '원주 제한보호구역 3만평 산업적지' 자연어 검색..."
           className="w-full bg-[#111913]/90 border border-[#2b3e30] focus:border-emerald-400 rounded-lg pl-8 pr-7 py-1.5 text-xs text-slate-100 placeholder-slate-400 focus:outline-none transition-all shadow-inner focus:ring-1 focus:ring-emerald-500/50"
         />
         {query && (
@@ -197,12 +197,12 @@ export const GangwonUnifiedSearch: React.FC<GangwonUnifiedSearchProps> = ({
       {/* Auto-Complete Dropdown */}
       {isOpen && results.length > 0 && (
         <div className="absolute top-10 left-0 w-full sm:w-[420px] bg-[#0c1410]/95 backdrop-blur-xl border border-[#2a4030] rounded-xl shadow-2xl z-50 overflow-hidden divide-y divide-[#1c2c21] animate-in fade-in zoom-in-95 duration-100 max-h-[70vh] overflow-y-auto">
-          <div className="px-3 py-1.5 bg-[#121f17] text-[10px] font-bold text-slate-400 flex items-center justify-between">
+          <div className="px-3 py-1.5 bg-[#121f17] text-[11px] font-bold text-slate-400 flex items-center justify-between">
             <span className="text-emerald-300 flex items-center gap-1.5">
               <Sparkles className="w-3 h-3 text-emerald-400" />
               강원 18개 시·군 통합 & 시맨틱 검색 ({results.length})
             </span>
-            <span className="text-slate-400 font-mono text-[9px]">클릭하면 해당 위치로 이동</span>
+            <span className="text-slate-400 font-mono text-[11px]">클릭하면 해당 위치로 이동</span>
           </div>
 
           <div className="py-1">
@@ -227,7 +227,7 @@ export const GangwonUnifiedSearch: React.FC<GangwonUnifiedSearchProps> = ({
                       <div className="flex items-center gap-1.5 flex-wrap">
                         <span className="font-bold text-xs text-white truncate">{item.title}</span>
                         {item.badge && (
-                          <span className={`text-[9.5px] px-1.5 py-0.2 rounded font-mono font-medium border ${
+                          <span className={`text-[11px] px-1.5 py-0.2 rounded font-mono font-medium border ${
                             isSemantic
                               ? 'bg-emerald-900/60 text-emerald-200 border-emerald-600/70'
                               : 'bg-[#1a2d21] text-emerald-300 border-[#2d4d38]'
@@ -237,13 +237,13 @@ export const GangwonUnifiedSearch: React.FC<GangwonUnifiedSearchProps> = ({
                         )}
                       </div>
                       {item.address && (
-                        <p className="text-[10px] text-slate-400 truncate mt-0.5">{item.address}</p>
+                        <p className="text-[11px] text-slate-400 truncate mt-0.5">{item.address}</p>
                       )}
                     </div>
                   </div>
 
                   <div className="flex items-center gap-1 flex-shrink-0 text-slate-400 mt-1">
-                    <span className="text-[9.5px] font-mono">{item.categoryLabel}</span>
+                    <span className="text-[11px] font-mono">{item.categoryLabel}</span>
                     <ChevronRight className="w-3 h-3 text-slate-400" />
                   </div>
                 </button>

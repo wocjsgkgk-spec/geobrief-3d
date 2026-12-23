@@ -71,11 +71,11 @@ export const TacticalScopeOverlay: React.FC = () => {
             }}
           />
           {/* 열화상 컬러 바 레전드 (Cold -> Warm -> Hot) */}
-          <div className="absolute right-6 top-32 flex flex-col items-center gap-1 bg-black/80 border border-orange-500/50 p-1.5 rounded text-[9px] font-mono font-bold text-orange-300">
+          <div className="absolute right-6 top-32 flex flex-col items-center gap-1 bg-black/80 border border-orange-500/50 p-1.5 rounded text-[11px] font-mono font-bold text-orange-300">
             <span>+45°C</span>
             <div className="w-2.5 h-24 rounded bg-gradient-to-b from-white via-red-500 via-amber-400 to-indigo-900 border border-white/40" />
             <span>-10°C</span>
-            <span className="text-[8px] text-orange-400 mt-0.5">FLIR IR</span>
+            <span className="text-[11px] text-orange-400 mt-0.5">FLIR IR</span>
           </div>
         </>
       )}
@@ -225,7 +225,7 @@ export const TacticalScopeOverlay: React.FC = () => {
 
       {/* 4. 우측 상단 정찰 센서 제원 (Sensor Specifications) */}
       <div
-        className={`absolute top-28 right-6 font-mono text-[10px] text-right p-2 rounded border backdrop-blur-md ${
+        className={`absolute top-28 right-6 font-mono text-[11px] text-right p-2 rounded border backdrop-blur-md ${
           reconOpticsMode === 'nvg'
             ? 'bg-emerald-950/70 border-emerald-500/50 text-emerald-300'
             : reconOpticsMode === 'flir'
@@ -236,7 +236,7 @@ export const TacticalScopeOverlay: React.FC = () => {
         <div>SENSOR: EO/IR RECON MK-IV</div>
         <div>FOV: 45.2° | GSD: 0.25m</div>
         <div>GAIN: AGC AUTO (+18dB)</div>
-        <div className="flex items-center justify-end gap-1 mt-0.5 text-[9px] font-bold text-white">
+        <div className="flex items-center justify-end gap-1 mt-0.5 text-[11px] font-bold text-white">
           <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-ping" />
           <span>LIVE TELEMETRY</span>
         </div>

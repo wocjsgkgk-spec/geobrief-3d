@@ -31,7 +31,7 @@ export const ExportProgressModal: React.FC = () => {
         {/* 상단 아이콘 */}
         <div className="w-14 h-14 rounded-2xl bg-emerald-950/70 border border-emerald-500/40 flex items-center justify-center text-emerald-400 mb-4 shadow-inner">
           {isComplete ? (
-            <CheckCircle2 className="w-8 h-8 text-emerald-400 animate-bounce" />
+            <CheckCircle2 className="w-8 h-8 text-emerald-400" />
           ) : (
             <Presentation className="w-8 h-8 text-emerald-400" />
           )}
@@ -40,7 +40,7 @@ export const ExportProgressModal: React.FC = () => {
         {/* 제목 및 부제 */}
         <h3 className="text-lg font-bold text-slate-100 flex items-center gap-2">
           <span>3단 보고서 슬라이드 팩 생성</span>
-          <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-950 border border-emerald-700/60 text-emerald-300">
+          <span className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-emerald-950 border border-emerald-700/60 text-emerald-300">
             .pptx
           </span>
         </h3>
@@ -62,14 +62,14 @@ export const ExportProgressModal: React.FC = () => {
                     ? 'bg-blue-950/70 border-blue-500 text-blue-200 shadow-lg ring-1 ring-blue-400/50 scale-[1.03]'
                     : isDone
                     ? 'bg-emerald-950/40 border-emerald-600/50 text-emerald-300'
-                    : 'bg-[#131b26] border-[#223144] text-slate-500'
+                    : 'bg-[#131b26] border-[#223144] text-slate-400'
                 }`}
               >
-                <div className="text-[10px] font-bold font-mono mb-0.5">
+                <div className="text-[11px] font-bold font-mono mb-0.5">
                   {isDone ? '✓' : `0${s.num}`}
                 </div>
                 <div className="text-xs font-semibold leading-tight">{s.label}</div>
-                <div className="text-[9px] text-slate-400 scale-90 leading-tight mt-0.5">
+                <div className="text-[11px] text-slate-400 scale-90 leading-tight mt-0.5">
                   {s.sub}
                 </div>
               </div>
@@ -103,7 +103,7 @@ export const ExportProgressModal: React.FC = () => {
         </div>
 
         {/* 하단 보조 안내 */}
-        <div className="mt-3 pt-3 border-t border-[#1d2b3c] w-full flex items-center justify-between text-[11px] text-slate-500">
+        <div className="mt-3 pt-3 border-t border-[#1d2b3c] w-full flex items-center justify-between text-[11px] text-slate-400">
           <span className="flex items-center gap-1">
             <Camera className="w-3 h-3 text-slate-400" />
             안정화 딜레이 1.5초 적용

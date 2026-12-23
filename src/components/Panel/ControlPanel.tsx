@@ -365,7 +365,7 @@ export const ControlPanel: React.FC = () => {
             <Mountain className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
             <span className="whitespace-nowrap">지형/인프라</span>
           </div>
-          <span className="text-[9.5px] opacity-75 whitespace-nowrap">지형·레이어</span>
+          <span className="text-[11px] opacity-75 whitespace-nowrap">지형·레이어</span>
         </button>
 
         <button
@@ -381,7 +381,7 @@ export const ControlPanel: React.FC = () => {
             <Building2 className="w-3.5 h-3.5 text-amber-400 shrink-0" />
             <span className="whitespace-nowrap">3D 건축/단지</span>
           </div>
-          <span className="text-[9.5px] opacity-75 whitespace-nowrap">3D 모드·단지</span>
+          <span className="text-[11px] opacity-75 whitespace-nowrap">3D 모드·단지</span>
         </button>
 
         <button
@@ -397,7 +397,7 @@ export const ControlPanel: React.FC = () => {
             <MapPin className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
             <span className="whitespace-nowrap">부지/접근성</span>
           </div>
-          <span className="text-[9.5px] opacity-75 whitespace-nowrap">주소·구역·규제</span>
+          <span className="text-[11px] opacity-75 whitespace-nowrap">주소·구역·규제</span>
         </button>
       </div>
 
@@ -439,7 +439,7 @@ export const ControlPanel: React.FC = () => {
             </h2>
             <div className="flex items-center gap-1.5">
               <span
-                className={`px-2 py-0.5 rounded text-[10px] font-bold border flex items-center gap-1 ${
+                className={`px-2 py-0.5 rounded text-[11px] font-bold border flex items-center gap-1 ${
                   vworldDiagnostic.status === 'connected' || vworldDiagnostic.featureCount > 0
                     ? 'bg-emerald-950/80 border-emerald-600/80 text-emerald-300'
                     : 'bg-slate-800/80 border-slate-700 text-slate-300'
@@ -447,13 +447,13 @@ export const ControlPanel: React.FC = () => {
               >
                 <span>
                   {vworldDiagnostic.featureCount > 0
-                    ? `🟢 실시간 공간정보 (${vworldDiagnostic.featureCount.toLocaleString()}건)`
+                    ? `실시간 공간정보 (${vworldDiagnostic.featureCount.toLocaleString()}건)`
                     : vworldDiagnostic.status === 'connected'
-                    ? '🟢 실시간 공간정보'
-                    : '⚪ 3D 지형 모드'}
+                    ? '실시간 공간정보'
+                    : '3D 지형 모드'}
                 </span>
               </span>
-              <span className="text-[10px] text-emerald-400 font-mono">GIS</span>
+              <span className="text-[11px] text-emerald-400 font-mono">GIS</span>
             </div>
           </div>
           <AddressSearch />
@@ -483,7 +483,7 @@ export const ControlPanel: React.FC = () => {
                     <Sun className="w-4 h-4 text-amber-400" />
                     3D 일조권 & 그림자 침해 시뮬레이터
                   </h2>
-                  <span className="text-[10px] text-slate-400 flex items-center gap-0.5 shrink-0">
+                  <span className="text-[11px] text-slate-400 flex items-center gap-0.5 shrink-0">
                     {isSolarSimulatorOpen ? (
                       <>
                         <span>접기</span>
@@ -502,7 +502,7 @@ export const ControlPanel: React.FC = () => {
                     <button
                       type="button"
                       onClick={toggleSunPlaying}
-                      className={`px-2 py-0.5 rounded text-[10px] font-bold border flex items-center gap-1 transition-all ${
+                      className={`px-2 py-0.5 rounded text-[11px] font-bold border flex items-center gap-1 transition-all ${
                         isSunPlaying
                           ? 'bg-amber-500 text-slate-950 border-amber-300 shadow-md animate-pulse'
                           : 'bg-[#18231c] text-amber-300 border-amber-700/60 hover:bg-[#203126]'
@@ -512,7 +512,7 @@ export const ControlPanel: React.FC = () => {
                       {isSunPlaying ? <Pause className="w-2.5 h-2.5" /> : <Play className="w-2.5 h-2.5" />}
                       <span>{isSunPlaying ? '정지' : '재생'}</span>
                     </button>
-                    <span className="text-[10px] font-mono font-bold bg-amber-950/80 text-amber-300 px-2 py-0.5 rounded border border-amber-700/60 flex items-center gap-1">
+                    <span className="text-[11px] font-mono font-bold bg-amber-950/80 text-amber-300 px-2 py-0.5 rounded border border-amber-700/60 flex items-center gap-1">
                       <Clock className="w-3 h-3 text-amber-400" />
                       {sunInfo?.label ?? `${Math.floor(safeHour)}:00`}
                     </span>
@@ -525,12 +525,12 @@ export const ControlPanel: React.FC = () => {
 
               {/* 동지/춘분/하지 절기 선택 (건축법 법적 기준) */}
               <div className="space-y-1">
-                <span className="text-[10px] text-slate-400 font-semibold block">일조 분석 절기 (태양 적위)</span>
+                <span className="text-[11px] text-slate-400 font-semibold block">일조 분석 절기 (태양 적위)</span>
                 <div className="grid grid-cols-3 gap-1">
                   {[
-                    { id: 'winter_solstice' as const, label: '❄️ 동지 (12/22)', badge: '법적 기준' },
-                    { id: 'equinox' as const, label: '🌸 춘분 (3/21)', badge: '표준 일조' },
-                    { id: 'summer_solstice' as const, label: '☀️ 하지 (6/21)', badge: '최장 일조' },
+                    { id: 'winter_solstice' as const, label: '동지 (12/22)', badge: '법적 기준' },
+                    { id: 'equinox' as const, label: '춘분 (3/21)', badge: '표준 일조' },
+                    { id: 'summer_solstice' as const, label: '하지 (6/21)', badge: '최장 일조' },
                   ].map((s) => (
                     <button
                       key={s.id}
@@ -542,8 +542,8 @@ export const ControlPanel: React.FC = () => {
                           : 'bg-[#142017] border-[#25382a] text-slate-400 hover:text-slate-200'
                       }`}
                     >
-                      <span className="text-[10px] font-semibold">{s.label}</span>
-                      <span className="text-[8.5px] opacity-75">{s.badge}</span>
+                      <span className="text-[11px] font-semibold">{s.label}</span>
+                      <span className="text-[11px] opacity-75">{s.badge}</span>
                     </button>
                   ))}
                 </div>
@@ -552,18 +552,18 @@ export const ControlPanel: React.FC = () => {
               {/* 태양광 시간 슬라이더 (06:00 ~ 19:00 확장) */}
               <div className="space-y-1.5 pt-1">
                 <div className="flex justify-between text-[11px] text-slate-300">
-                  <span className="font-semibold flex items-center gap-1 text-[10.5px]">
+                  <span className="font-semibold flex items-center gap-1 text-[11px]">
                     <Sunrise className="w-3 h-3 text-orange-400" /> 06:00
                   </span>
                   <span className="font-bold text-amber-300 font-mono text-xs">
                     {Math.floor(safeHour).toString().padStart(2, '0')}:
                     {Math.round((safeHour % 1) * 60).toString().padStart(2, '0')}
                   </span>
-                  <span className="font-semibold flex items-center gap-1 text-[10.5px]">
+                  <span className="font-semibold flex items-center gap-1 text-[11px]">
                     22:00 <Sunset className="w-3 h-3 text-rose-400" />
                   </span>
                 </div>
-                <input
+                <input aria-label="태양 시각"
                   type="range"
                   min="6"
                   max="22"
@@ -575,7 +575,7 @@ export const ControlPanel: React.FC = () => {
               </div>
 
               {/* 실시간 태양 천문 궤적 및 그림자 지표 */}
-              <div className="grid grid-cols-3 gap-1.5 text-[10px] bg-[#0c130e] p-2 rounded-lg border border-[#1f2f22]">
+              <div className="grid grid-cols-3 gap-1.5 text-[11px] bg-[#0c130e] p-2 rounded-lg border border-[#1f2f22]">
                 <div>
                   <span className="text-slate-400 block">태양 방위각</span>
                   <span className="font-bold text-slate-200 font-mono">
@@ -600,14 +600,14 @@ export const ControlPanel: React.FC = () => {
 
               {/* [건축법 제86조] 연속 일조 시간 및 법적 적합성 판정 카드 */}
               {continuousDaylightResult && (
-                <div className="p-2.5 rounded-lg bg-[#0a140f] border border-amber-600/50 space-y-1.5 animate-fade-in text-[10.5px]">
+                <div className="p-2.5 rounded-lg bg-[#0a140f] border border-amber-600/50 space-y-1.5 animate-fade-in text-[11px]">
                   <div className="flex items-center justify-between">
                     <span className="font-bold text-amber-300 flex items-center gap-1">
                       <Sun className="w-3.5 h-3.5 text-amber-400" />
                       연속 일조권 법적 판정
                     </span>
                     <span
-                      className={`px-1.5 py-0.5 rounded text-[9.5px] font-bold border ${
+                      className={`px-1.5 py-0.5 rounded text-[11px] font-bold border ${
                         continuousDaylightResult.status === 'PASS'
                           ? 'bg-emerald-950 text-emerald-300 border-emerald-600'
                           : continuousDaylightResult.status === 'WARNING'
@@ -616,29 +616,29 @@ export const ControlPanel: React.FC = () => {
                       }`}
                     >
                       {continuousDaylightResult.status === 'PASS'
-                        ? '✅ 법적 기준 적합'
+                        ? '법적 기준 적합'
                         : continuousDaylightResult.status === 'WARNING'
-                        ? '⚠️ 일조 침해 우려'
-                        : '❌ 일조권 위반'}
+                        ? '일조 침해 우려'
+                        : '일조권 위반'}
                     </span>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-1.5 text-[10px]">
+                  <div className="grid grid-cols-2 gap-1.5 text-[11px]">
                     <div className="p-1.5 rounded bg-[#101b13] border border-[#213524]">
-                      <span className="text-slate-400 block text-[9px]">최대 연속 일조 시간</span>
+                      <span className="text-slate-400 block text-[11px]">최대 연속 일조 시간</span>
                       <span className="font-mono font-bold text-emerald-300 text-xs">
                         {continuousDaylightResult.continuousHours}시간 {continuousDaylightResult.continuousMinutes}분
                       </span>
                     </div>
                     <div className="p-1.5 rounded bg-[#101b13] border border-[#213524]">
-                      <span className="text-slate-400 block text-[9px]">총 일조 시간 (08~16시)</span>
+                      <span className="text-slate-400 block text-[11px]">총 일조 시간 (08~16시)</span>
                       <span className="font-mono font-bold text-amber-300 text-xs">
                         {continuousDaylightResult.totalHours}시간 {continuousDaylightResult.totalMinutes}분
                       </span>
                     </div>
                   </div>
 
-                  <p className="text-[9.5px] text-slate-300 leading-tight pt-0.5">
+                  <p className="text-[11px] text-slate-300 leading-tight pt-0.5">
                     {continuousDaylightResult.legalVerdict}
                   </p>
                 </div>
@@ -670,9 +670,9 @@ export const ControlPanel: React.FC = () => {
                 <div className="flex items-center justify-between">
                   <h2 className="text-xs font-bold uppercase tracking-wider text-emerald-400 flex items-center gap-1.5">
                     <Crosshair className="w-4 h-4 text-emerald-400" />
-                    강원 18개 시·군 군 유휴부지 실측 DB
+                    강원 18개 시·군 군 유휴부지 목록
                   </h2>
-                  <span className="text-[10px] text-emerald-300 font-mono font-semibold bg-emerald-950/80 px-2 py-0.5 rounded border border-emerald-700/60">
+                  <span className="text-[11px] text-emerald-300 font-mono font-semibold bg-emerald-950/80 px-2 py-0.5 rounded border border-emerald-700/60">
                     전역 {GANGWON_18_MILITARY_SITES.length}개 거점
                   </span>
                 </div>
@@ -684,21 +684,21 @@ export const ControlPanel: React.FC = () => {
                     onChange={(e) => selectIdleSite(e.target.value)}
                     className="w-full bg-[#18261c] border border-[#2d4232] focus:border-emerald-500 rounded-lg px-3 py-2 text-xs text-slate-100 font-medium focus:outline-none transition-colors cursor-pointer shadow-inner"
                   >
-                    <optgroup label="📍 영서 중·남부권 (원주·춘천·횡성·홍천·영월·평창·정선)" className="bg-[#121a14] text-emerald-400 font-bold">
+                    <optgroup label="영서 중·남부권 (원주·춘천·횡성·홍천·영월·평창·정선)" className="bg-[#121a14] text-emerald-400 font-bold">
                       {sitesWestSouth.map((site) => (
                         <option key={site.id} value={site.id} className="bg-[#18261c] text-slate-100 font-normal">
                           [{site.regionName}] {site.name} ({site.areaPyeong.toLocaleString()}평)
                         </option>
                       ))}
                     </optgroup>
-                    <optgroup label="🛡️ 북부 접경권 (철원·화천·양구·인제·고성 — 사단 해체지)" className="bg-[#121a14] text-amber-400 font-bold">
+                    <optgroup label="북부 접경권 (철원·화천·양구·인제·고성 — 사단 해체지)" className="bg-[#121a14] text-amber-400 font-bold">
                       {sitesBorder.map((site) => (
                         <option key={site.id} value={site.id} className="bg-[#18261c] text-slate-100 font-normal">
                           [{site.regionName}] {site.name} ({site.areaPyeong.toLocaleString()}평)
                         </option>
                       ))}
                     </optgroup>
-                    <optgroup label="🌊 동해안 및 태백권 (강릉·동해·속초·삼척·양양·태백)" className="bg-[#121a14] text-cyan-400 font-bold">
+                    <optgroup label="동해안 및 태백권 (강릉·동해·속초·삼척·양양·태백)" className="bg-[#121a14] text-cyan-400 font-bold">
                       {sitesEastCoast.map((site) => (
                         <option key={site.id} value={site.id} className="bg-[#18261c] text-slate-100 font-normal">
                           [{site.regionName}] {site.name} ({site.areaPyeong.toLocaleString()}평)
@@ -716,12 +716,12 @@ export const ControlPanel: React.FC = () => {
                       <div>
                         <div className="flex items-center gap-1.5 flex-wrap">
                           {'subregion' in currentSite && (
-                            <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-700/60 font-semibold">
+                            <span className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-700/60 font-semibold">
                               {(currentSite as any).subregion}
                             </span>
                           )}
                           {'regionName' in currentSite && (
-                            <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-[#17251c] text-slate-300 border border-[#273a2d]">
+                            <span className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-[#17251c] text-slate-300 border border-[#273a2d]">
                               {(currentSite as any).regionName}
                             </span>
                           )}
@@ -729,17 +729,17 @@ export const ControlPanel: React.FC = () => {
                             {currentSite.name}
                           </h3>
                         </div>
-                        <p className="text-[10px] text-slate-400 mt-0.5 font-medium">
+                        <p className="text-[11px] text-slate-400 mt-0.5 font-medium">
                           {currentSite.district}
                         </p>
                       </div>
-                      <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-950/80 border border-emerald-700/60 text-emerald-300 font-bold whitespace-nowrap">
+                      <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-emerald-950/80 border border-emerald-700/60 text-emerald-300 font-bold whitespace-nowrap">
                         약 {currentSite.areaPyeong.toLocaleString()}평
                       </span>
                     </div>
 
                     {/* 실측 속성 매트릭스 (면적, 관리기관, 현재상태, 계획용도, 경사도, 용도지역) */}
-                    <div className="grid grid-cols-2 gap-2 text-[10px] bg-[#0f1712] p-2 rounded border border-[#213024]">
+                    <div className="grid grid-cols-2 gap-2 text-[11px] bg-[#0f1712] p-2 rounded border border-[#213024]">
                       <div>
                         <span className="text-slate-400 block">대지 면적</span>
                         <span className="font-semibold text-slate-200 font-mono">
@@ -754,46 +754,46 @@ export const ControlPanel: React.FC = () => {
                       </div>
                       {'currentStatus' in currentSite && (
                         <div className="col-span-2 pt-1 border-t border-[#1a281e]">
-                          <span className="text-amber-400 block font-semibold text-[9.5px]">현재 상태</span>
-                          <span className="font-medium text-slate-200 block text-[10px]">
+                          <span className="text-amber-400 block font-semibold text-[11px]">현재 상태</span>
+                          <span className="font-medium text-slate-200 block text-[11px]">
                             {(currentSite as any).currentStatus}
                           </span>
                         </div>
                       )}
                       {'targetUse' in currentSite && (
                         <div className="col-span-2">
-                          <span className="text-cyan-400 block font-semibold text-[9.5px]">계획 용도</span>
-                          <span className="font-medium text-cyan-200 block text-[10px]">
+                          <span className="text-cyan-400 block font-semibold text-[11px]">계획 용도</span>
+                          <span className="font-medium text-cyan-200 block text-[11px]">
                             {(currentSite as any).targetUse}
                           </span>
                         </div>
                       )}
                       {'averageSlope' in currentSite && (
                         <div>
-                          <span className="text-slate-400 block text-[9.5px]">평균 경사도</span>
-                          <span className="font-mono text-emerald-300 font-semibold block text-[10px]">
+                          <span className="text-slate-400 block text-[11px]">평균 경사도</span>
+                          <span className="font-mono text-emerald-300 font-semibold block text-[11px]">
                             {(currentSite as any).averageSlope}
                           </span>
                         </div>
                       )}
                       {'zoning' in currentSite && (
                         <div>
-                          <span className="text-slate-400 block text-[9.5px]">용도지역</span>
-                          <span className="font-medium text-slate-300 truncate block text-[10px]">
-                            {(currentSite as any).zoning}
+                          <span className="text-slate-400 block text-[11px]">용도지역</span>
+                          <span className="font-medium text-slate-300 truncate block text-[11px]">
+                            {defenseAnalysisResult?.zoning?.name ?? '조회 중'}
                           </span>
                         </div>
                       )}
                     </div>
 
                     {/* 개발 테마 & 비전 */}
-                    <div className="p-2 rounded bg-emerald-950/30 border border-emerald-800/40 text-[10.5px] text-emerald-200/90 leading-relaxed">
+                    <div className="p-2 rounded bg-emerald-950/30 border border-emerald-800/40 text-[11px] text-emerald-200/90 leading-relaxed">
                       {'themeTitle' in currentSite && (
-                        <span className="font-bold text-emerald-300 block text-[10px] mb-0.5">
-                          🎯 {(currentSite as any).themeTitle}
+                        <span className="font-bold text-emerald-300 block text-[11px] mb-0.5">
+                          {(currentSite as any).themeTitle}
                         </span>
                       )}
-                      <p className="text-[10px] text-emerald-100/80">
+                      <p className="text-[11px] text-emerald-100/80">
                         {currentSite.devVision}
                       </p>
                     </div>
@@ -801,16 +801,16 @@ export const ControlPanel: React.FC = () => {
                     {/* 3D 실시간 비교 스위치: 영내 기존 군 막사 vs 미래 3D 마스터플랜 */}
                     <div className="p-2.5 rounded bg-[#101a14] border border-[#243929] space-y-2">
                       <div className="flex items-center justify-between">
-                        <span className="text-[10.5px] font-bold text-slate-200 flex items-center gap-1.5">
+                        <span className="text-[11px] font-bold text-slate-200 flex items-center gap-1.5">
                           <Layers className="w-3.5 h-3.5 text-emerald-400" />
                           3D 조형 모드 원클릭 비교
                         </span>
-                        <span className={`text-[9px] font-mono font-bold px-1.5 py-0.2 rounded border ${
+                        <span className={`text-[11px] font-mono font-bold px-1.5 py-0.2 rounded border ${
                           isMasterplanActive
                             ? 'bg-emerald-950 text-emerald-300 border-emerald-600'
                             : 'bg-amber-950 text-amber-300 border-amber-600'
                         }`}>
-                          {isMasterplanActive ? '🏢 미래 마스터플랜 ON' : '🏛️ 현재 부지 ON'}
+                          {isMasterplanActive ? '미래 마스터플랜 ON' : '현재 부지 ON'}
                         </span>
                       </div>
 
@@ -832,7 +832,7 @@ export const ControlPanel: React.FC = () => {
                             <Warehouse className="w-3.5 h-3.5" />
                             현재 부지
                           </span>
-                          <span className="text-[8.5px] opacity-80 font-normal">
+                          <span className="text-[11px] opacity-80 font-normal">
                             기존 시설 배치 비공개
                           </span>
                         </button>
@@ -853,7 +853,7 @@ export const ControlPanel: React.FC = () => {
                             <Sparkles className="w-3.5 h-3.5" />
                             미래 3D 마스터플랜
                           </span>
-                          <span className="text-[8.5px] opacity-80 font-normal">
+                          <span className="text-[11px] opacity-80 font-normal">
                             R&D타워·주거·시민공원
                           </span>
                         </button>
@@ -862,9 +862,9 @@ export const ControlPanel: React.FC = () => {
                       {/* 현재 선택된 모드의 세부 건물 리스트 */}
                       {current18 && (
                         <div className="pt-1.5 border-t border-[#1e2f23] space-y-1">
-                          <span className="text-[9.5px] font-semibold text-slate-400 flex items-center justify-between">
+                          <span className="text-[11px] font-semibold text-slate-400 flex items-center justify-between">
                             <span>{isMasterplanActive ? '미래 마스터플랜 특화 시설 (LOD2+)' : '기존 군사시설 보존·철거 대상'}</span>
-                            <span className="text-[9px] font-mono text-emerald-400">
+                            <span className="text-[11px] font-mono text-emerald-400">
                               {isMasterplanActive
                                 ? `${current18.futureBuildings.length}개 동`
                                 : '비공개'}
@@ -875,10 +875,10 @@ export const ControlPanel: React.FC = () => {
                               ? current18.futureBuildings.map((b, bIdx) => (
                                   <div
                                     key={bIdx}
-                                    className="p-1.5 rounded bg-emerald-950/40 border border-emerald-800/50 flex items-center justify-between text-[9.5px]"
+                                    className="p-1.5 rounded bg-emerald-950/40 border border-emerald-800/50 flex items-center justify-between text-[11px]"
                                   >
                                     <span className="font-bold text-emerald-200 truncate pr-2">
-                                      🏢 {b.name}
+                                      {b.name}
                                     </span>
                                     <span className="font-mono text-emerald-300 font-semibold whitespace-nowrap">
                                       {b.height}m ({b.floors}F)
@@ -886,7 +886,7 @@ export const ControlPanel: React.FC = () => {
                                   </div>
                                 ))
                               : (
-                                  <p className="p-1.5 text-[9.5px] text-slate-400">
+                                  <p className="p-1.5 text-[11px] text-slate-400">
                                     기존 군사시설의 배치·규모는 군사보안 대상이라 표시하지 않습니다. 공개된 부지 위치·면적만 제공합니다.
                                   </p>
                                 )}
@@ -897,7 +897,7 @@ export const ControlPanel: React.FC = () => {
 
                     {/* 교통 접근성 실시간 진단 */}
                     {'transitInfo' in currentSite && (
-                      <div className="p-2 rounded bg-[#101913] border border-[#223526] space-y-1 text-[10px]">
+                      <div className="p-2 rounded bg-[#101913] border border-[#223526] space-y-1 text-[11px]">
                         <div className="flex items-center justify-between">
                           <span className="font-bold text-slate-300 flex items-center gap-1">
                             <Navigation2 className="w-3 h-3 text-cyan-400" />
@@ -907,7 +907,7 @@ export const ControlPanel: React.FC = () => {
                             접근성 {(currentSite as any).transitInfo.score}점
                           </span>
                         </div>
-                        <div className="text-slate-400 space-y-0.5 text-[9.5px]">
+                        <div className="text-slate-400 space-y-0.5 text-[11px]">
                           <div>• 고속도로: {(currentSite as any).transitInfo.highway}</div>
                           <div>• 철도/KTX: {(currentSite as any).transitInfo.railway}</div>
                           <div>• 간선국도: {(currentSite as any).transitInfo.nationalRoad}</div>
@@ -968,7 +968,7 @@ export const ControlPanel: React.FC = () => {
                 <MapPin className="w-4 h-4" />
                 강원 18개 시·군 광역 공간정보
               </h2>
-              <span className="text-[10px] text-emerald-400 font-mono font-semibold">
+              <span className="text-[11px] text-emerald-400 font-mono font-semibold">
                 {currentRegion.subregion}
               </span>
             </div>
@@ -1005,17 +1005,17 @@ export const ControlPanel: React.FC = () => {
                   <span className="text-xs font-bold text-slate-100">
                     {currentRegion.fullName || currentRegion.name}
                   </span>
-                  <span className="text-[10px] text-slate-400 font-medium">
+                  <span className="text-[11px] text-slate-400 font-medium">
                     ({currentRegion.type === '시' ? '시 지역' : '군 지역'})
                   </span>
                 </div>
                 <div className="flex items-center gap-1">
                   {currentRegion.admCode && (
-                    <span className="text-[9px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 font-mono border border-slate-700" title={`신: ${currentRegion.admCode} / 구: ${currentRegion.legacyAdmCode}`}>
+                    <span className="text-[11px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 font-mono border border-slate-700" title={`신: ${currentRegion.admCode} / 구: ${currentRegion.legacyAdmCode}`}>
                       코드 {currentRegion.admCode}
                     </span>
                   )}
-                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-950/80 border border-emerald-700/60 text-emerald-300 font-semibold">
+                  <span className="text-[11px] px-2 py-0.5 rounded-full bg-emerald-950/80 border border-emerald-700/60 text-emerald-300 font-semibold">
                     {currentRegion.subregion}
                   </span>
                 </div>
@@ -1023,24 +1023,24 @@ export const ControlPanel: React.FC = () => {
 
               {/* 지형 특성 배지 */}
               {currentRegion.terrainCharacteristic && (
-                <div className="text-[10px] text-emerald-300/90 bg-emerald-950/40 border border-emerald-900/50 rounded px-2 py-1 flex items-center gap-1.5">
+                <div className="text-[11px] text-emerald-300/90 bg-emerald-950/40 border border-emerald-900/50 rounded px-2 py-1 flex items-center gap-1.5">
                   <Mountain className="w-3 h-3 text-emerald-400 flex-shrink-0" />
                   <span className="line-clamp-1">{currentRegion.terrainCharacteristic}</span>
                 </div>
               )}
 
               {/* 강원권 4대 맞춤형 실사 건축 권역 배지 */}
-              <div className="text-[10px] bg-[#141d16] px-2 py-1 rounded border border-[#233226] space-y-0.5">
+              <div className="text-[11px] bg-[#141d16] px-2 py-1 rounded border border-[#233226] space-y-0.5">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-1.5">
                     <Building2 className="w-3 h-3 text-emerald-400" />
                     <span className="text-slate-200 font-semibold">{currentZoneInfo.label} 실사 건축</span>
                   </div>
-                  <span className={`text-[9px] px-1.5 py-0.5 rounded font-medium border ${currentZoneInfo.badge}`}>
+                  <span className={`text-[11px] px-1.5 py-0.5 rounded font-medium border ${currentZoneInfo.badge}`}>
                     권역 맞춤 렌더링
                   </span>
                 </div>
-                <p className="text-[9.5px] text-slate-400 font-mono leading-tight">
+                <p className="text-[11px] text-slate-400 font-mono leading-tight">
                   {currentZoneInfo.desc}
                 </p>
               </div>
@@ -1053,7 +1053,7 @@ export const ControlPanel: React.FC = () => {
               {/* 대표 군 유휴부지 & 전략 거점 퀵 포커스 */}
               {currentRegion.militarySites && currentRegion.militarySites.length > 0 && (
                 <div className="space-y-1.5 pt-1 border-t border-[#242f27]">
-                  <div className="text-[10px] font-semibold text-amber-300 flex items-center gap-1">
+                  <div className="text-[11px] font-semibold text-amber-300 flex items-center gap-1">
                     <ShieldCheck className="w-3 h-3 text-amber-400" />
                     <span>대표 군 유휴부지 및 전략 거점 ({currentRegion.militarySites.length}곳)</span>
                   </div>
@@ -1073,7 +1073,7 @@ export const ControlPanel: React.FC = () => {
                             1500
                           );
                         }}
-                        className="w-full text-left p-1.5 bg-[#121914] hover:bg-[#1f2d22] border border-[#26372b] hover:border-emerald-500/60 rounded flex items-center justify-between text-[10px] transition-all group cursor-pointer"
+                        className="w-full text-left p-1.5 bg-[#121914] hover:bg-[#1f2d22] border border-[#26372b] hover:border-emerald-500/60 rounded flex items-center justify-between text-[11px] transition-all group cursor-pointer"
                         title={`${site.description} (${(site.areaSqm / 10000).toFixed(1)}만㎡) - 클릭 시 3D 시점 이동`}
                       >
                         <div className="flex items-center gap-1.5 truncate">
@@ -1082,8 +1082,8 @@ export const ControlPanel: React.FC = () => {
                             {site.name}
                           </span>
                         </div>
-                        <span className="text-[9px] text-slate-400 font-mono flex-shrink-0 ml-1 group-hover:text-emerald-300">
-                          {(site.areaSqm / 10000).toFixed(1)}만㎡ ➔
+                        <span className="text-[11px] text-slate-400 font-mono flex-shrink-0 ml-1 group-hover:text-emerald-300">
+                          {(site.areaSqm / 10000).toFixed(1)}만㎡ 
                         </span>
                       </button>
                     ))}
@@ -1092,7 +1092,7 @@ export const ControlPanel: React.FC = () => {
               )}
 
               {/* 카메라 파라미터 정보 */}
-              <div className="flex items-center justify-between text-[10px] text-slate-400 font-mono pt-0.5">
+              <div className="flex items-center justify-between text-[11px] text-slate-400 font-mono pt-0.5">
                 <span>3D 피치 {currentRegion.pitch}° · 베어링 {currentRegion.bearing}°</span>
                 <span className="text-emerald-400 font-semibold">Lv {currentRegion.zoom}</span>
               </div>
@@ -1170,13 +1170,13 @@ export const ControlPanel: React.FC = () => {
                   <div className="text-xs font-semibold text-slate-200 group-hover:text-emerald-300 truncate">
                     {bm.name}
                   </div>
-                  <div className="text-[10px] text-slate-400 font-mono mt-0.5">
+                  <div className="text-[11px] text-slate-400 font-mono mt-0.5">
                     Lv {bm.viewport.zoom.toFixed(1)} · 피치 {bm.viewport.pitch.toFixed(0)}° · {bm.createdAt}
                   </div>
                 </button>
                 <button
                   onClick={() => removeBookmark(bm.id)}
-                  className="p-1 text-slate-500 hover:text-rose-400 transition-colors ml-1"
+                  className="p-1 text-slate-400 hover:text-rose-400 transition-colors ml-1"
                   title="북마크 삭제"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
@@ -1194,7 +1194,7 @@ export const ControlPanel: React.FC = () => {
             <PenTool className="w-4 h-4" />
             군 유휴부지 구역 지정
           </h2>
-          <span className="text-[10px] text-blue-400 font-mono font-medium">
+          <span className="text-[11px] text-blue-400 font-mono font-medium">
             정밀 편집 2D/3D
           </span>
         </div>
@@ -1278,7 +1278,7 @@ export const ControlPanel: React.FC = () => {
                       className={`px-2.5 py-1 text-[11px] font-semibold rounded flex items-center space-x-1 transition-all ${
                         drawingPoints.length >= 3
                           ? 'bg-blue-600 hover:bg-blue-500 text-white shadow'
-                          : 'bg-slate-800 text-slate-500 cursor-not-allowed'
+                          : 'bg-slate-800 text-slate-400 cursor-not-allowed'
                       }`}
                     >
                       <Check className="w-3 h-3" />
@@ -1305,7 +1305,7 @@ export const ControlPanel: React.FC = () => {
                 <Sparkles className="w-3.5 h-3.5 text-amber-400" />
                 목표 면적 규격 스탬프
               </span>
-              <span className="text-[10px] text-amber-400 font-mono">
+              <span className="text-[11px] text-amber-400 font-mono">
                 약 {(stampAreaPyeong * 3.305785).toLocaleString(undefined, { maximumFractionDigits: 0 })} ㎡
               </span>
             </div>
@@ -1331,7 +1331,7 @@ export const ControlPanel: React.FC = () => {
             {/* 직접 평수 입력 */}
             <div className="flex items-center space-x-2 bg-[#121814] p-1.5 rounded border border-[#233327]">
               <span className="text-[11px] text-slate-400 pl-1">직접 입력:</span>
-              <input
+              <input aria-label="부지 면적(평) 직접 입력"
                 type="number"
                 min={100}
                 max={500000}
@@ -1345,12 +1345,12 @@ export const ControlPanel: React.FC = () => {
 
             {/* 형태 선택 (정사각형 / 2:1 직사각형 / 원형) */}
             <div className="space-y-1">
-              <span className="text-[10.5px] text-slate-400 block">스탬프 형상:</span>
+              <span className="text-[11px] text-slate-400 block">스탬프 형상:</span>
               <div className="grid grid-cols-3 gap-1">
                 <button
                   type="button"
                   onClick={() => setStampShape('square')}
-                  className={`py-1 text-[10.5px] rounded flex items-center justify-center gap-1 border transition-all ${
+                  className={`py-1 text-[11px] rounded flex items-center justify-center gap-1 border transition-all ${
                     stampShape === 'square'
                       ? 'bg-amber-950/80 border-amber-500 text-amber-300 font-bold'
                       : 'bg-[#121814] border-[#233327] text-slate-400 hover:text-slate-200'
@@ -1362,7 +1362,7 @@ export const ControlPanel: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setStampShape('rectangle')}
-                  className={`py-1 text-[10.5px] rounded flex items-center justify-center gap-1 border transition-all ${
+                  className={`py-1 text-[11px] rounded flex items-center justify-center gap-1 border transition-all ${
                     stampShape === 'rectangle'
                       ? 'bg-amber-950/80 border-amber-500 text-amber-300 font-bold'
                       : 'bg-[#121814] border-[#233327] text-slate-400 hover:text-slate-200'
@@ -1374,7 +1374,7 @@ export const ControlPanel: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setStampShape('circle')}
-                  className={`py-1 text-[10.5px] rounded flex items-center justify-center gap-1 border transition-all ${
+                  className={`py-1 text-[11px] rounded flex items-center justify-center gap-1 border transition-all ${
                     stampShape === 'circle'
                       ? 'bg-amber-950/80 border-amber-500 text-amber-300 font-bold'
                       : 'bg-[#121814] border-[#233327] text-slate-400 hover:text-slate-200'
@@ -1426,11 +1426,11 @@ export const ControlPanel: React.FC = () => {
               <Palette className="w-3.5 h-3.5 text-slate-400" />
               부지 렌더링 스타일
             </span>
-            <span className="text-[10px] text-slate-400 font-mono">
+            <span className="text-[11px] text-slate-400 font-mono">
               {polygonStyle === 'hatch'
                 ? '사선 빗금'
                 : polygonStyle === 'orange'
-                ? '보호구역 해제'
+                ? '오렌지'
                 : polygonStyle === 'emerald'
                 ? '민군 복합'
                 : '군 유휴지'}
@@ -1439,7 +1439,7 @@ export const ControlPanel: React.FC = () => {
           <div className="grid grid-cols-4 gap-1.5">
             <button
               onClick={() => setPolygonStyle('blue')}
-              className={`p-1.5 rounded text-[10px] font-medium border flex flex-col items-center gap-1 transition-all ${
+              className={`p-1.5 rounded text-[11px] font-medium border flex flex-col items-center gap-1 transition-all ${
                 polygonStyle === 'blue'
                   ? 'bg-blue-950/80 border-blue-400 text-blue-200 ring-1 ring-blue-500/50'
                   : 'bg-[#121713] border-[#212b23] text-slate-400 hover:text-slate-200'
@@ -1450,7 +1450,7 @@ export const ControlPanel: React.FC = () => {
             </button>
             <button
               onClick={() => setPolygonStyle('orange')}
-              className={`p-1.5 rounded text-[10px] font-medium border flex flex-col items-center gap-1 transition-all ${
+              className={`p-1.5 rounded text-[11px] font-medium border flex flex-col items-center gap-1 transition-all ${
                 polygonStyle === 'orange'
                   ? 'bg-orange-950/80 border-orange-400 text-orange-200 ring-1 ring-orange-500/50'
                   : 'bg-[#121713] border-[#212b23] text-slate-400 hover:text-slate-200'
@@ -1461,7 +1461,7 @@ export const ControlPanel: React.FC = () => {
             </button>
             <button
               onClick={() => setPolygonStyle('hatch')}
-              className={`p-1.5 rounded text-[10px] font-medium border flex flex-col items-center gap-1 transition-all ${
+              className={`p-1.5 rounded text-[11px] font-medium border flex flex-col items-center gap-1 transition-all ${
                 polygonStyle === 'hatch'
                   ? 'bg-amber-950/80 border-amber-400 text-amber-200 ring-1 ring-amber-500/50'
                   : 'bg-[#121713] border-[#212b23] text-slate-400 hover:text-slate-200'
@@ -1472,7 +1472,7 @@ export const ControlPanel: React.FC = () => {
             </button>
             <button
               onClick={() => setPolygonStyle('emerald')}
-              className={`p-1.5 rounded text-[10px] font-medium border flex flex-col items-center gap-1 transition-all ${
+              className={`p-1.5 rounded text-[11px] font-medium border flex flex-col items-center gap-1 transition-all ${
                 polygonStyle === 'emerald'
                   ? 'bg-emerald-950/80 border-emerald-400 text-emerald-200 ring-1 ring-emerald-500/50'
                   : 'bg-[#121713] border-[#212b23] text-slate-400 hover:text-slate-200'
@@ -1492,7 +1492,7 @@ export const ControlPanel: React.FC = () => {
                 <RotateCw className="w-3 h-3 text-amber-400" />
                 부지 각도 미세 회전
               </span>
-              <span className="text-[10px] text-slate-400">모서리 핸들러 드래그 가능</span>
+              <span className="text-[11px] text-slate-400">모서리 핸들러 드래그 가능</span>
             </div>
             <div className="grid grid-cols-3 gap-1.5">
               <button
@@ -1520,7 +1520,7 @@ export const ControlPanel: React.FC = () => {
                 ↻ +45°
               </button>
             </div>
-            <div className="text-[10px] text-slate-400 flex items-center gap-1 bg-[#121713] p-1.5 rounded">
+            <div className="text-[11px] text-slate-400 flex items-center gap-1 bg-[#121713] p-1.5 rounded">
               <span className="w-2 h-2 rounded-full bg-emerald-400" />
               <span>초록 점: 중심 드래그 이동 /</span>
               <span className="w-2 h-2 rounded-full bg-amber-400 ml-1" />
@@ -1536,7 +1536,7 @@ export const ControlPanel: React.FC = () => {
               부지 면적 정량 분석
             </span>
             {polygonArea && (
-              <span className="text-[10px] bg-blue-500/20 text-blue-300 border border-blue-500/40 px-1.5 py-0.5 rounded font-mono">
+              <span className="text-[11px] bg-blue-500/20 text-blue-300 border border-blue-500/40 px-1.5 py-0.5 rounded font-mono">
                 연산 완료
               </span>
             )}
@@ -1544,13 +1544,13 @@ export const ControlPanel: React.FC = () => {
 
           <div className="grid grid-cols-2 gap-2">
             <div className="p-2.5 bg-[#121713] rounded border border-[#212b23]">
-              <div className="text-[10px] text-slate-400">기준 면적 (㎡)</div>
+              <div className="text-[11px] text-slate-400">기준 면적 (㎡)</div>
               <div className="text-sm font-mono font-bold text-blue-400 mt-1 truncate">
                 {polygonArea ? `${polygonArea.sqm.toLocaleString()} ㎡` : '측정 대기'}
               </div>
             </div>
             <div className="p-2.5 bg-[#121713] rounded border border-[#212b23]">
-              <div className="text-[10px] text-slate-400">환산 면적 (평)</div>
+              <div className="text-[11px] text-slate-400">환산 면적 (평)</div>
               <div className="text-sm font-mono font-bold text-emerald-400 mt-1 truncate">
                 {polygonArea ? `약 ${polygonArea.pyeong.toLocaleString()} 평` : '측정 대기'}
               </div>
@@ -1558,9 +1558,9 @@ export const ControlPanel: React.FC = () => {
           </div>
 
           {/* 권장 면적 및 대규모 면적 경고 안내 */}
-          <div className="pt-0.5 text-[10px] space-y-1">
+          <div className="pt-0.5 text-[11px] space-y-1">
             <p className="text-slate-400">
-              💡 권장 부지 규모: 1,000평 ~ 50,000평 (축구장 0.5 ~ 25개 규모)
+              권장 부지 규모: 1,000평 ~ 50,000평 (축구장 0.5 ~ 25개 규모)
             </p>
             {polygonArea && polygonArea.pyeong > 1000000 && (
               <div className="p-2 rounded bg-amber-950/60 border border-amber-600/70 text-amber-200 flex items-start gap-1.5 leading-snug">
@@ -1574,13 +1574,13 @@ export const ControlPanel: React.FC = () => {
 
           {completedPolygon && (
             <div className="flex items-center justify-between pt-1 border-t border-[#212b23]">
-              <span className="text-[10px] text-slate-400 flex items-center gap-1">
+              <span className="text-[11px] text-slate-400 flex items-center gap-1">
                 <ShieldCheck className="w-3 h-3 text-emerald-400" />
-                용도: 군사시설보호구역 해제 검토지
+                {defenseAnalysisResult?.zoning?.name ?? '용도지역 미확인'}
               </span>
               <button
                 onClick={resetPolygonDrawing}
-                className="text-[10px] text-slate-400 hover:text-rose-400 flex items-center gap-1 transition-colors"
+                className="text-[11px] text-slate-400 hover:text-rose-400 flex items-center gap-1 transition-colors"
               >
                 <RotateCcw className="w-2.5 h-2.5" />
                 구역 초기화
@@ -1593,7 +1593,7 @@ export const ControlPanel: React.FC = () => {
         {completedPolygon && (
           <div className="p-3 rounded-lg bg-[#142018] border border-emerald-600/60 text-xs space-y-2.5 shadow-md">
             <div className="flex items-center justify-between">
-              <span className="text-[11.5px] font-bold text-slate-100 flex items-center gap-1.5">
+              <span className="text-[12px] font-bold text-slate-100 flex items-center gap-1.5">
                 <Building className="w-4 h-4 text-emerald-400" />
                 3D 개발 구상안(Massing) 올리기
               </span>
@@ -1616,17 +1616,17 @@ export const ControlPanel: React.FC = () => {
             {showBuildingMass3D && (
               <div className="space-y-2.5 pt-1.5 border-t border-[#203326]">
                 {/* Threebox 3D 엔진 구동 상태 인디케이터 */}
-                <div className="flex items-center justify-between text-[10px] bg-[#0c1610] px-2.5 py-1.5 rounded border border-[#1b2f21]">
+                <div className="flex items-center justify-between text-[11px] bg-[#0c1610] px-2.5 py-1.5 rounded border border-[#1b2f21]">
                   <span className="flex items-center gap-1.5 text-emerald-400 font-semibold">
                     <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
                     Threebox-MapLibre 3D 엔진 가동
                   </span>
-                  <span className="text-[9px] text-slate-400 font-mono">
+                  <span className="text-[11px] text-slate-400 font-mono">
                     Terrain Clamped
                   </span>
                 </div>
 
-                <div className="flex items-center justify-between text-[10.5px] text-slate-300">
+                <div className="flex items-center justify-between text-[11px] text-slate-300">
                   <span className="font-semibold text-slate-200">건축 구상안 3D 프리셋 (라디오 선택):</span>
                   <span className="font-mono text-emerald-300 font-bold">
                     {BUILDING_MASS_PRESETS[buildingMassPreset].height}m 정밀 모델
@@ -1667,11 +1667,11 @@ export const ControlPanel: React.FC = () => {
                               <div className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
                             )}
                           </div>
-                          <span className="text-[9px] font-mono text-slate-400 font-bold">
+                          <span className="text-[11px] font-mono text-slate-400 font-bold">
                             {preset.height}m
                           </span>
                         </div>
-                        <div className="text-[10px] font-bold leading-tight line-clamp-2">
+                        <div className="text-[11px] font-bold leading-tight line-clamp-2">
                           {preset.name}
                         </div>
                       </button>
@@ -1680,8 +1680,8 @@ export const ControlPanel: React.FC = () => {
                 </div>
 
                 {/* 선택된 프리셋 건축 사양 요약 */}
-                <div className="p-2 rounded bg-[#0d140f] border border-[#1e2e22] text-[10px] text-slate-300 leading-snug">
-                  <div className="flex items-center justify-between text-slate-400 text-[9px] mb-1">
+                <div className="p-2 rounded bg-[#0d140f] border border-[#1e2e22] text-[11px] text-slate-300 leading-snug">
+                  <div className="flex items-center justify-between text-slate-400 text-[11px] mb-1">
                     <span className="font-semibold text-emerald-400">■ 건축 세부 특화 요소</span>
                     <span className="font-mono text-slate-400">
                       {customGltfUrl ? '외부 glTF 모델' : BUILDING_MASS_PRESETS[buildingMassPreset].name}
@@ -1692,7 +1692,7 @@ export const ControlPanel: React.FC = () => {
                       ? `외부 3D 모델 로드 중: ${customGltfUrl.split('/').pop() || customGltfUrl}`
                       : BUILDING_MASS_PRESETS[buildingMassPreset].description}
                   </div>
-                  <div className="mt-1.5 pt-1.5 border-t border-[#1b2b1f] text-[9px] text-slate-400 flex items-center justify-between">
+                  <div className="mt-1.5 pt-1.5 border-t border-[#1b2b1f] text-[11px] text-slate-400 flex items-center justify-between">
                     <span>지형 표고 자동 밀착</span>
                     <span className="text-emerald-400 font-mono">BBox Scale & Heading Sync</span>
                   </div>
@@ -1703,24 +1703,24 @@ export const ControlPanel: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setShowGltfDrawer(!showGltfDrawer)}
-                    className="w-full py-1 px-2 rounded bg-[#101913] hover:bg-[#16231a] border border-[#233527] text-[9.5px] text-slate-300 flex items-center justify-between transition-colors"
+                    className="w-full py-1 px-2 rounded bg-[#101913] hover:bg-[#16231a] border border-[#233527] text-[11px] text-slate-300 flex items-center justify-between transition-colors"
                   >
                     <span className="flex items-center gap-1 text-slate-300">
-                      <span>📁 외부 glTF/GLB 모델 로드</span>
+                      <span>외부 glTF/GLB 모델 로드</span>
                       {customGltfUrl && (
-                        <span className="px-1 py-0.2 text-[8px] bg-cyan-950 text-cyan-300 border border-cyan-800 rounded">
+                        <span className="px-1 py-0.2 text-[11px] bg-cyan-950 text-cyan-300 border border-cyan-800 rounded">
                           커스텀 적용 중
                         </span>
                       )}
                     </span>
-                    <span className="text-slate-500 font-mono text-[9px]">
+                    <span className="text-slate-400 font-mono text-[11px]">
                       {showGltfDrawer ? '▲ 닫기' : '▼ 열기'}
                     </span>
                   </button>
 
                   {showGltfDrawer && (
                     <div className="mt-1.5 p-2 rounded bg-[#0c130e] border border-[#1d2d20] space-y-1.5">
-                      <div className="text-[9px] text-slate-400">
+                      <div className="text-[11px] text-slate-400">
                         외부 3D 모델 파일 URL (.gltf / .glb):
                       </div>
                       <div className="flex gap-1">
@@ -1729,7 +1729,7 @@ export const ControlPanel: React.FC = () => {
                           value={gltfInput}
                           onChange={(e) => setGltfInput(e.target.value)}
                           placeholder="https://.../model.glb"
-                          className="flex-1 bg-[#142017] border border-[#243527] rounded px-2 py-1 text-[10px] text-slate-200 focus:outline-none focus:border-emerald-500 font-mono"
+                          className="flex-1 bg-[#142017] border border-[#243527] rounded px-2 py-1 text-[11px] text-slate-200 focus:outline-none focus:border-emerald-500 font-mono"
                         />
                         <button
                           type="button"
@@ -1738,14 +1738,14 @@ export const ControlPanel: React.FC = () => {
                               setCustomGltfUrl(gltfInput.trim());
                             }
                           }}
-                          className="px-2 py-1 bg-emerald-700 hover:bg-emerald-600 text-white rounded text-[9.5px] font-bold"
+                          className="px-2 py-1 bg-emerald-700 hover:bg-emerald-600 text-white rounded text-[11px] font-bold"
                         >
                           적용
                         </button>
                       </div>
                       {customGltfUrl && (
                         <div className="flex items-center justify-between pt-1">
-                          <span className="text-[8.5px] text-slate-400 truncate max-w-[180px]">
+                          <span className="text-[11px] text-slate-400 truncate max-w-[180px]">
                             {customGltfUrl}
                           </span>
                           <button
@@ -1754,7 +1754,7 @@ export const ControlPanel: React.FC = () => {
                               setCustomGltfUrl(null);
                               setGltfInput('');
                             }}
-                            className="text-[8.5px] text-rose-400 hover:underline"
+                            className="text-[11px] text-rose-400 hover:underline"
                           >
                             기본 프리셋 복원
                           </button>
@@ -1791,20 +1791,20 @@ export const ControlPanel: React.FC = () => {
                   <Sun className="w-3.5 h-3.5 text-amber-400" />
                   <span>시간대 · 야간 실내 점등</span>
                 </span>
-                <span className="text-[10px] font-mono text-slate-300">{Math.floor(sunHour)}:00</span>
+                <span className="text-[11px] font-mono text-slate-300">{Math.floor(sunHour)}:00</span>
               </div>
               <div className="grid grid-cols-3 gap-1.5">
                 {[
-                  { id: 'noon', hour: 12, label: '☀️ 12시 정오', active: sunHour >= 10 && sunHour < 16.5 },
-                  { id: 'sunset', hour: 18, label: '🌅 18시 노을', active: sunHour >= 16.5 && sunHour < 19.5 },
-                  { id: 'night', hour: 21, label: '🌙 21시 야간', active: sunHour >= 19.5 || sunHour < 6 },
+                  { id: 'noon', hour: 12, label: '12시 정오', active: sunHour >= 10 && sunHour < 16.5 },
+                  { id: 'sunset', hour: 18, label: '18시 노을', active: sunHour >= 16.5 && sunHour < 19.5 },
+                  { id: 'night', hour: 21, label: '21시 야간', active: sunHour >= 19.5 || sunHour < 6 },
                 ].map((preset) => (
                   <button
                     key={preset.id}
                     type="button"
                     data-testid={`time-preset-${preset.id}`}
                     onClick={() => setSunHour(preset.hour)}
-                    className={`py-1.5 px-1.5 rounded-lg text-[10.5px] font-bold border transition-all whitespace-nowrap ${
+                    className={`py-1.5 px-1.5 rounded-lg text-[11px] font-bold border transition-all whitespace-nowrap ${
                       preset.active
                         ? 'bg-amber-500/25 border-amber-400 text-amber-100 shadow-sm'
                         : 'bg-[#13201b] border-[#25362d] text-slate-300 hover:bg-[#1a2b24]'
@@ -1835,7 +1835,7 @@ export const ControlPanel: React.FC = () => {
                     type="button"
                     data-testid={`theme-mode-${theme.id}`}
                     onClick={() => setBuildingTheme(theme.id)}
-                    className={`py-1.5 px-1.5 rounded-lg text-[10px] font-bold border transition-all whitespace-nowrap ${
+                    className={`py-1.5 px-1.5 rounded-lg text-[11px] font-bold border transition-all whitespace-nowrap ${
                       buildingTheme === theme.id
                         ? 'bg-cyan-500/25 border-cyan-400 text-cyan-100 shadow-sm'
                         : 'bg-[#13201b] border-[#25362d] text-slate-300 hover:bg-[#1a2b24]'
@@ -1854,7 +1854,7 @@ export const ControlPanel: React.FC = () => {
                   <Compass className="w-3.5 h-3.5 text-emerald-400" />
                   <span>강원 18개 시·군 3D 랜드마크 투어</span>
                 </span>
-                <span className="text-[9.5px] font-bold text-emerald-400/90 bg-emerald-950/60 border border-emerald-500/30 px-1.5 py-0.5 rounded">
+                <span className="text-[11px] font-bold text-emerald-400/90 bg-emerald-950/60 border border-emerald-500/30 px-1.5 py-0.5 rounded">
                   18/18
                 </span>
               </div>
@@ -1897,7 +1897,7 @@ export const ControlPanel: React.FC = () => {
                         }, 1200);
                       }, 80);
                     }}
-                    className={`py-1.5 px-2 rounded-lg text-[10.5px] font-bold border text-left flex items-center justify-between transition-all ${
+                    className={`py-1.5 px-2 rounded-lg text-[11px] font-bold border text-left flex items-center justify-between transition-all ${
                       selectedRegionId === spot.regionId
                         ? 'bg-emerald-500/25 border-emerald-400 text-emerald-100'
                         : 'bg-[#13201b] border-[#25362d] text-slate-300 hover:bg-[#1a2b24]'
@@ -1918,7 +1918,7 @@ export const ControlPanel: React.FC = () => {
                 <Sparkles className="w-4 h-4 text-emerald-400 shrink-0" />
                 <span>V-World 3D 통합 렌더링 컨트롤 패널</span>
               </h2>
-              <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-950 text-emerald-300 border border-emerald-500/60 font-semibold whitespace-nowrap shrink-0 shadow-sm">
+              <span className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-emerald-950 text-emerald-300 border border-emerald-500/60 font-semibold whitespace-nowrap shrink-0 shadow-sm">
                 정상 가동 중
               </span>
             </div>
@@ -1960,13 +1960,13 @@ export const ControlPanel: React.FC = () => {
                   <div className="flex items-center justify-between gap-1 mb-1">
                     <span className="text-xs font-extrabold text-emerald-200 whitespace-nowrap flex items-center gap-1">
                       <span>브이월드 3D 실사 디지털 트윈</span>
-                      <span className="text-[9px] px-1 py-0.2 rounded bg-emerald-900/80 text-emerald-300 border border-emerald-600 font-mono">권장</span>
+                      <span className="text-[11px] px-1 py-0.2 rounded bg-emerald-900/80 text-emerald-300 border border-emerald-600 font-mono">권장</span>
                     </span>
-                    <span className="text-[9.5px] font-mono px-1.5 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-700 whitespace-nowrap shrink-0">
+                    <span className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-700 whitespace-nowrap shrink-0">
                       16종 PBR + 60fps
                     </span>
                   </div>
-                  <p className="text-[10.5px] text-slate-400 leading-normal">
+                  <p className="text-[11px] text-slate-400 leading-normal">
                     건축물대장 층수·높이, 판상형 아파트 발코니 이중창, 상가 쇼윈도, 0.85m 파라펫 옥상 난간 및 지형 DEM 완전 밀착.
                   </p>
                 </div>
@@ -2006,11 +2006,11 @@ export const ControlPanel: React.FC = () => {
                       <Boxes className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
                       <span>고정밀 3D 타일셋 스트리밍</span>
                     </span>
-                    <span className="text-[9.5px] font-mono px-1.5 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-700 whitespace-nowrap shrink-0">
+                    <span className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-700 whitespace-nowrap shrink-0">
                       OGC 3D Tiles
                     </span>
                   </div>
-                  <p className="text-[10.5px] text-slate-400 leading-normal">
+                  <p className="text-[11px] text-slate-400 leading-normal">
                     Google Photorealistic 3D, 브이월드 b3dm, Cesium Ion 글로벌 메쉬 외부 OGC 스트리밍.
                   </p>
                 </div>
@@ -2049,11 +2049,11 @@ export const ControlPanel: React.FC = () => {
                     <span className="text-xs font-bold text-slate-100 whitespace-nowrap">
                       V-World 공식 클린 화이트/아이보리 모형
                     </span>
-                    <span className="text-[9.5px] font-mono px-1.5 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-700 whitespace-nowrap shrink-0">
+                    <span className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-700 whitespace-nowrap shrink-0">
                       V-World 3D
                     </span>
                   </div>
-                  <p className="text-[10.5px] text-slate-400 leading-normal">
+                  <p className="text-[11px] text-slate-400 leading-normal">
                     국토부 V-World 공식 지도(image_dbcb02.jpg)와 100% 동일한 깨끗한 화이트/아이보리 입체 매스와 정교한 태양 음영 스카이라인.
                   </p>
                 </div>
@@ -2085,18 +2085,18 @@ export const ControlPanel: React.FC = () => {
                 <Building2 className="w-4 h-4 text-cyan-400" />
                 3D 시설물 배치 카탈로그 & 기즈모
               </h2>
-          <span className="text-[10px] font-mono font-bold bg-cyan-950/80 text-cyan-300 px-2 py-0.5 rounded border border-cyan-700/60 flex items-center gap-1">
+          <span className="text-[11px] font-mono font-bold bg-cyan-950/80 text-cyan-300 px-2 py-0.5 rounded border border-cyan-700/60 flex items-center gap-1">
             배치 {placedFacilities.length}개소
           </span>
         </div>
 
-        <p className="text-[10.5px] text-slate-400 leading-tight">
+        <p className="text-[11px] text-slate-400 leading-tight">
           국방·도시계획 3D 표준 모델을 지도 위 원하는 위치에 마우스로 즉시 안착시키고, 3축 기즈모(W/E/R)로 정밀 변환합니다.
         </p>
 
         {/* 1. 3D 시설물 프리셋 카탈로그 (5종 카드) */}
         <div className="space-y-1.5">
-          <label className="text-[10.5px] font-semibold text-slate-300 block">
+          <label className="text-[11px] font-semibold text-slate-300 block">
             시설물 프리셋 선택 및 배치
           </label>
           <div className="grid grid-cols-1 gap-2">
@@ -2116,14 +2116,14 @@ export const ControlPanel: React.FC = () => {
                       <span className="font-bold text-slate-100 text-[11px] truncate">
                         {preset.name}
                       </span>
-                      <span className="text-[9px] font-mono text-cyan-300 bg-cyan-950/80 px-1.5 py-0.2 rounded border border-cyan-800/60">
+                      <span className="text-[11px] font-mono text-cyan-300 bg-cyan-950/80 px-1.5 py-0.2 rounded border border-cyan-800/60">
                         {preset.badge}
                       </span>
                     </div>
-                    <p className="text-[9.5px] text-slate-400 leading-tight">
+                    <p className="text-[11px] text-slate-400 leading-tight">
                       {preset.description}
                     </p>
-                    <div className="text-[9px] text-slate-500 font-mono flex items-center gap-2">
+                    <div className="text-[11px] text-slate-400 font-mono flex items-center gap-2">
                       <span>규격: {preset.defaultWidth}m × {preset.defaultDepth}m</span>
                       <span>·</span>
                       <span>높이: {preset.defaultHeight}m</span>
@@ -2140,7 +2140,7 @@ export const ControlPanel: React.FC = () => {
                           setPlacingFacilityPreset(key);
                         }
                       }}
-                      className={`px-2.5 py-1.5 rounded font-semibold text-[10.5px] flex items-center gap-1 transition-all shadow-sm ${
+                      className={`px-2.5 py-1.5 rounded font-semibold text-[11px] flex items-center gap-1 transition-all shadow-sm ${
                         placingFacilityPreset === key
                           ? 'bg-amber-500 text-slate-950 font-bold border border-amber-300 animate-pulse'
                           : 'bg-cyan-600 hover:bg-cyan-500 text-white'
@@ -2158,7 +2158,7 @@ export const ControlPanel: React.FC = () => {
                         const coords: [number, number] = polyCenter || [vp.longitude, vp.latitude];
                         addPlacedFacility(key, coords);
                       }}
-                      className="px-1.5 py-1.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 text-[10px]"
+                      className="px-1.5 py-1.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px]"
                       title="부지 또는 화면 중앙에 즉시 배치"
                     >
                       중앙
@@ -2176,13 +2176,13 @@ export const ControlPanel: React.FC = () => {
             {/* 상단 기즈모 모드 툴바 */}
             <div className="flex items-center justify-between bg-[#0a120c] p-2 rounded-lg border border-[#1b2b1e]">
               <div className="flex items-center gap-1">
-                <span className="text-[10px] text-slate-400 mr-1 font-semibold">
+                <span className="text-[11px] text-slate-400 mr-1 font-semibold">
                   기즈모:
                 </span>
                 <button
                   type="button"
                   onClick={() => setTransformGizmoMode('translate')}
-                  className={`px-2 py-1 rounded text-[10px] font-semibold border flex items-center gap-1 transition-all ${
+                  className={`px-2 py-1 rounded text-[11px] font-semibold border flex items-center gap-1 transition-all ${
                     transformGizmoMode === 'translate'
                       ? 'bg-cyan-500 text-slate-950 border-cyan-400 font-bold'
                       : 'bg-[#142017] text-slate-300 border-[#26382a] hover:bg-[#1a2c1f]'
@@ -2195,7 +2195,7 @@ export const ControlPanel: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setTransformGizmoMode('rotate')}
-                  className={`px-2 py-1 rounded text-[10px] font-semibold border flex items-center gap-1 transition-all ${
+                  className={`px-2 py-1 rounded text-[11px] font-semibold border flex items-center gap-1 transition-all ${
                     transformGizmoMode === 'rotate'
                       ? 'bg-cyan-500 text-slate-950 border-cyan-400 font-bold'
                       : 'bg-[#142017] text-slate-300 border-[#26382a] hover:bg-[#1a2c1f]'
@@ -2208,7 +2208,7 @@ export const ControlPanel: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setTransformGizmoMode('scale')}
-                  className={`px-2 py-1 rounded text-[10px] font-semibold border flex items-center gap-1 transition-all ${
+                  className={`px-2 py-1 rounded text-[11px] font-semibold border flex items-center gap-1 transition-all ${
                     transformGizmoMode === 'scale'
                       ? 'bg-cyan-500 text-slate-950 border-cyan-400 font-bold'
                       : 'bg-[#142017] text-slate-300 border-[#26382a] hover:bg-[#1a2c1f]'
@@ -2225,7 +2225,7 @@ export const ControlPanel: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => selectFacility(null)}
-                    className="text-[9.5px] text-slate-400 hover:text-slate-200 underline px-1"
+                    className="text-[11px] text-slate-400 hover:text-slate-200 underline px-1"
                     title="선택 해제 (Esc)"
                   >
                     해제
@@ -2234,7 +2234,7 @@ export const ControlPanel: React.FC = () => {
                 <button
                   type="button"
                   onClick={clearAllPlacedFacilities}
-                  className="px-1.5 py-1 text-[9.5px] rounded bg-rose-950/60 hover:bg-rose-900 border border-rose-800/80 text-rose-300 transition-colors"
+                  className="px-1.5 py-1 text-[11px] rounded bg-rose-950/60 hover:bg-rose-900 border border-rose-800/80 text-rose-300 transition-colors"
                   title="배치된 모든 시설물 삭제"
                 >
                   전체 삭제
@@ -2285,7 +2285,7 @@ export const ControlPanel: React.FC = () => {
                               });
                               setEditingFacilityId(null);
                             }}
-                            className="px-1.5 py-0.5 rounded bg-emerald-600 text-white text-[10px]"
+                            className="px-1.5 py-0.5 rounded bg-emerald-600 text-white text-[11px]"
                           >
                             저장
                           </button>
@@ -2312,7 +2312,7 @@ export const ControlPanel: React.FC = () => {
                               setEditingFacilityId(facility.id);
                               setEditingFacilityName(facility.name);
                             }}
-                            className="text-slate-500 hover:text-slate-300 p-0.5"
+                            className="text-slate-400 hover:text-slate-300 p-0.5"
                             title="이름 수정"
                           >
                             <Edit3 className="w-2.5 h-2.5" />
@@ -2353,21 +2353,21 @@ export const ControlPanel: React.FC = () => {
                     </div>
 
                     {/* 좌표 및 변환 상세 정보 */}
-                    <div className="grid grid-cols-3 gap-1 mt-1 text-[9.5px] font-mono text-slate-400 bg-[#0c140e] p-1 rounded border border-[#1b2b1e]">
+                    <div className="grid grid-cols-3 gap-1 mt-1 text-[11px] font-mono text-slate-400 bg-[#0c140e] p-1 rounded border border-[#1b2b1e]">
                       <div>
-                        <span className="text-slate-500 block text-[8.5px]">지형 표고</span>
+                        <span className="text-slate-400 block text-[11px]">지형 표고</span>
                         <span className="text-emerald-400 font-semibold">
                           EL. {facility.elevation}m
                         </span>
                       </div>
                       <div>
-                        <span className="text-slate-500 block text-[8.5px]">회전각</span>
+                        <span className="text-slate-400 block text-[11px]">회전각</span>
                         <span className="text-slate-200">
                           {facility.rotationY}°
                         </span>
                       </div>
                       <div>
-                        <span className="text-slate-500 block text-[8.5px]">스케일</span>
+                        <span className="text-slate-400 block text-[11px]">스케일</span>
                         <span className="text-cyan-300">
                           {facility.scale}x
                         </span>
@@ -2391,44 +2391,30 @@ export const ControlPanel: React.FC = () => {
               <div>
                 <div className="flex items-center gap-1.5">
                   <span className="text-xs font-bold text-slate-100 tracking-tight">
-                    군 유휴부지 다각적 활용방안 & 타당성 분석
-                  </span>
-                  <span className="px-1.5 py-0.2 rounded text-[9px] font-extrabold bg-cyan-900/60 text-cyan-300 border border-cyan-700/60">
-                    신설
+                    유휴부지 활용방안 검토
                   </span>
                 </div>
-                <span className="text-[9.5px] text-cyan-300/80 block">
-                  3대 전략 모델 시뮬레이션 · 입지 적합도(100점) · B/C 경제성 & 토공비 연동
+                <span className="text-[11px] text-cyan-300/80 block">
+                  계획안 3종을 현행 용도지역의 법정 한도와 비교
                 </span>
               </div>
             </div>
-            {siteFeasibilityResult?.suitabilityScorecard && (
-              <div className="text-right">
-                <span
-                  className={`inline-block px-2 py-0.5 rounded text-[10px] font-black tracking-wider border shadow-sm ${
-                    siteFeasibilityResult.suitabilityScorecard.grade === 'S'
-                      ? 'bg-emerald-950 text-emerald-300 border-emerald-500/80'
-                      : siteFeasibilityResult.suitabilityScorecard.grade === 'A'
-                      ? 'bg-cyan-950 text-cyan-300 border-cyan-500/80'
-                      : 'bg-amber-950 text-amber-300 border-amber-500/80'
-                  }`}
-                >
-                  {siteFeasibilityResult.suitabilityScorecard.grade}등급 ({siteFeasibilityResult.suitabilityScorecard.totalScore}점)
-                </span>
-                <span className="block text-[8.5px] text-slate-400 font-medium">
-                  {siteFeasibilityResult.compliance === 'PASS' ? '✅ 법정규제 적합' : '⚠️ 한도 초과'}
-                </span>
-              </div>
+            {siteFeasibilityResult && (
+              <span className={`shrink-0 px-2 py-1 rounded text-[11px] font-bold ${
+                siteFeasibilityResult.compliance === 'PASS' ? 'bg-emerald-950 text-emerald-300' : siteFeasibilityResult.compliance === 'EXCEEDED' ? 'bg-amber-950 text-amber-300' : 'bg-slate-800 text-slate-300'
+              }`}>
+                {siteFeasibilityResult.compliance === 'PASS' ? '법정 한도 이내' : siteFeasibilityResult.compliance === 'EXCEEDED' ? '한도 초과' : '용도지역 미확인'}
+              </span>
             )}
           </div>
 
           {/* 3대 개발 시나리오 선택 탭 */}
           <div className="space-y-1.5">
-            <div className="flex items-center justify-between text-[10px]">
+            <div className="flex items-center justify-between text-[11px]">
               <span className="text-slate-300 font-semibold flex items-center gap-1">
                 <Sparkles className="w-3 h-3 text-cyan-400" /> 개발 전략 시나리오 선택
               </span>
-              <span className="text-[9px] text-slate-400 font-mono">
+              <span className="text-[11px] text-slate-400 font-mono">
                 {idleSiteScenario === 'defense_valley' ? '국방 첨단산업' : idleSiteScenario === 'smart_town' ? '복합 정주타운' : '녹색 물류거점'}
               </span>
             </div>
@@ -2442,8 +2428,7 @@ export const ControlPanel: React.FC = () => {
                     : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/40'
                 }`}
               >
-                <span className="text-xs">🛡️</span>
-                <span className="text-[9.5px] leading-tight">첨단 국방벤처</span>
+                <span className="text-[11px] leading-tight">첨단 국방벤처</span>
               </button>
               <button
                 type="button"
@@ -2454,8 +2439,7 @@ export const ControlPanel: React.FC = () => {
                     : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/40'
                 }`}
               >
-                <span className="text-xs">🏙️</span>
-                <span className="text-[9.5px] leading-tight">스마트타운</span>
+                <span className="text-[11px] leading-tight">스마트타운</span>
               </button>
               <button
                 type="button"
@@ -2466,8 +2450,7 @@ export const ControlPanel: React.FC = () => {
                     : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/40'
                 }`}
               >
-                <span className="text-xs">⚡</span>
-                <span className="text-[9.5px] leading-tight">친환경 스마트물류</span>
+                <span className="text-[11px] leading-tight">친환경 스마트물류</span>
               </button>
             </div>
 
@@ -2476,38 +2459,38 @@ export const ControlPanel: React.FC = () => {
               <button
                 type="button"
                 onClick={() => autoDeployMasterplan()}
-                className="w-full py-2 px-3 rounded-lg bg-gradient-to-r from-cyan-600 via-emerald-600 to-teal-600 hover:from-cyan-500 hover:to-teal-500 text-white font-bold text-[10.5px] shadow-md shadow-cyan-950/60 border border-cyan-300/50 flex items-center justify-center gap-2 transition-all hover:scale-[1.01]"
+                className="w-full py-2 px-3 rounded-lg bg-gradient-to-r from-cyan-600 via-emerald-600 to-teal-600 hover:from-cyan-500 hover:to-teal-500 text-white font-bold text-[11px] shadow-md shadow-cyan-950/60 border border-cyan-300/50 flex items-center justify-center gap-2 transition-all hover:scale-[1.01]"
               >
                 <Sparkles className="w-3.5 h-3.5 text-cyan-200 animate-pulse" />
-                <span>🏗️ {idleSiteScenario === 'defense_valley' ? '첨단 국방벤처' : idleSiteScenario === 'smart_town' ? '스마트타운' : '친환경물류'} 3D 마스터플랜 원클릭 자동 배치</span>
+                <span>{idleSiteScenario === 'defense_valley' ? '첨단 국방벤처' : idleSiteScenario === 'smart_town' ? '스마트타운' : '친환경물류'} 3D 마스터플랜 원클릭 자동 배치</span>
               </button>
             </div>
           </div>
 
           {siteFeasibilityResult && (
-            <div className="space-y-2.5 text-[10.5px]">
+            <div className="space-y-2.5 text-[11px]">
               {/* 선택된 시나리오 세부 브리프 카드 */}
               {siteFeasibilityResult.activeScenarioData && (
                 <div className="p-2 rounded-lg bg-[#07130c]/90 border border-[#1b3b27] space-y-1.5">
                   <div className="flex items-center justify-between">
                     <span className="font-bold text-slate-100 flex items-center gap-1.5 text-[11px]">
                       <span className="text-cyan-400 font-extrabold">{siteFeasibilityResult.activeScenarioData.name}</span>
-                      <span className="text-[9px] px-1.5 py-0.2 rounded bg-slate-800 text-cyan-300 font-normal border border-cyan-900">
+                      <span className="text-[11px] px-1.5 py-0.2 rounded bg-slate-800 text-cyan-300 font-normal border border-cyan-900">
                         {siteFeasibilityResult.activeScenarioData.tag}
                       </span>
                     </span>
-                    <span className="text-[9px] font-mono text-emerald-300">
-                      권장 FAR {siteFeasibilityResult.activeScenarioData.plannedFar}% / BCR {siteFeasibilityResult.activeScenarioData.plannedBcr}%
+                    <span className="text-[11px] font-mono text-emerald-300">
+                      계획 용적률 {siteFeasibilityResult.activeScenarioData.plannedFar}% · 건폐율 {siteFeasibilityResult.activeScenarioData.plannedBcr}%
                     </span>
                   </div>
-                  <p className="text-[9.5px] text-slate-300 leading-snug">
+                  <p className="text-[11px] text-slate-300 leading-snug">
                     {siteFeasibilityResult.activeScenarioData.description}
                   </p>
                   {/* 주요 도입 권장 시설 칩 */}
                   {siteFeasibilityResult.activeScenarioData.keyFacilities && (
                     <div className="flex flex-wrap gap-1 pt-0.5">
                       {siteFeasibilityResult.activeScenarioData.keyFacilities.map((fac: string, idx: number) => (
-                        <span key={idx} className="px-1.5 py-0.5 rounded bg-[#0b2416] border border-[#1d4d2e] text-[8.5px] text-emerald-300 font-medium">
+                        <span key={idx} className="px-1.5 py-0.5 rounded bg-[#0b2416] border border-[#1d4d2e] text-[11px] text-emerald-300 font-medium">
                           • {fac}
                         </span>
                       ))}
@@ -2516,157 +2499,30 @@ export const ControlPanel: React.FC = () => {
                 </div>
               )}
 
-              {/* 4대 입지 적합도 종합 스코어카드 (100점 만점) */}
-              {siteFeasibilityResult.suitabilityScorecard && (
-                <div className="p-2.5 rounded-lg bg-[#08150e] border border-cyan-800/40 space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="font-bold text-slate-200 flex items-center gap-1 text-[10.5px]">
-                      <BarChart3 className="w-3.5 h-3.5 text-cyan-400" />
-                      4대 입지 적합도 스코어카드
-                    </span>
-                    <div className="flex items-center gap-1 font-mono text-[10px]">
-                      <span className="text-slate-400">종합</span>
-                      <span className="font-extrabold text-cyan-300 text-sm">
-                        {siteFeasibilityResult.suitabilityScorecard.totalScore}
-                      </span>
-                      <span className="text-slate-400">/ 100점</span>
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-2 text-[9.5px]">
-                    {/* 교통 접근성 */}
-                    <div className="space-y-0.5">
-                      <div className="flex justify-between text-slate-300">
-                        <span>🚗 교통 접근성</span>
-                        <span className="font-mono font-bold text-cyan-300">{siteFeasibilityResult.suitabilityScorecard.accessibilityScore}/25</span>
-                      </div>
-                      <div className="w-full h-1 bg-slate-800 rounded-full overflow-hidden">
-                        <div className="h-full bg-cyan-400 rounded-full" style={{ width: `${(siteFeasibilityResult.suitabilityScorecard.accessibilityScore / 25) * 100}%` }} />
-                      </div>
-                    </div>
-                    {/* 지형 및 토공 */}
-                    <div className="space-y-0.5">
-                      <div className="flex justify-between text-slate-300">
-                        <span>⛰️ 지형·토공성</span>
-                        <span className="font-mono font-bold text-emerald-300">{siteFeasibilityResult.suitabilityScorecard.terrainScore}/25</span>
-                      </div>
-                      <div className="w-full h-1 bg-slate-800 rounded-full overflow-hidden">
-                        <div className="h-full bg-emerald-400 rounded-full" style={{ width: `${(siteFeasibilityResult.suitabilityScorecard.terrainScore / 25) * 100}%` }} />
-                      </div>
-                    </div>
-                    {/* 국방 규제 완화도 */}
-                    <div className="space-y-0.5">
-                      <div className="flex justify-between text-slate-300">
-                        <span>🛡️ 국방규제 완화</span>
-                        <span className="font-mono font-bold text-teal-300">{siteFeasibilityResult.suitabilityScorecard.regulatoryScore}/25</span>
-                      </div>
-                      <div className="w-full h-1 bg-slate-800 rounded-full overflow-hidden">
-                        <div className="h-full bg-teal-400 rounded-full" style={{ width: `${(siteFeasibilityResult.suitabilityScorecard.regulatoryScore / 25) * 100}%` }} />
-                      </div>
-                    </div>
-                    {/* 기반 인프라 */}
-                    <div className="space-y-0.5">
-                      <div className="flex justify-between text-slate-300">
-                        <span>⚡ 기반 인프라</span>
-                        <span className="font-mono font-bold text-blue-300">{siteFeasibilityResult.suitabilityScorecard.infraScore}/25</span>
-                      </div>
-                      <div className="w-full h-1 bg-slate-800 rounded-full overflow-hidden">
-                        <div className="h-full bg-blue-400 rounded-full" style={{ width: `${(siteFeasibilityResult.suitabilityScorecard.infraScore / 25) * 100}%` }} />
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* 입지 하이라이트 요약 태그 */}
-                  {siteFeasibilityResult.suitabilityScorecard.highlights && (
-                    <div className="flex flex-wrap gap-1 pt-1 border-t border-slate-800/60">
-                      {siteFeasibilityResult.suitabilityScorecard.highlights.map((item: string, idx: number) => (
-                        <span key={idx} className="text-[8.5px] px-1.5 py-0.5 rounded bg-cyan-950/40 text-cyan-200/90 border border-cyan-800/30">
-                          ✓ {item}
-                        </span>
-                      ))}
-                    </div>
-                  )}
+              {siteFeasibilityResult.earthworkCostKrw != null && (
+                <div className="flex justify-between p-2 rounded bg-[#0b1610] border border-[#1f3525]">
+                  <span className="text-slate-400">부지정지 토공비 <span className="text-[11px]">(㎥당 22,000원 가정)</span></span>
+                  <span className="font-mono font-bold text-slate-100">약 {siteFeasibilityResult.earthworkCostKrw.toLocaleString()}억원</span>
                 </div>
               )}
-
-              {/* 핵심 경제성 & 파급효과 지표 (B/C, CAPEX, 일자리, 토공비 연동) */}
-              <div className="grid grid-cols-2 gap-1.5">
-                <div className="p-2 rounded-lg bg-[#0a1711] border border-[#1b3a26] space-y-0.5">
-                  <span className="text-slate-400 block text-[9px] flex items-center justify-between">
-                    <span>편익비용비 (B/C Ratio)</span>
-                    <span className="text-[8.5px] font-bold text-emerald-400">
-                      {(siteFeasibilityResult.activeScenarioData?.bcRatio || 1.35) >= 1.0 ? '타당성 우수' : '보통'}
-                    </span>
-                  </span>
-                  <div className="flex items-baseline gap-1">
-                    <span className="font-mono font-extrabold text-base text-emerald-300">
-                      {siteFeasibilityResult.activeScenarioData?.bcRatio || 1.35}
-                    </span>
-                    <span className="text-[9px] text-slate-400 font-mono">
-                      (IRR {siteFeasibilityResult.activeScenarioData?.irrPercent || 8.4}%)
-                    </span>
-                  </div>
-                  <span className="text-[8.5px] text-slate-400 block font-mono">
-                    기준선 1.00 대비 +{Math.round(((siteFeasibilityResult.activeScenarioData?.bcRatio || 1.35) - 1.0) * 100)}%
-                  </span>
-                </div>
-
-                <div className="p-2 rounded-lg bg-[#0a1711] border border-[#1b3a26] space-y-0.5">
-                  <span className="text-slate-400 block text-[9px] flex items-center justify-between">
-                    <span>추정 총사업비 (CAPEX)</span>
-                    <span className="text-[8.5px] text-cyan-400 font-mono">민자·재정 복합</span>
-                  </span>
-                  <div className="flex items-baseline gap-1">
-                    <span className="font-mono font-extrabold text-base text-cyan-300">
-                      {siteFeasibilityResult.activeScenarioData?.estimatedCapexKrw?.toLocaleString() || '1,850'}
-                    </span>
-                    <span className="text-[9.5px] text-slate-300">억원</span>
-                  </div>
-                  <span className="text-[8.5px] text-amber-300/90 block font-mono">
-                    토공비 연동: {siteFeasibilityResult.earthworkCostKrw ? `${siteFeasibilityResult.earthworkCostKrw.toLocaleString()}억원` : '산출중'}
-                  </span>
-                </div>
-
-                <div className="p-2 rounded-lg bg-[#0a1711] border border-[#1b3a26] space-y-0.5">
-                  <span className="text-slate-400 block text-[9px]">고용 유발 효과</span>
-                  <div className="flex items-baseline gap-1">
-                    <span className="font-mono font-extrabold text-base text-cyan-200">
-                      {siteFeasibilityResult.activeScenarioData?.jobCreation?.toLocaleString() || siteFeasibilityResult.employmentPop.toLocaleString()}
-                    </span>
-                    <span className="text-[9.5px] text-slate-300">명</span>
-                  </div>
-                  <span className="text-[8.5px] text-slate-400 block">직접·간접 고용 합산</span>
-                </div>
-
-                <div className="p-2 rounded-lg bg-[#0a1711] border border-[#1b3a26] space-y-0.5">
-                  <span className="text-slate-400 block text-[9px]">연간 경제파급효과</span>
-                  <div className="flex items-baseline gap-1">
-                    <span className="font-mono font-extrabold text-base text-emerald-200">
-                      {siteFeasibilityResult.activeScenarioData?.annualEconomicOutputKrw?.toLocaleString() || '1,280'}
-                    </span>
-                    <span className="text-[9.5px] text-slate-300">억원/년</span>
-                  </div>
-                  <span className="text-[8.5px] text-slate-400 block font-mono">탄소저감 {siteFeasibilityResult.activeScenarioData?.carbonReductionTonsYear?.toLocaleString() || 850}t/yr</span>
-                </div>
-              </div>
 
               {/* 대지면적 & 건축/연면적 현황 */}
               <div className="grid grid-cols-2 gap-1.5">
                 <div className="p-1.5 rounded bg-[#0b1610] border border-[#1f3525]">
-                  <span className="text-slate-400 block text-[9px]">부지 총면적</span>
+                  <span className="text-slate-400 block text-[11px]">부지 총면적</span>
                   <span className="font-mono font-bold text-slate-200">
                     {siteFeasibilityResult.siteAreaSqm.toLocaleString()} ㎡
                   </span>
-                  <span className="text-[8.5px] text-slate-400 block">
+                  <span className="text-[11px] text-slate-400 block">
                     약 {siteFeasibilityResult.siteAreaPyeong.toLocaleString()} 평
                   </span>
                 </div>
                 <div className="p-1.5 rounded bg-[#0b1610] border border-[#1f3525]">
-                  <span className="text-slate-400 block text-[9px]">배치 건축 / 연면적</span>
+                  <span className="text-slate-400 block text-[11px]">배치 건축 / 연면적</span>
                   <span className="font-mono font-bold text-cyan-300">
                     {siteFeasibilityResult.totalFootprintSqm.toLocaleString()} ㎡
                   </span>
-                  <span className="text-[8.5px] text-slate-400 block font-mono">
+                  <span className="text-[11px] text-slate-400 block font-mono">
                     연면적: {siteFeasibilityResult.totalGrossFloorAreaSqm.toLocaleString()} ㎡
                   </span>
                 </div>
@@ -2676,39 +2532,39 @@ export const ControlPanel: React.FC = () => {
               <div className="grid grid-cols-2 gap-1.5">
                 <div className="p-2 rounded bg-[#0b1610] border border-[#1f3525] space-y-1">
                   <div className="flex items-center justify-between">
-                    <span className="text-slate-400 text-[9.5px]">계획 건폐율(BCR)</span>
+                    <span className="text-slate-400 text-[11px]">계획 건폐율(BCR)</span>
                     <span className="font-mono font-bold text-emerald-400">
                       {siteFeasibilityResult.achievedBcr}%
                     </span>
                   </div>
                   <div className="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
                     <div
-                      className={`h-full ${siteFeasibilityResult.achievedBcr <= siteFeasibilityResult.legalMaxBcr ? 'bg-emerald-500' : 'bg-rose-500'}`}
-                      style={{ width: `${Math.min(100, (siteFeasibilityResult.achievedBcr / siteFeasibilityResult.legalMaxBcr) * 100)}%` }}
+                      className={`h-full ${siteFeasibilityResult.legalMaxBcr == null || siteFeasibilityResult.achievedBcr <= siteFeasibilityResult.legalMaxBcr ? 'bg-emerald-500' : 'bg-rose-500'}`}
+                      style={{ width: `${Math.min(100, (siteFeasibilityResult.achievedBcr / (siteFeasibilityResult.legalMaxBcr ?? 100)) * 100)}%` }}
                     />
                   </div>
-                  <div className="flex justify-between text-[8.5px] text-slate-400 font-mono">
+                  <div className="flex justify-between text-[11px] text-slate-400 font-mono">
                     <span>배치 {siteFeasibilityResult.achievedBcr}%</span>
-                    <span>법정한도 {siteFeasibilityResult.legalMaxBcr}%</span>
+                    <span>법정한도 {siteFeasibilityResult.legalMaxBcr ?? '-'}%</span>
                   </div>
                 </div>
 
                 <div className="p-2 rounded bg-[#0b1610] border border-[#1f3525] space-y-1">
                   <div className="flex items-center justify-between">
-                    <span className="text-slate-400 text-[9.5px]">계획 용적률(FAR)</span>
+                    <span className="text-slate-400 text-[11px]">계획 용적률(FAR)</span>
                     <span className="font-mono font-bold text-cyan-400">
                       {siteFeasibilityResult.achievedFar}%
                     </span>
                   </div>
                   <div className="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
                     <div
-                      className={`h-full ${siteFeasibilityResult.achievedFar <= siteFeasibilityResult.legalMaxFar ? 'bg-cyan-500' : 'bg-rose-500'}`}
-                      style={{ width: `${Math.min(100, (siteFeasibilityResult.achievedFar / siteFeasibilityResult.legalMaxFar) * 100)}%` }}
+                      className={`h-full ${siteFeasibilityResult.legalMaxFar == null || siteFeasibilityResult.achievedFar <= siteFeasibilityResult.legalMaxFar ? 'bg-cyan-500' : 'bg-rose-500'}`}
+                      style={{ width: `${Math.min(100, (siteFeasibilityResult.achievedFar / (siteFeasibilityResult.legalMaxFar ?? 100)) * 100)}%` }}
                     />
                   </div>
-                  <div className="flex justify-between text-[8.5px] text-slate-400 font-mono">
+                  <div className="flex justify-between text-[11px] text-slate-400 font-mono">
                     <span>배치 {siteFeasibilityResult.achievedFar}%</span>
-                    <span>법정한도 {siteFeasibilityResult.legalMaxFar}%</span>
+                    <span>법정한도 {siteFeasibilityResult.legalMaxFar ?? '-'}%</span>
                   </div>
                 </div>
               </div>
@@ -2722,14 +2578,12 @@ export const ControlPanel: React.FC = () => {
                     className="w-full flex items-center justify-between cursor-pointer"
                     aria-expanded={isRooftopSolarOpen}
                   >
-                    <span className="font-bold text-slate-200 flex items-center gap-1.5 text-[10px]">
+                    <span className="font-bold text-slate-200 flex items-center gap-1.5 text-[11px]">
                       <Sun className="w-3.5 h-3.5 text-amber-400" />
                       3D 옥상 일조권 & 신재생에너지 발전 잠재량
                     </span>
                     <span className="flex items-center gap-1">
-                      <span className="px-1.5 py-0.2 rounded text-[8.5px] font-extrabold bg-emerald-950 text-emerald-300 border border-emerald-600/60">
-                        자립률 {siteFeasibilityResult.solarPotential.selfSufficiencyRate}%
-                      </span>
+                      
                       {isRooftopSolarOpen ? (
                         <ChevronDown className="w-3.5 h-3.5 text-amber-400" />
                       ) : (
@@ -2738,27 +2592,27 @@ export const ControlPanel: React.FC = () => {
                     </span>
                   </button>
                   {isRooftopSolarOpen && (
-                  <div className="grid grid-cols-2 gap-1.5 text-[9px]">
+                  <div className="grid grid-cols-2 gap-1.5 text-[11px]">
                     <div className="p-1 rounded bg-[#0b1b11] border border-[#1b3b27]">
-                      <span className="text-slate-400 block text-[8.5px]">옥상 태양광 유효면적</span>
+                      <span className="text-slate-400 block text-[11px]">옥상 태양광 유효면적</span>
                       <span className="font-mono font-bold text-cyan-300 text-xs">
                         {siteFeasibilityResult.solarPotential.rooftopSolarAreaSqm.toLocaleString()} ㎡
                       </span>
                     </div>
                     <div className="p-1 rounded bg-[#0b1b11] border border-[#1b3b27]">
-                      <span className="text-slate-400 block text-[8.5px]">연간 발전량</span>
+                      <span className="text-slate-400 block text-[11px]">연간 발전량</span>
                       <span className="font-mono font-bold text-emerald-300 text-xs">
                         {siteFeasibilityResult.solarPotential.annualGenerationMwh.toLocaleString()} MWh/년
                       </span>
                     </div>
                     <div className="p-1 rounded bg-[#0b1b11] border border-[#1b3b27]">
-                      <span className="text-slate-400 block text-[8.5px]">온실가스 감축량</span>
+                      <span className="text-slate-400 block text-[11px]">온실가스 감축량</span>
                       <span className="font-mono font-bold text-teal-300 text-xs">
                         {siteFeasibilityResult.solarPotential.carbonReductionTons.toLocaleString()} tCO2/년
                       </span>
                     </div>
                     <div className="p-1 rounded bg-[#0b1b11] border border-[#1b3b27]">
-                      <span className="text-slate-400 block text-[8.5px]">연간 전력 편익</span>
+                      <span className="text-slate-400 block text-[11px]">연간 전력 편익</span>
                       <span className="font-mono font-bold text-amber-300 text-xs">
                         약 {siteFeasibilityResult.solarPotential.annualRevenueKrw.toLocaleString()} 억원/년
                       </span>
@@ -2769,7 +2623,7 @@ export const ControlPanel: React.FC = () => {
               )}
 
               {/* 검토 요약 문장 */}
-              <div className="p-2 rounded bg-[#0a120d] border border-[#1d3022] text-[9.5px] text-slate-300 leading-relaxed">
+              <div className="p-2 rounded bg-[#0a120d] border border-[#1d3022] text-[11px] text-slate-300 leading-relaxed">
                 {siteFeasibilityResult.summary}
               </div>
 
@@ -2778,7 +2632,7 @@ export const ControlPanel: React.FC = () => {
                 <button
                   type="button"
                   onClick={handleCopyBriefingStatement}
-                  className="px-2.5 py-1.5 rounded-lg bg-cyan-950/80 hover:bg-cyan-900 border border-cyan-700/60 text-cyan-200 hover:text-white transition-all flex items-center justify-center gap-1.5 shadow-sm font-semibold text-[10px]"
+                  className="px-2.5 py-1.5 rounded-lg bg-cyan-950/80 hover:bg-cyan-900 border border-cyan-700/60 text-cyan-200 hover:text-white transition-all flex items-center justify-center gap-1.5 shadow-sm font-semibold text-[11px]"
                 >
                   {copiedBriefing ? (
                     <>
@@ -2796,7 +2650,7 @@ export const ControlPanel: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => triggerSlidePackExport()}
-                  className="px-2.5 py-1.5 rounded-lg bg-gradient-to-r from-emerald-900 to-teal-900 hover:from-emerald-800 hover:to-teal-800 border border-emerald-600/60 text-emerald-100 hover:text-white transition-all flex items-center justify-center gap-1.5 shadow-sm font-semibold text-[10px]"
+                  className="px-2.5 py-1.5 rounded-lg bg-gradient-to-r from-emerald-900 to-teal-900 hover:from-emerald-800 hover:to-teal-800 border border-emerald-600/60 text-emerald-100 hover:text-white transition-all flex items-center justify-center gap-1.5 shadow-sm font-semibold text-[11px]"
                 >
                   <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-300" />
                   <span>SlidePack PPTX 생성</span>
@@ -2819,18 +2673,18 @@ export const ControlPanel: React.FC = () => {
                 <ShieldAlert className="w-4 h-4 text-rose-400" />
                 국방 규제 & 비행안전 심층 분석
               </h2>
-          <span className="text-[10px] text-slate-400 font-mono">
+          <span className="text-[11px] text-slate-400 font-mono">
             {completedPolygon ? '분석 완료' : '부지 대기'}
           </span>
         </div>
 
         {!completedPolygon ? (
           <div className="p-3 rounded-lg bg-[#18201b] border border-[#29352c] text-center space-y-1.5">
-            <ShieldAlert className="w-5 h-5 text-slate-500 mx-auto" />
+            <ShieldAlert className="w-5 h-5 text-slate-400 mx-auto" />
             <div className="text-[11px] font-medium text-slate-300">
               부지 구역을 지정하면 규제 판정이 실행됩니다
             </div>
-            <p className="text-[10px] text-slate-500 leading-relaxed">
+            <p className="text-[11px] text-slate-400 leading-relaxed">
               상단 드로잉, 면적 스탬프 또는 좌표 입력으로 부지를 생성하면 토지이용계획에 등록된 군사시설보호구역·비행안전구역과 그 밖의 행위제한을 조회합니다.
             </p>
           </div>
@@ -2843,11 +2697,11 @@ export const ControlPanel: React.FC = () => {
             {/* 1) 군사시설보호구역 3단 분류 판정 요약 카드 */}
             <div className="p-3 rounded-lg bg-[#18201b] border border-[#29352c] space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-[10px] uppercase font-bold text-slate-400">
+                <span className="text-[11px] uppercase font-bold text-slate-400">
                   군사 관련 지정 (토지이용계획)
                 </span>
                 <span
-                  className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
+                  className={`text-[11px] font-bold px-2 py-0.5 rounded-full border ${
                     defenseAnalysisResult.badgeVariant === 'rose'
                       ? 'bg-rose-950/80 border-rose-600/80 text-rose-300'
                       : defenseAnalysisResult.badgeVariant === 'amber'
@@ -2876,7 +2730,7 @@ export const ControlPanel: React.FC = () => {
                 <span>{defenseAnalysisResult.zoneName}</span>
               </div>
               {defenseAnalysisResult.findings.length > 0 && (
-                <ul className="space-y-0.5 text-[10px] text-slate-300 max-h-40 overflow-y-auto">
+                <ul className="space-y-0.5 text-[11px] text-slate-300 max-h-40 overflow-y-auto">
                   {defenseAnalysisResult.findings.map((f) => (
                     <li key={f.name}>
                       <span className={f.stance === 'negative' ? 'text-rose-300 font-semibold' : f.stance === 'positive' ? 'text-emerald-300 font-semibold' : 'text-amber-300 font-semibold'}>{f.name}</span>
@@ -2899,8 +2753,8 @@ export const ControlPanel: React.FC = () => {
                     {defenseAnalysisResult.jurisdiction}
                   </span>
                 </div>
-                <div className="pt-1 text-[10px] text-slate-400 leading-tight border-t border-[#1e2720]">
-                  💡 {defenseAnalysisResult.feasibilityDescription}
+                <div className="pt-1 text-[11px] text-slate-400 leading-tight border-t border-[#1e2720]">
+                  {defenseAnalysisResult.feasibilityDescription}
                 </div>
               </div>
 
@@ -2909,7 +2763,7 @@ export const ControlPanel: React.FC = () => {
                 {defenseAnalysisResult.keyCheckpoints.map((cp, idx) => (
                   <div
                     key={idx}
-                    className="p-1.5 rounded bg-[#131a15] border border-[#202c22] text-[10px] flex flex-col"
+                    className="p-1.5 rounded bg-[#131a15] border border-[#202c22] text-[11px] flex flex-col"
                   >
                     <span className="text-slate-400">{cp.label}</span>
                     <span
@@ -2967,7 +2821,7 @@ export const ControlPanel: React.FC = () => {
                 <button
                   type="button"
                   onClick={handleCopyOpinionDraft}
-                  className="px-2 py-1 rounded bg-[#202b23] hover:bg-[#2a3a2e] border border-[#2d3d31] text-[10px] font-semibold text-emerald-300 flex items-center gap-1 transition-all shadow-sm active:scale-95"
+                  className="px-2 py-1 rounded bg-[#202b23] hover:bg-[#2a3a2e] border border-[#2d3d31] text-[11px] font-semibold text-emerald-300 flex items-center gap-1 transition-all shadow-sm active:scale-95"
                 >
                   {copiedDraft ? (
                     <>
@@ -2988,10 +2842,10 @@ export const ControlPanel: React.FC = () => {
                   readOnly
                   value={defenseAnalysisResult.officialOpinionDraft}
                   rows={6}
-                  className="w-full bg-[#101512] border border-[#212b23] rounded p-2 text-[10px] font-mono text-slate-300 leading-relaxed resize-none focus:outline-none focus:border-emerald-500/50 selection:bg-emerald-800 selection:text-white"
+                  className="w-full bg-[#101512] border border-[#212b23] rounded p-2 text-[11px] font-mono text-slate-300 leading-relaxed resize-none focus:outline-none focus:border-emerald-500/50 selection:bg-emerald-800 selection:text-white"
                 />
               </div>
-              <p className="text-[10px] text-slate-500">
+              <p className="text-[11px] text-slate-400">
                 자동 작성한 초안입니다. 제출 전 토지이용계획확인서로 확인하세요.
               </p>
             </div>
@@ -3006,7 +2860,7 @@ export const ControlPanel: React.FC = () => {
             <ShieldCheck className="w-4 h-4 text-teal-400" />
             국방 경계 센서 & UAV 정찰 시뮬레이터
           </h2>
-          <span className="text-[10px] text-teal-300 font-mono bg-teal-950/80 px-2 py-0.5 rounded border border-teal-700/60 font-semibold">
+          <span className="text-[11px] text-teal-300 font-mono bg-teal-950/80 px-2 py-0.5 rounded border border-teal-700/60 font-semibold">
             DEFENSE 3D
           </span>
         </div>
@@ -3022,7 +2876,7 @@ export const ControlPanel: React.FC = () => {
                 <span className="text-xs font-bold text-slate-100 block">
                   3D 레이더 센서 콘 (Sensor FOV)
                 </span>
-                <span className="text-[10px] text-teal-300/80 block">
+                <span className="text-[11px] text-teal-300/80 block">
                   초소/CCTV 시계 Frustum & 펄스 스캔
                 </span>
               </div>
@@ -3043,14 +2897,14 @@ export const ControlPanel: React.FC = () => {
           {/* 화각 및 반경 설정 옵션 */}
           <div className="grid grid-cols-2 gap-2 text-xs pt-1 border-t border-teal-900/50">
             <div>
-              <span className="text-[10px] text-slate-400 block mb-1">수평 감시 화각 (FOV)</span>
+              <span className="text-[11px] text-slate-400 block mb-1">수평 감시 화각 (FOV)</span>
               <div className="flex gap-1">
                 {[60, 90, 120].map((deg) => (
                   <button
                     key={deg}
                     type="button"
                     onClick={() => setSelectedSensorFov(deg as 60 | 90 | 120)}
-                    className={`flex-1 py-1 rounded text-[10px] font-bold border transition-all ${
+                    className={`flex-1 py-1 rounded text-[11px] font-bold border transition-all ${
                       selectedSensorFov === deg
                         ? 'bg-teal-600 border-teal-400 text-white'
                         : 'bg-[#183024] border-teal-900/60 text-teal-300 hover:bg-[#204030]'
@@ -3062,14 +2916,14 @@ export const ControlPanel: React.FC = () => {
               </div>
             </div>
             <div>
-              <span className="text-[10px] text-slate-400 block mb-1">감시 유효 반경 (RNG)</span>
+              <span className="text-[11px] text-slate-400 block mb-1">감시 유효 반경 (RNG)</span>
               <div className="flex gap-1">
                 {[200, 300, 500].map((rng) => (
                   <button
                     key={rng}
                     type="button"
                     onClick={() => setSelectedSensorRange(rng)}
-                    className={`flex-1 py-1 rounded text-[10px] font-bold border transition-all ${
+                    className={`flex-1 py-1 rounded text-[11px] font-bold border transition-all ${
                       selectedSensorRange === rng
                         ? 'bg-teal-600 border-teal-400 text-white'
                         : 'bg-[#183024] border-teal-900/60 text-teal-300 hover:bg-[#204030]'
@@ -3085,12 +2939,12 @@ export const ControlPanel: React.FC = () => {
           {/* 등록된 센서 목록 */}
           {surveillanceSensors.length > 0 && (
             <div className="space-y-1.5 pt-1.5 border-t border-teal-900/50">
-              <div className="flex items-center justify-between text-[10px] text-slate-400">
+              <div className="flex items-center justify-between text-[11px] text-slate-400">
                 <span>배치된 감시 센서 ({surveillanceSensors.length}기)</span>
                 <button
                   type="button"
                   onClick={clearSurveillanceSensors}
-                  className="text-rose-400 hover:text-rose-300 text-[9.5px] hover:underline"
+                  className="text-rose-400 hover:text-rose-300 text-[11px] hover:underline"
                 >
                   전체 삭제
                 </button>
@@ -3099,7 +2953,7 @@ export const ControlPanel: React.FC = () => {
                 {surveillanceSensors.map((sensor, idx) => (
                   <div
                     key={sensor.id}
-                    className="p-1.5 rounded bg-[#0b1712] border border-teal-900/60 flex items-center justify-between text-[10px]"
+                    className="p-1.5 rounded bg-[#0b1712] border border-teal-900/60 flex items-center justify-between text-[11px]"
                   >
                     <div className="flex items-center gap-1.5">
                       <span className="w-1.5 h-1.5 rounded-full bg-teal-400 animate-pulse" />
@@ -3137,7 +2991,7 @@ export const ControlPanel: React.FC = () => {
                 <span className="text-xs font-bold text-slate-100 block">
                   UAV 3D 정찰 비행 시뮬레이터
                 </span>
-                <span className="text-[10px] text-emerald-300/80 block">
+                <span className="text-[11px] text-emerald-300/80 block">
                   부지 외곽 순찰 비행 & FPV 관측 시점
                 </span>
               </div>
@@ -3157,12 +3011,12 @@ export const ControlPanel: React.FC = () => {
             <div className="space-y-2 pt-1 border-t border-emerald-900/50 animate-fade-in text-xs">
               {/* 관측 뷰포트 전환 */}
               <div className="flex items-center justify-between">
-                <span className="text-[10.5px] text-slate-300 font-medium">카메라 관측 시점</span>
+                <span className="text-[11px] text-slate-300 font-medium">카메라 관측 시점</span>
                 <div className="flex gap-1 bg-[#091711] p-0.5 rounded-lg border border-emerald-700/50">
                   <button
                     type="button"
                     onClick={() => setUavCameraMode('orbit')}
-                    className={`px-2 py-0.5 rounded text-[10px] font-bold transition-all ${
+                    className={`px-2 py-0.5 rounded text-[11px] font-bold transition-all ${
                       uavFlight.cameraMode === 'orbit'
                         ? 'bg-emerald-600 text-white shadow-sm'
                         : 'text-emerald-300 hover:text-white'
@@ -3173,7 +3027,7 @@ export const ControlPanel: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setUavCameraMode('fpv')}
-                    className={`px-2 py-0.5 rounded text-[10px] font-bold transition-all ${
+                    className={`px-2 py-0.5 rounded text-[11px] font-bold transition-all ${
                       uavFlight.cameraMode === 'fpv'
                         ? 'bg-emerald-600 text-white shadow-sm'
                         : 'text-emerald-300 hover:text-white'
@@ -3185,13 +3039,13 @@ export const ControlPanel: React.FC = () => {
               </div>
 
               {/* 속도 및 고도 조절 */}
-              <div className="grid grid-cols-2 gap-2 text-[10px]">
+              <div className="grid grid-cols-2 gap-2 text-[11px]">
                 <div className="space-y-1">
                   <div className="flex justify-between text-slate-300 font-mono">
                     <span>비행 속도</span>
                     <span className="font-bold text-cyan-300">{uavFlight.speedKmh} km/h</span>
                   </div>
-                  <input
+                  <input aria-label="비행 속도"
                     type="range"
                     min={20}
                     max={80}
@@ -3206,7 +3060,7 @@ export const ControlPanel: React.FC = () => {
                     <span>대지 고도 (AGL)</span>
                     <span className="font-bold text-amber-300">{uavFlight.altitudeMeters} m</span>
                   </div>
-                  <input
+                  <input aria-label="비행 고도(지면 기준)"
                     type="range"
                     min={40}
                     max={150}
@@ -3218,8 +3072,8 @@ export const ControlPanel: React.FC = () => {
                 </div>
               </div>
 
-              <div className="text-[9.5px] text-emerald-200/80 bg-emerald-950/40 p-2 rounded border border-emerald-800/30 leading-relaxed">
-                💡 베지에 순찰 궤도를 따라 고속 회전 프로펠러와 Bank Turn 선회가 적용된 드론이 비행하며, 1인칭 FPV 모드 시 밀리터리 HUD 조준경이 활성화됩니다.
+              <div className="text-[11px] text-emerald-200/80 bg-emerald-950/40 p-2 rounded border border-emerald-800/30 leading-relaxed">
+                베지에 순찰 궤도를 따라 고속 회전 프로펠러와 Bank Turn 선회가 적용된 드론이 비행하며, 1인칭 FPV 모드 시 밀리터리 HUD 조준경이 활성화됩니다.
               </div>
             </div>
           )}
@@ -3233,7 +3087,7 @@ export const ControlPanel: React.FC = () => {
             <Target className="w-4 h-4 text-cyan-400" />
             3D 전술 탐지 돔 & 보안 펜스 & LOS
           </h2>
-          <span className="text-[10px] text-cyan-300 font-mono bg-cyan-950/80 px-2 py-0.5 rounded border border-cyan-700/60 font-semibold">
+          <span className="text-[11px] text-cyan-300 font-mono bg-cyan-950/80 px-2 py-0.5 rounded border border-cyan-700/60 font-semibold">
             DEFENSE 3D
           </span>
         </div>
@@ -3249,7 +3103,7 @@ export const ControlPanel: React.FC = () => {
                 <span className="text-xs font-bold text-slate-100 block">
                   3D 전술 탐지 돔 (Threat Dome)
                 </span>
-                <span className="text-[10px] text-cyan-300/80 block">
+                <span className="text-[11px] text-cyan-300/80 block">
                   반구형 레이더 돔 & 360° 스위프 빔
                 </span>
               </div>
@@ -3279,7 +3133,7 @@ export const ControlPanel: React.FC = () => {
                       : `${threatDome.radiusMeters} m`}
                   </span>
                 </div>
-                <input
+                <input aria-label="탐지 반경"
                   type="range"
                   min={500}
                   max={10000}
@@ -3292,7 +3146,7 @@ export const ControlPanel: React.FC = () => {
                   }
                   className="w-full h-1 bg-slate-800 rounded appearance-none cursor-pointer accent-cyan-400"
                 />
-                <div className="flex justify-between text-[9px] text-slate-500 font-mono">
+                <div className="flex justify-between text-[11px] text-slate-400 font-mono">
                   <span>500m</span>
                   <span>3km</span>
                   <span>5km</span>
@@ -3313,7 +3167,7 @@ export const ControlPanel: React.FC = () => {
                       elevation: elev,
                     });
                   }}
-                  className="flex-1 py-1 px-2 rounded bg-cyan-950/80 hover:bg-cyan-900 text-cyan-300 text-[10px] font-semibold border border-cyan-800/60 transition-colors flex items-center justify-center gap-1"
+                  className="flex-1 py-1 px-2 rounded bg-cyan-950/80 hover:bg-cyan-900 text-cyan-300 text-[11px] font-semibold border border-cyan-800/60 transition-colors flex items-center justify-center gap-1"
                 >
                   <Crosshair className="w-3 h-3" />
                   {polygonCenter ? '부지 중심으로 이동' : '현재 화면 중심으로 이동'}
@@ -3321,7 +3175,7 @@ export const ControlPanel: React.FC = () => {
               </div>
 
               {/* 색상 선택 */}
-              <div className="flex items-center justify-between text-[10.5px]">
+              <div className="flex items-center justify-between text-[11px]">
                 <span className="text-slate-400">돔 테마 색상</span>
                 <div className="flex items-center gap-1.5">
                   {[
@@ -3346,8 +3200,8 @@ export const ControlPanel: React.FC = () => {
                 </div>
               </div>
 
-              <div className="text-[9.5px] text-cyan-200/80 bg-cyan-950/40 p-2 rounded border border-cyan-800/30 leading-relaxed">
-                💡 3D 반구 와이어프레임 표면 및 바닥 4단 등간격 거리 링(25/50/75/100%)과 함께 360° 회전 스위프 빔과 중심 펄스가 가동됩니다.
+              <div className="text-[11px] text-cyan-200/80 bg-cyan-950/40 p-2 rounded border border-cyan-800/30 leading-relaxed">
+                3D 반구 와이어프레임 표면 및 바닥 4단 등간격 거리 링(25/50/75/100%)과 함께 360° 회전 스위프 빔과 중심 펄스가 가동됩니다.
               </div>
             </div>
           )}
@@ -3364,7 +3218,7 @@ export const ControlPanel: React.FC = () => {
                 <span className="text-xs font-bold text-slate-100 block">
                   3D 경계 보안벽 (Security Wall)
                 </span>
-                <span className="text-[10px] text-amber-300/80 block">
+                <span className="text-[11px] text-amber-300/80 block">
                   부지 외곽선 수직 네온 장벽 (3m~15m)
                 </span>
               </div>
@@ -3383,8 +3237,8 @@ export const ControlPanel: React.FC = () => {
           </div>
 
           {!completedPolygon ? (
-            <div className="p-2 rounded bg-amber-950/30 border border-amber-800/40 text-[10px] text-amber-300/90 leading-tight">
-              ⚠️ 부지 구역을 먼저 지정(드로잉/스탬프)하면 외곽선에 맞춰 3D 보안벽이 자동 생성됩니다.
+            <div className="p-2 rounded bg-amber-950/30 border border-amber-800/40 text-[11px] text-amber-300/90 leading-tight">
+              부지 구역을 먼저 지정(드로잉/스탬프)하면 외곽선에 맞춰 3D 보안벽이 자동 생성됩니다.
             </div>
           ) : securityWall.enabled ? (
             <div className="space-y-2.5 pt-1 border-t border-[#342e1d]">
@@ -3396,7 +3250,7 @@ export const ControlPanel: React.FC = () => {
                     {securityWall.heightMeters} m
                   </span>
                 </div>
-                <input
+                <input aria-label="장벽 높이"
                   type="range"
                   min={3}
                   max={15}
@@ -3409,7 +3263,7 @@ export const ControlPanel: React.FC = () => {
                   }
                   className="w-full h-1 bg-slate-800 rounded appearance-none cursor-pointer accent-amber-400"
                 />
-                <div className="flex justify-between text-[9px] text-slate-500 font-mono">
+                <div className="flex justify-between text-[11px] text-slate-400 font-mono">
                   <span>3m</span>
                   <span>6m (표준)</span>
                   <span>10m</span>
@@ -3425,7 +3279,7 @@ export const ControlPanel: React.FC = () => {
                     {securityWall.pulseSpeed.toFixed(1)}x
                   </span>
                 </div>
-                <input
+                <input aria-label="펄스 속도"
                   type="range"
                   min={0.1}
                   max={1.0}
@@ -3441,7 +3295,7 @@ export const ControlPanel: React.FC = () => {
               </div>
 
               {/* 색상 선택 */}
-              <div className="flex items-center justify-between text-[10.5px]">
+              <div className="flex items-center justify-between text-[11px]">
                 <span className="text-slate-400">장벽 테마 색상</span>
                 <div className="flex items-center gap-1.5">
                   {[
@@ -3466,8 +3320,8 @@ export const ControlPanel: React.FC = () => {
                 </div>
               </div>
 
-              <div className="text-[9.5px] text-amber-200/80 bg-amber-950/40 p-2 rounded border border-amber-800/30 leading-relaxed">
-                💡 동적 사선 군사 스트라이프(`/ / / /`)와 상향 펄스 그라데이션 및 상단 네온 라인이 지형 요철에 완벽히 밀착 밀봉됩니다.
+              <div className="text-[11px] text-amber-200/80 bg-amber-950/40 p-2 rounded border border-amber-800/30 leading-relaxed">
+                동적 사선 군사 스트라이프(`/ / / /`)와 상향 펄스 그라데이션 및 상단 네온 라인이 지형 요철에 완벽히 밀착 밀봉됩니다.
               </div>
             </div>
           ) : null}
@@ -3484,7 +3338,7 @@ export const ControlPanel: React.FC = () => {
                 <span className="text-xs font-bold text-slate-100 block">
                   3D 가시선 (LOS) 광선 추적
                 </span>
-                <span className="text-[10px] text-cyan-300/80 block">
+                <span className="text-[11px] text-cyan-300/80 block">
                   초소 A ↔ 목표 B 지형 차폐 물리 연산
                 </span>
               </div>
@@ -3502,7 +3356,7 @@ export const ControlPanel: React.FC = () => {
             </button>
           </div>
 
-          <div className="space-y-2 text-[10.5px]">
+          <div className="space-y-2 text-[11px]">
             {/* 상태 단계 안내 */}
             <div className="p-2 rounded bg-[#13242b] border border-[#1e3945] space-y-1">
               <div className="flex items-center justify-between">
@@ -3517,7 +3371,7 @@ export const ControlPanel: React.FC = () => {
                     : '분석 완료'}
                 </span>
               </div>
-              <div className="text-[9.5px] text-slate-400 leading-tight">
+              <div className="text-[11px] text-slate-400 leading-tight">
                 {!losAnalysis.pointA
                   ? '지도에서 관측점(초소/고지대)을 클릭하면 지표+2.5m 기준 광선이 시작됩니다.'
                   : !losAnalysis.pointB
@@ -3537,35 +3391,35 @@ export const ControlPanel: React.FC = () => {
                   }`}
                 >
                   <span>
-                    {losAnalysis.result.isClear ? '✅ 시계 확보 (Clear LOS)' : '⚠️ 시계 차단 (Blocked LOS)'}
+                    {losAnalysis.result.isClear ? '시계 확보 (Clear LOS)' : '시계 차단 (Blocked LOS)'}
                   </span>
-                  <span className="text-[10px] font-mono">
+                  <span className="text-[11px] font-mono">
                     {losAnalysis.result.samplingCount}개 샘플
                   </span>
                 </div>
 
-                <div className="grid grid-cols-2 gap-1.5 text-[10px] bg-[#12222a] p-2 rounded border border-[#1b3542] font-mono">
+                <div className="grid grid-cols-2 gap-1.5 text-[11px] bg-[#12222a] p-2 rounded border border-[#1b3542] font-mono">
                   <div>
-                    <span className="text-slate-400 block text-[9.5px]">직선 거리</span>
+                    <span className="text-slate-400 block text-[11px]">직선 거리</span>
                     <span className="text-slate-200 font-bold">
                       {losAnalysis.result.distanceMeters.toLocaleString()} m
                     </span>
                   </div>
                   <div>
-                    <span className="text-slate-400 block text-[9.5px]">수평 거리</span>
+                    <span className="text-slate-400 block text-[11px]">수평 거리</span>
                     <span className="text-slate-200 font-bold">
                       {losAnalysis.result.horizontalDistanceMeters.toLocaleString()} m
                     </span>
                   </div>
                   <div>
-                    <span className="text-slate-400 block text-[9.5px]">고도차</span>
+                    <span className="text-slate-400 block text-[11px]">고도차</span>
                     <span className="text-slate-200 font-bold">
                       {losAnalysis.result.elevationDiffMeters > 0 ? '+' : ''}
                       {losAnalysis.result.elevationDiffMeters} m
                     </span>
                   </div>
                   <div>
-                    <span className="text-slate-400 block text-[9.5px]">시점/종점 표고</span>
+                    <span className="text-slate-400 block text-[11px]">시점/종점 표고</span>
                     <span className="text-slate-200 font-bold">
                       {losAnalysis.pointA?.elevation}m → {losAnalysis.pointB?.elevation}m
                     </span>
@@ -3573,14 +3427,14 @@ export const ControlPanel: React.FC = () => {
                 </div>
 
                 {losAnalysis.result.blockedPoint && (
-                  <div className="p-2 rounded bg-rose-950/40 border border-rose-800/40 text-[10px] text-rose-200 space-y-0.5">
+                  <div className="p-2 rounded bg-rose-950/40 border border-rose-800/40 text-[11px] text-rose-200 space-y-0.5">
                     <div className="font-bold flex justify-between">
                       <span>차단 능선 표고</span>
                       <span className="font-mono">
                         EL. {losAnalysis.result.blockedPoint.elevation} m
                       </span>
                     </div>
-                    <div className="flex justify-between text-slate-300 text-[9.5px]">
+                    <div className="flex justify-between text-slate-300 text-[11px]">
                       <span>A점으로부터 거리</span>
                       <span className="font-mono">
                         {losAnalysis.result.blockedPoint.distanceFromA.toLocaleString()} m
@@ -3609,7 +3463,7 @@ export const ControlPanel: React.FC = () => {
             <Disc className="w-4 h-4" />
             정량 반경 분석 (Buffer Rings)
           </h2>
-          <span className="text-[10px] text-emerald-400 font-mono">Turf.js</span>
+          <span className="text-[11px] text-emerald-400 font-mono">Turf.js</span>
         </div>
 
         <div className="space-y-2 text-xs">
@@ -3620,7 +3474,7 @@ export const ControlPanel: React.FC = () => {
               <span className="w-3 h-3 rounded-full border border-emerald-400 bg-emerald-500/30 inline-block flex-shrink-0" />
               <div>
                 <span className="text-slate-200 font-medium">500m 반경</span>
-                <span className="text-[10px] text-slate-400 ml-1.5">(도보권)</span>
+                <span className="text-[11px] text-slate-400 ml-1.5">(도보권)</span>
               </div>
             </div>
             <div className="relative inline-flex items-center shrink-0">
@@ -3641,7 +3495,7 @@ export const ControlPanel: React.FC = () => {
               <span className="w-3 h-3 rounded-full border border-amber-400 bg-amber-500/30 inline-block flex-shrink-0" />
               <div>
                 <span className="text-slate-200 font-medium">1.0km 반경</span>
-                <span className="text-[10px] text-slate-400 ml-1.5">(기본 생활권)</span>
+                <span className="text-[11px] text-slate-400 ml-1.5">(기본 생활권)</span>
               </div>
             </div>
             <div className="relative inline-flex items-center shrink-0">
@@ -3662,7 +3516,7 @@ export const ControlPanel: React.FC = () => {
               <span className="w-3 h-3 rounded-full border border-indigo-400 bg-indigo-500/30 inline-block flex-shrink-0" />
               <div>
                 <span className="text-slate-200 font-medium">2.0km 반경</span>
-                <span className="text-[10px] text-slate-400 ml-1.5">(차량 접근권)</span>
+                <span className="text-[11px] text-slate-400 ml-1.5">(차량 접근권)</span>
               </div>
             </div>
             <div className="relative inline-flex items-center shrink-0">
@@ -3721,7 +3575,7 @@ export const ControlPanel: React.FC = () => {
               {terrainExaggeration.toFixed(1)}x
             </span>
           </div>
-          <input
+          <input aria-label="지형 고저차 배율"
             type="range"
             min="1.0"
             max="2.5"
@@ -3738,7 +3592,7 @@ export const ControlPanel: React.FC = () => {
             <label className="text-[11px] font-semibold text-slate-300">
               베이스맵 스타일 원클릭 전환 (4종)
             </label>
-            <span className="text-[10px] text-emerald-400 font-mono">레이어 100% 보존</span>
+            <span className="text-[11px] text-emerald-400 font-mono">레이어 100% 보존</span>
           </div>
 
           <div className="grid grid-cols-2 gap-2">
@@ -3756,7 +3610,7 @@ export const ControlPanel: React.FC = () => {
                 <span className="w-2 h-2 rounded-full bg-emerald-400"></span>
                 <span>🇰🇷 V-World 항공실사</span>
               </div>
-              <span className="text-[9px] opacity-75 font-normal">국토부 고해상도 정사영상</span>
+              <span className="text-[11px] opacity-75 font-normal">국토부 고해상도 정사영상</span>
             </button>
 
             {/* 2. Google 위성/하이브리드 */}
@@ -3771,9 +3625,9 @@ export const ControlPanel: React.FC = () => {
             >
               <div className="flex items-center space-x-1.5">
                 <span className="w-2 h-2 rounded-full bg-cyan-400"></span>
-                <span>🌍 Google 위성/하이브리드</span>
+                <span>Google 위성/하이브리드</span>
               </div>
-              <span className="text-[9px] opacity-75 font-normal">선택 시에만 사용 · 다음 접속은 V-World</span>
+              <span className="text-[11px] opacity-75 font-normal">선택 시에만 사용 · 다음 접속은 V-World</span>
             </button>
 
             {/* 3. V-World 일반/클린 벡터 맵 */}
@@ -3788,9 +3642,9 @@ export const ControlPanel: React.FC = () => {
             >
               <div className="flex items-center space-x-1.5">
                 <span className="w-2 h-2 rounded-full bg-blue-400"></span>
-                <span>🗺️ V-World 일반/클린</span>
+                <span>V-World 일반/클린</span>
               </div>
-              <span className="text-[9px] opacity-75 font-normal">보고서 브리핑 클린 벡터</span>
+              <span className="text-[11px] opacity-75 font-normal">보고서 브리핑 클린 벡터</span>
             </button>
 
             {/* 4. Google 로드맵 */}
@@ -3805,9 +3659,9 @@ export const ControlPanel: React.FC = () => {
             >
               <div className="flex items-center space-x-1.5">
                 <span className="w-2 h-2 rounded-full bg-amber-400"></span>
-                <span>🛣️ Google 로드맵</span>
+                <span>Google 로드맵</span>
               </div>
-              <span className="text-[9px] opacity-75 font-normal">상세 도로망 및 지명 벡터</span>
+              <span className="text-[11px] opacity-75 font-normal">상세 도로망 및 지명 벡터</span>
             </button>
           </div>
         </div>
@@ -3820,7 +3674,7 @@ export const ControlPanel: React.FC = () => {
             <Activity className="w-4 h-4 text-emerald-400" />
             토목·지형 경사도 & 고도 분석
           </h2>
-          <span className="text-[10px] text-emerald-300 font-mono font-semibold bg-emerald-950/80 px-2 py-0.5 rounded border border-emerald-700/60">
+          <span className="text-[11px] text-emerald-300 font-mono font-semibold bg-emerald-950/80 px-2 py-0.5 rounded border border-emerald-700/60">
             DEM 지형 쿼리
           </span>
         </div>
@@ -3836,7 +3690,7 @@ export const ControlPanel: React.FC = () => {
                 <span className="text-xs font-bold text-slate-100 block">
                   다목적 3D 측정기 (Ruler & Area)
                 </span>
-                <span className="text-[10px] text-amber-300/80 block">
+                <span className="text-[11px] text-amber-300/80 block">
                   직선·경사거리 / 건물높이 / 다각형 면적(평)
                 </span>
               </div>
@@ -3871,17 +3725,17 @@ export const ControlPanel: React.FC = () => {
                     : 'bg-[#142017] border-[#25382a] text-slate-400 hover:text-slate-200'
                 }`}
               >
-                <span className="text-[10.5px] font-semibold">{st.label}</span>
-                <span className="text-[8.5px] opacity-75">{st.desc}</span>
+                <span className="text-[11px] font-semibold">{st.label}</span>
+                <span className="text-[11px] opacity-75">{st.desc}</span>
               </button>
             ))}
           </div>
 
           {/* 측정 안내 문구 */}
-          <div className="text-[9.5px] text-amber-200/80 bg-amber-950/30 p-1.5 rounded border border-amber-800/30">
-            {measureSubtype === 'distance' && '💡 지도 위 2개 지점을 클릭하면 3D 경사거리, 2D 수평거리, 표고차(ΔH), 경사도를 즉시 산출합니다.'}
-            {measureSubtype === 'height' && '💡 건물의 지표면 기단부와 옥상 포인트를 클릭하면 실측 건물 높이와 층수를 계산합니다.'}
-            {measureSubtype === 'area' && '💡 다각형의 모서리를 순서대로 3점 이상 클릭하면 면적(㎡/평), 둘레, 포함 건물/필지 수를 집계합니다.'}
+          <div className="text-[11px] text-amber-200/80 bg-amber-950/30 p-1.5 rounded border border-amber-800/30">
+            {measureSubtype === 'distance' && '지도 위 2개 지점을 클릭하면 3D 경사거리, 2D 수평거리, 표고차(ΔH), 경사도를 즉시 산출합니다.'}
+            {measureSubtype === 'height' && '건물의 지표면 기단부와 옥상 포인트를 클릭하면 실측 건물 높이와 층수를 계산합니다.'}
+            {measureSubtype === 'area' && '다각형의 모서리를 순서대로 3점 이상 클릭하면 면적(㎡/평), 둘레, 포함 건물/필지 수를 집계합니다.'}
           </div>
 
           {/* 실시간 측정 결과 카드 */}
@@ -3895,34 +3749,34 @@ export const ControlPanel: React.FC = () => {
                 <button
                   type="button"
                   onClick={clearMeasure}
-                  className="text-[10px] text-slate-400 hover:text-slate-200 underline"
+                  className="text-[11px] text-slate-400 hover:text-slate-200 underline"
                 >
                   초기화
                 </button>
               </div>
 
               {measureResult.subtype === 'distance' && (
-                <div className="grid grid-cols-2 gap-1.5 text-[10.5px]">
+                <div className="grid grid-cols-2 gap-1.5 text-[11px]">
                   <div className="p-1.5 rounded bg-amber-950/40 border border-amber-800/40">
-                    <span className="text-slate-400 block text-[9px]">3D 실측 거리</span>
+                    <span className="text-slate-400 block text-[11px]">3D 실측 거리</span>
                     <span className="font-mono font-bold text-amber-300 text-sm">
                       {measureResult.directDistanceMeters.toLocaleString()} m
                     </span>
                   </div>
                   <div className="p-1.5 rounded bg-amber-950/40 border border-amber-800/40">
-                    <span className="text-slate-400 block text-[9px]">수평 투영 거리</span>
+                    <span className="text-slate-400 block text-[11px]">수평 투영 거리</span>
                     <span className="font-mono font-bold text-slate-200 text-sm">
                       {measureResult.horizontalDistanceMeters.toLocaleString()} m
                     </span>
                   </div>
                   <div className="p-1.5 rounded bg-[#101b13] border border-[#213524]">
-                    <span className="text-slate-400 block text-[9px]">표고차 (ΔH)</span>
+                    <span className="text-slate-400 block text-[11px]">표고차 (ΔH)</span>
                     <span className="font-mono font-bold text-cyan-300">
                       {measureResult.elevationDeltaMeters} m
                     </span>
                   </div>
                   <div className="p-1.5 rounded bg-[#101b13] border border-[#213524]">
-                    <span className="text-slate-400 block text-[9px]">평균 경사도</span>
+                    <span className="text-slate-400 block text-[11px]">평균 경사도</span>
                     <span className="font-mono font-bold text-emerald-300">
                       {measureResult.slopeDegrees}° ({measureResult.slopePercent}%)
                     </span>
@@ -3931,10 +3785,10 @@ export const ControlPanel: React.FC = () => {
               )}
 
               {measureResult.subtype === 'height' && (
-                <div className="grid grid-cols-2 gap-1.5 text-[10.5px]">
+                <div className="grid grid-cols-2 gap-1.5 text-[11px]">
                   <div className="col-span-2 p-2 rounded bg-amber-950/50 border border-amber-700/60 flex items-center justify-between">
                     <div>
-                      <span className="text-slate-400 block text-[9px]">실측 건물 높이</span>
+                      <span className="text-slate-400 block text-[11px]">실측 건물 높이</span>
                       <span className="font-mono font-extrabold text-amber-300 text-base">
                         {measureResult.buildingHeightMeters?.toFixed(1) || measureResult.elevationDeltaMeters} m
                       </span>
@@ -3944,13 +3798,13 @@ export const ControlPanel: React.FC = () => {
                     </span>
                   </div>
                   <div className="p-1.5 rounded bg-[#101b13] border border-[#213524]">
-                    <span className="text-slate-400 block text-[9px]">지표면 표고</span>
+                    <span className="text-slate-400 block text-[11px]">지표면 표고</span>
                     <span className="font-mono font-bold text-slate-200">
                       EL. {measureResult.elevations[0]} m
                     </span>
                   </div>
                   <div className="p-1.5 rounded bg-[#101b13] border border-[#213524]">
-                    <span className="text-slate-400 block text-[9px]">옥상 표고</span>
+                    <span className="text-slate-400 block text-[11px]">옥상 표고</span>
                     <span className="font-mono font-bold text-amber-300">
                       EL. {measureResult.elevations[1]} m
                     </span>
@@ -3959,10 +3813,10 @@ export const ControlPanel: React.FC = () => {
               )}
 
               {measureResult.subtype === 'area' && (
-                <div className="grid grid-cols-2 gap-1.5 text-[10.5px]">
+                <div className="grid grid-cols-2 gap-1.5 text-[11px]">
                   <div className="col-span-2 p-2 rounded bg-emerald-950/50 border border-emerald-700/60 flex items-center justify-between">
                     <div>
-                      <span className="text-slate-400 block text-[9px]">구역 실측 면적</span>
+                      <span className="text-slate-400 block text-[11px]">구역 실측 면적</span>
                       <span className="font-mono font-extrabold text-emerald-300 text-base">
                         {measureResult.areaSqm?.toLocaleString()} ㎡
                       </span>
@@ -3972,13 +3826,13 @@ export const ControlPanel: React.FC = () => {
                     </span>
                   </div>
                   <div className="p-1.5 rounded bg-[#101b13] border border-[#213524]">
-                    <span className="text-slate-400 block text-[9px]">외곽 둘레</span>
+                    <span className="text-slate-400 block text-[11px]">외곽 둘레</span>
                     <span className="font-mono font-bold text-slate-200">
                       {measureResult.perimeterMeters?.toLocaleString()} m
                     </span>
                   </div>
                   <div className="p-1.5 rounded bg-[#101b13] border border-[#213524]">
-                    <span className="text-slate-400 block text-[9px]">포함 건물 / 필지</span>
+                    <span className="text-slate-400 block text-[11px]">포함 건물 / 필지</span>
                     <span className="font-mono font-bold text-cyan-300">
                       {measureResult.containedBuildings ?? 0}동
                     </span>
@@ -3996,12 +3850,12 @@ export const ControlPanel: React.FC = () => {
               <TrendingUp className="w-3.5 h-3.5 text-amber-400" />
               <span>3단 경사도 분석 격자</span>
             </div>
-            <div className="text-[10px] text-slate-400 mt-0.5">
+            <div className="text-[11px] text-slate-400 mt-0.5">
               10x10 격자별 지형 경사각 실시간 연산
             </div>
           </div>
           <label className="relative inline-flex items-center cursor-pointer">
-            <input
+            <input aria-label="경사도 분석 격자 표시"
               type="checkbox"
               checked={showSlopeAnalysis}
               onChange={handleToggleSlopeAnalysis}
@@ -4018,7 +3872,7 @@ export const ControlPanel: React.FC = () => {
               <Eye className="w-3.5 h-3.5 text-teal-400" />
               <span>3D 조망점·가시권 시뮬레이션</span>
             </div>
-            <div className="text-[10px] text-slate-400 mt-0.5">
+            <div className="text-[11px] text-slate-400 mt-0.5">
               지형+3D건물 차폐 360° 가시(녹색)·차폐(적색) 연산
             </div>
           </div>
@@ -4046,26 +3900,26 @@ export const ControlPanel: React.FC = () => {
               <button
                 type="button"
                 onClick={clearViewshed}
-                className="text-[10px] text-slate-400 hover:text-slate-200 underline"
+                className="text-[11px] text-slate-400 hover:text-slate-200 underline"
               >
                 결과 초기화
               </button>
             </div>
-            <div className="grid grid-cols-2 gap-1.5 text-[10.5px]">
+            <div className="grid grid-cols-2 gap-1.5 text-[11px]">
               <div className="p-1.5 rounded bg-[#07130e] border border-teal-800/40">
-                <span className="text-slate-400 block text-[9px]">관측점 표고</span>
+                <span className="text-slate-400 block text-[11px]">관측점 표고</span>
                 <span className="font-mono font-bold text-teal-200">
                   EL. {viewshedResult.elevation}m (+{viewshedResult.observerHeight}m)
                 </span>
               </div>
               <div className="p-1.5 rounded bg-[#07130e] border border-teal-800/40">
-                <span className="text-slate-400 block text-[9px]">가시율 (반경 {viewshedResult.radiusMeters}m)</span>
+                <span className="text-slate-400 block text-[11px]">가시율 (반경 {viewshedResult.radiusMeters}m)</span>
                 <span className="font-mono font-bold text-emerald-400 text-sm">
                   {viewshedResult.coverageRatio}%
                 </span>
               </div>
             </div>
-            <div className="flex items-center justify-between text-[9.5px] text-slate-300 pt-1 border-t border-teal-900/40">
+            <div className="flex items-center justify-between text-[11px] text-slate-300 pt-1 border-t border-teal-900/40">
               <span className="flex items-center gap-1 font-semibold text-emerald-300">
                 <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block shadow-sm"></span>
                 가시 구역: {(viewshedResult.visibleAreaSqm / 1000000).toFixed(2)}㎢
@@ -4079,18 +3933,18 @@ export const ControlPanel: React.FC = () => {
         )}
 
         {/* 3단 경사도 판정 기준 범례 */}
-        <div className="grid grid-cols-3 gap-1.5 text-[9.5px] font-medium text-center">
+        <div className="grid grid-cols-3 gap-1.5 text-[11px] font-medium text-center">
           <div className="p-1.5 rounded bg-emerald-950/50 border border-emerald-700/50 text-emerald-300">
             <div className="font-bold">15° 이하</div>
-            <div className="text-[8.5px] opacity-80">개발 용이 (녹색)</div>
+            <div className="text-[11px] opacity-80">개발 용이 (녹색)</div>
           </div>
           <div className="p-1.5 rounded bg-amber-950/50 border border-amber-700/50 text-amber-300">
             <div className="font-bold">15° ~ 25°</div>
-            <div className="text-[8.5px] opacity-80">완경사지 (황색)</div>
+            <div className="text-[11px] opacity-80">완경사지 (황색)</div>
           </div>
           <div className="p-1.5 rounded bg-rose-950/50 border border-rose-700/50 text-rose-300">
             <div className="font-bold">25° 초과</div>
-            <div className="text-[8.5px] opacity-80">급경사 보전 (적색)</div>
+            <div className="text-[11px] opacity-80">급경사 보전 (적색)</div>
           </div>
         </div>
 
@@ -4105,13 +3959,13 @@ export const ControlPanel: React.FC = () => {
                 <span className="text-xs font-bold text-slate-100 block">
                   가상 수위·침수 시뮬레이터
                 </span>
-                <span className="text-[10px] text-sky-300/80 block">
+                <span className="text-[11px] text-sky-300/80 block">
                   저류지 계획 & 홍수 취약구간 3D 분석
                 </span>
               </div>
             </div>
             <label className="relative inline-flex items-center cursor-pointer">
-              <input
+              <input aria-label="침수 시뮬레이터 켜기"
                 type="checkbox"
                 checked={waterLevel.enabled}
                 onChange={(e) =>
@@ -4131,14 +3985,14 @@ export const ControlPanel: React.FC = () => {
                 </span>
                 <span className="font-extrabold font-mono text-sky-300 text-sm bg-sky-950/80 px-2 py-0.5 rounded border border-sky-700/60">
                   EL. {waterLevel.elevation} m
-                  <span className="text-[10px] text-sky-400 font-normal ml-1">
+                  <span className="text-[11px] text-sky-400 font-normal ml-1">
                     {waterLevel.baseElevation != null && `(저지대 지반 +${Math.max(0, waterLevel.elevation - waterLevel.baseElevation)}m)`}
                   </span>
                 </span>
               </div>
 
               {/* 고도 조절 슬라이더 (50m ~ 300m, 1m 단위) */}
-              <input
+              <input aria-label="수면 해발고도"
                 type="range"
                 min={waterLevel.baseElevation ?? waterLevel.elevation}
                 max={(waterLevel.baseElevation ?? waterLevel.elevation) + 60}
@@ -4151,7 +4005,7 @@ export const ControlPanel: React.FC = () => {
                 className="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-sky-400"
               />
 
-              <div className="flex justify-between text-[9px] text-slate-400 font-mono">
+              <div className="flex justify-between text-[11px] text-slate-400 font-mono">
                 <span>{waterLevel.baseElevation == null ? '지형 자료를 읽는 중' : `저지대 지반 EL. ${waterLevel.baseElevation}m`}</span>
                 <span>{waterLevel.baseElevation != null && `EL. ${waterLevel.baseElevation + 60}m`}</span>
               </div>
@@ -4166,7 +4020,7 @@ export const ControlPanel: React.FC = () => {
                     type="button"
                     disabled={waterLevel.baseElevation == null}
                     onClick={() => setWaterLevel({ elevation: item.el })}
-                    className={`py-1 px-0.5 rounded text-[9px] font-mono font-bold transition-all border text-center ${
+                    className={`py-1 px-0.5 rounded text-[11px] font-mono font-bold transition-all border text-center ${
                       waterLevel.elevation === item.el
                         ? 'bg-sky-600 border-sky-400 text-white shadow-sm'
                         : 'bg-[#13222d] border-sky-800/40 text-sky-300 hover:bg-[#1a2d3b]'
@@ -4193,7 +4047,7 @@ export const ControlPanel: React.FC = () => {
                     실시간 침수 위험 건물 자동 집계
                   </span>
                   <span
-                    className={`px-2 py-0.5 rounded text-[10px] font-extrabold border ${
+                    className={`px-2 py-0.5 rounded text-[11px] font-extrabold border ${
                       waterLevel.floodRiskLevel === '심각'
                         ? 'bg-rose-950 text-rose-300 border-rose-700'
                         : waterLevel.floodRiskLevel === '경보'
@@ -4207,26 +4061,26 @@ export const ControlPanel: React.FC = () => {
                   </span>
                 </div>
 
-                <div className="grid grid-cols-2 gap-1.5 text-[10.5px]">
+                <div className="grid grid-cols-2 gap-1.5 text-[11px]">
                   <div className="p-1.5 rounded bg-sky-950/60 border border-sky-800/40">
-                    <span className="text-slate-400 block text-[9px]">침수 위험 건물 수</span>
+                    <span className="text-slate-400 block text-[11px]">침수 위험 건물 수</span>
                     <span className="font-mono font-bold text-rose-400 text-sm">
                       {waterLevel.floodedBuildingCount ?? 0}
-                      <span className="text-[10px] text-slate-300 font-normal">
+                      <span className="text-[11px] text-slate-300 font-normal">
                         {' '}
                         / {waterLevel.totalBuildingCount ?? 0}동
                       </span>
                     </span>
                   </div>
                   <div className="p-1.5 rounded bg-sky-950/60 border border-sky-800/40">
-                    <span className="text-slate-400 block text-[9px]">침수 비율(반경 1.5km)</span>
+                    <span className="text-slate-400 block text-[11px]">침수 비율(반경 1.5km)</span>
                     <span className="font-mono font-bold text-sky-300 text-sm">
                       {waterLevel.floodRatio ?? 0}%
                     </span>
                   </div>
                 </div>
 
-                <div className="grid grid-cols-3 gap-1 text-[9px] text-center font-mono">
+                <div className="grid grid-cols-3 gap-1 text-[11px] text-center font-mono">
                   <div className="p-1 rounded bg-rose-950/40 border border-rose-900/60 text-rose-300 font-semibold">
                     심각(≥3m): {waterLevel.criticalCount ?? 0}동
                   </div>
@@ -4240,8 +4094,8 @@ export const ControlPanel: React.FC = () => {
 
               </div>
 
-              <div className="text-[9.5px] text-sky-200/80 bg-sky-950/30 p-1.5 rounded border border-sky-800/30 leading-relaxed">
-                💡 지반 높이만 비교한 참고값입니다. 제방·배수시설과 하천 연결은 반영하지 않습니다. 침수 이력·위험은 홍수위험지도로 확인하세요.
+              <div className="text-[11px] text-sky-200/80 bg-sky-950/30 p-1.5 rounded border border-sky-800/30 leading-relaxed">
+                지반 높이만 비교한 참고값입니다. 제방·배수시설과 하천 연결은 반영하지 않습니다. 침수 이력·위험은 홍수위험지도로 확인하세요.
               </div>
             </div>
           )}
@@ -4258,13 +4112,13 @@ export const ControlPanel: React.FC = () => {
                 <span className="text-xs font-bold text-slate-100 block">
                   3D 토공량(Cut & Fill) 계산기
                 </span>
-                <span className="text-[10px] text-emerald-300/80 block">
+                <span className="text-[11px] text-emerald-300/80 block">
                   정밀 격자 표고 샘플링 & 덤프트럭 환산
                 </span>
               </div>
             </div>
             <label className="relative inline-flex items-center cursor-pointer">
-              <input
+              <input aria-label="토공량 계산기 켜기"
                 type="checkbox"
                 checked={cutFill.enabled}
                 onChange={toggleCutFill}
@@ -4277,7 +4131,7 @@ export const ControlPanel: React.FC = () => {
           {cutFill.enabled && (
             <div className="space-y-2.5 pt-1 border-t border-emerald-900/50 animate-fade-in">
               {/* 분석 대상 부지 표시 */}
-              <div className="flex items-center justify-between text-[10.5px] p-2 rounded bg-[#09150e] border border-emerald-900/60">
+              <div className="flex items-center justify-between text-[11px] p-2 rounded bg-[#09150e] border border-emerald-900/60">
                 <span className="text-slate-400">분석 대상 부지:</span>
                 <span className="font-bold text-emerald-300">
                   {completedPolygon
@@ -4295,7 +4149,7 @@ export const ControlPanel: React.FC = () => {
                       key={sz}
                       type="button"
                       onClick={() => setCutFillGridSize(sz)}
-                      className={`px-2 py-0.5 rounded text-[10px] font-bold border transition-colors ${
+                      className={`px-2 py-0.5 rounded text-[11px] font-bold border transition-colors ${
                         cutFill.gridSizeMeters === sz
                           ? 'bg-emerald-600 border-emerald-400 text-white shadow-sm'
                           : 'bg-[#0f1d15] border-emerald-800/40 text-emerald-300 hover:bg-[#152a1e]'
@@ -4319,7 +4173,7 @@ export const ControlPanel: React.FC = () => {
                     </span>
                   </div>
 
-                  <input
+                  <input aria-label="계획 정지 표고"
                     type="range"
                     min={Math.floor(cutFill.result.minElevation - 10)}
                     max={Math.ceil(cutFill.result.maxElevation + 10)}
@@ -4329,7 +4183,7 @@ export const ControlPanel: React.FC = () => {
                     className="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-emerald-400"
                   />
 
-                  <div className="flex justify-between text-[9px] text-slate-400 font-mono">
+                  <div className="flex justify-between text-[11px] text-slate-400 font-mono">
                     <span>최저 EL. {cutFill.result.minElevation}m</span>
                     <span>평균 EL. {cutFill.result.avgElevation}m</span>
                     <span>최고 EL. {cutFill.result.maxElevation}m</span>
@@ -4339,10 +4193,10 @@ export const ControlPanel: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setCutFillTargetElevation(Math.round(cutFill.result!.zeroBalanceElevation))}
-                    className="w-full py-1.5 px-2 rounded-lg bg-emerald-950/70 hover:bg-emerald-900 border border-emerald-600/60 text-emerald-300 font-bold text-[10px] flex items-center justify-center gap-1.5 transition-all shadow-sm group"
+                    className="w-full py-1.5 px-2 rounded-lg bg-emerald-950/70 hover:bg-emerald-900 border border-emerald-600/60 text-emerald-300 font-bold text-[11px] flex items-center justify-center gap-1.5 transition-all shadow-sm group"
                   >
                     <Sparkles className="w-3 h-3 text-emerald-400 group-hover:rotate-12 transition-transform" />
-                    <span>⚡ 토량 평형고(Zero Balance: EL. {Math.round(cutFill.result.zeroBalanceElevation)}m) 자동 맞춤</span>
+                    <span>토량 평형고(Zero Balance: EL. {Math.round(cutFill.result.zeroBalanceElevation)}m) 자동 맞춤</span>
                   </button>
                 </div>
               )}
@@ -4350,13 +4204,13 @@ export const ControlPanel: React.FC = () => {
               {/* 실시간 절토/성토 요약 및 덤프트럭 지표 */}
               {cutFill.result && (
                 <div className="space-y-1.5">
-                  <div className="grid grid-cols-2 gap-1.5 text-[10.5px]">
+                  <div className="grid grid-cols-2 gap-1.5 text-[11px]">
                     <div className="p-2 rounded bg-rose-950/40 border border-rose-800/40 space-y-0.5">
                       <div className="text-rose-300 font-bold flex items-center gap-1">
                         <ArrowDown className="w-3 h-3 text-rose-400" />
                         <span>절토 {cutFill.result.totalCutVolumeM3.toLocaleString()}㎥</span>
                       </div>
-                      <div className="text-[9.5px] text-rose-200/80 font-mono flex items-center gap-1">
+                      <div className="text-[11px] text-rose-200/80 font-mono flex items-center gap-1">
                         <Truck className="w-2.5 h-2.5 text-rose-400" />
                         <span>15t 덤프 {cutFill.result.dumpTruck15tCutCount.toLocaleString()}대 반출</span>
                       </div>
@@ -4367,28 +4221,28 @@ export const ControlPanel: React.FC = () => {
                         <ArrowUp className="w-3 h-3 text-blue-400" />
                         <span>성토 {cutFill.result.totalFillVolumeM3.toLocaleString()}㎥</span>
                       </div>
-                      <div className="text-[9.5px] text-blue-200/80 font-mono flex items-center gap-1">
+                      <div className="text-[11px] text-blue-200/80 font-mono flex items-center gap-1">
                         <Truck className="w-2.5 h-2.5 text-blue-400" />
                         <span>15t 덤프 {cutFill.result.dumpTruck15tFillCount.toLocaleString()}대 반입</span>
                       </div>
                     </div>
                   </div>
 
-                  <div className="p-2 rounded bg-[#0b1610] border border-emerald-800/40 flex items-center justify-between text-[10.5px]">
+                  <div className="p-2 rounded bg-[#0b1610] border border-emerald-800/40 flex items-center justify-between text-[11px]">
                     <span className="text-slate-300 font-semibold flex items-center gap-1">
                       <Scale className="w-3 h-3 text-amber-400" />
                       순 토공량
                     </span>
                     <span className="font-mono font-extrabold text-slate-100">
                       {Math.abs(cutFill.result.netVolumeM3).toLocaleString()} ㎥{' '}
-                      <span className="text-[9.5px] font-normal text-emerald-400">
+                      <span className="text-[11px] font-normal text-emerald-400">
                         ({cutFill.result.netVolumeM3 >= 0 ? '반출' : '반입'} {cutFill.result.dumpTruck15tNetCount.toLocaleString()}대)
                       </span>
                     </span>
                   </div>
 
                   {/* 25.5톤 덤프트럭 환산 및 추정 토목공사비 산출 */}
-                  <div className="grid grid-cols-2 gap-1.5 text-[9.5px] font-mono bg-[#09150e] p-1.5 rounded border border-[#1b3022]">
+                  <div className="grid grid-cols-2 gap-1.5 text-[11px] font-mono bg-[#09150e] p-1.5 rounded border border-[#1b3022]">
                     <div className="text-rose-300">
                       25.5t 덤프: {Math.ceil(cutFill.result.totalCutVolumeM3 / 15).toLocaleString()}대 반출
                     </div>
@@ -4398,7 +4252,7 @@ export const ControlPanel: React.FC = () => {
                   </div>
 
                   {cutFill.result.estimatedCivilCost && (
-                    <div className="p-2 rounded bg-[#0a140f] border border-emerald-700/60 space-y-1.5 text-[10px]">
+                    <div className="p-2 rounded bg-[#0a140f] border border-emerald-700/60 space-y-1.5 text-[11px]">
                       <div className="flex items-center justify-between text-emerald-300 font-bold">
                         <span className="flex items-center gap-1">
                           <Scale className="w-3 h-3 text-emerald-400" />
@@ -4408,7 +4262,7 @@ export const ControlPanel: React.FC = () => {
                           {Math.round(cutFill.result.estimatedCivilCost.totalCostKrw / 10000).toLocaleString()} 만원
                         </span>
                       </div>
-                      <div className="space-y-0.5 text-[9px] text-slate-400 font-mono">
+                      <div className="space-y-0.5 text-[11px] text-slate-400 font-mono">
                         <div className="flex justify-between">
                           <span>• 절토 공사비(8,500원/㎥):</span>
                           <span className="text-slate-200">{Math.round(cutFill.result.estimatedCivilCost.cutCostKrw / 10000).toLocaleString()}만원</span>
@@ -4461,7 +4315,7 @@ export const ControlPanel: React.FC = () => {
                 <span className="text-slate-200 font-medium block text-xs whitespace-nowrap">
                   고정밀 3D 타일셋 (OGC 3D Tiles)
                 </span>
-                <span className="text-[9.5px] text-cyan-400 font-mono whitespace-nowrap block truncate">
+                <span className="text-[11px] text-cyan-400 font-mono whitespace-nowrap block truncate">
                   {tile3DStream.enabled ? '스트리밍 가동 중' : '비활성 (Three.js 실사 가동)'}
                 </span>
               </div>
@@ -4470,13 +4324,13 @@ export const ControlPanel: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setCustom3DTilesModalOpen(true)}
-                className="px-2 py-0.5 text-[9.5px] font-bold rounded bg-cyan-950/80 hover:bg-cyan-900 text-cyan-300 border border-cyan-700/60 transition-all flex items-center gap-1 shadow-sm whitespace-nowrap"
+                className="px-2 py-0.5 text-[11px] font-bold rounded bg-cyan-950/80 hover:bg-cyan-900 text-cyan-300 border border-cyan-700/60 transition-all flex items-center gap-1 shadow-sm whitespace-nowrap"
               >
                 <Sliders className="w-3 h-3 text-cyan-400 shrink-0" />
                 <span className="whitespace-nowrap">설정</span>
               </button>
               <label className="relative inline-flex items-center cursor-pointer shrink-0">
-                <input
+                <input aria-label="외부 3D 타일 켜기"
                   type="checkbox"
                   checked={tile3DStream.enabled}
                   onChange={toggleTile3DStream}
@@ -4495,7 +4349,7 @@ export const ControlPanel: React.FC = () => {
             </span>
             <div className="flex items-center gap-2 shrink-0 ml-1">
               {vworldTileStats && vworldTileStats.loadedTiles > 0 && (
-                <span className="text-[9.5px] px-1.5 py-0.5 rounded bg-cyan-950 text-cyan-300 border border-cyan-800/60 font-mono whitespace-nowrap shrink-0">
+                <span className="text-[11px] px-1.5 py-0.5 rounded bg-cyan-950 text-cyan-300 border border-cyan-800/60 font-mono whitespace-nowrap shrink-0">
                   {vworldTileStats.loadedTiles}타일 (L{vworldTileStats.currentLevel})
                 </span>
               )}
@@ -4519,7 +4373,7 @@ export const ControlPanel: React.FC = () => {
             </span>
             <div className="flex items-center gap-2 shrink-0 ml-1">
               {vworldTileStats && vworldTileStats.loadedBridges > 0 && (
-                <span className="text-[9.5px] px-1.5 py-0.5 rounded bg-blue-950 text-blue-300 border border-blue-800/60 font-mono whitespace-nowrap shrink-0">
+                <span className="text-[11px] px-1.5 py-0.5 rounded bg-blue-950 text-blue-300 border border-blue-800/60 font-mono whitespace-nowrap shrink-0">
                   {vworldTileStats.loadedBridges}교량
                 </span>
               )}
@@ -4543,7 +4397,7 @@ export const ControlPanel: React.FC = () => {
             </span>
             <div className="flex items-center gap-2 shrink-0 ml-1">
               {vworldTileStats && vworldTileStats.loadedDemTiles > 0 && (
-                <span className="text-[9.5px] px-1.5 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-800/60 font-mono whitespace-nowrap shrink-0">
+                <span className="text-[11px] px-1.5 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-800/60 font-mono whitespace-nowrap shrink-0">
                   {vworldTileStats.loadedDemTiles}격자
                 </span>
               )}
@@ -4585,7 +4439,7 @@ export const ControlPanel: React.FC = () => {
                   <Building2 className="w-3.5 h-3.5 text-amber-400 shrink-0" />
                   <span className="whitespace-nowrap">V-World 3D 건물 표현 테마</span>
                 </span>
-                <span className="text-[9.5px] px-1.5 py-0.5 rounded bg-amber-950 text-amber-300 border border-amber-800/60 font-mono whitespace-nowrap shrink-0">
+                <span className="text-[11px] px-1.5 py-0.5 rounded bg-amber-950 text-amber-300 border border-amber-800/60 font-mono whitespace-nowrap shrink-0">
                   {buildingTheme === 'photorealistic' ? '실사 포토' : buildingTheme === 'landuse' ? '용도별 색상' : '층수·높이 스펙트럼'}
                 </span>
               </div>
@@ -4602,7 +4456,7 @@ export const ControlPanel: React.FC = () => {
                   }`}
                 >
                   <span className="text-[11px]">실사 포토</span>
-                  <span className="text-[9px] opacity-75">창문+지붕</span>
+                  <span className="text-[11px] opacity-75">창문+지붕</span>
                 </button>
                 <button
                   type="button"
@@ -4614,7 +4468,7 @@ export const ControlPanel: React.FC = () => {
                   }`}
                 >
                   <span className="text-[11px]">용도별 색상</span>
-                  <span className="text-[9px] opacity-75">주거/상업/공업</span>
+                  <span className="text-[11px] opacity-75">주거/상업/공업</span>
                 </button>
                 <button
                   type="button"
@@ -4626,13 +4480,13 @@ export const ControlPanel: React.FC = () => {
                   }`}
                 >
                   <span className="text-[11px]">층수·높이</span>
-                  <span className="text-[9px] opacity-75">저층→초고층</span>
+                  <span className="text-[11px] opacity-75">저층→초고층</span>
                 </button>
               </div>
 
               {/* 테마별 색상 가이드 범례 */}
               {buildingTheme === 'landuse' && (
-                <div className="grid grid-cols-2 gap-1 pt-1 border-t border-[#1d2f23] text-[9.5px]">
+                <div className="grid grid-cols-2 gap-1 pt-1 border-t border-[#1d2f23] text-[11px]">
                   <span className="flex items-center gap-1.5 text-amber-300">
                     <span className="w-2.5 h-2.5 rounded-sm bg-[#F59E0B]" />
                     주거 (아파트/주택)
@@ -4653,9 +4507,9 @@ export const ControlPanel: React.FC = () => {
               )}
 
               {buildingTheme === 'height_spectrum' && (
-                <div className="space-y-1 pt-1 border-t border-[#1d2f23] text-[9.5px]">
+                <div className="space-y-1 pt-1 border-t border-[#1d2f23] text-[11px]">
                   <div className="h-2 rounded-full w-full bg-gradient-to-r from-[#06B6D4] via-[#10B981] via-[#F59E0B] via-[#F97316] to-[#EF4444]" />
-                  <div className="flex justify-between text-[9px] text-slate-400 font-mono">
+                  <div className="flex justify-between text-[11px] text-slate-400 font-mono">
                     <span>저층 (4m)</span>
                     <span>중층 (22m)</span>
                     <span>고층 (55m)</span>
@@ -4672,7 +4526,7 @@ export const ControlPanel: React.FC = () => {
               <Sparkles className="w-3.5 h-3.5 text-indigo-400" />
               <div>
                 <span className="text-slate-200 font-medium">SSAO & 블룸 조명 후처리</span>
-                <span className="text-[10px] text-indigo-400/90 ml-1.5 font-mono">
+                <span className="text-[11px] text-indigo-400/90 ml-1.5 font-mono">
                   (디지털 트윈)
                 </span>
               </div>
@@ -4694,7 +4548,7 @@ export const ControlPanel: React.FC = () => {
               <Building2 className="w-3.5 h-3.5 text-emerald-400" />
               <div>
                 <span className="text-slate-200 font-medium">1군지사 미래 개발 구상안(3D 입체)</span>
-                <span className="text-[10px] text-emerald-400/90 ml-1.5 font-mono">
+                <span className="text-[11px] text-emerald-400/90 ml-1.5 font-mono">
                   (스마트 복합단지)
                 </span>
               </div>
@@ -4716,7 +4570,7 @@ export const ControlPanel: React.FC = () => {
               <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
               <div>
                 <span className="text-slate-200 font-medium">강원 18개 시·군 군 유휴부지 경계선</span>
-                <span className="text-[10px] text-emerald-400/90 ml-1.5 font-mono">
+                <span className="text-[11px] text-emerald-400/90 ml-1.5 font-mono">
                   (전역 18개 거점)
                 </span>
               </div>
@@ -4735,10 +4589,9 @@ export const ControlPanel: React.FC = () => {
           {/* [4단계 신규] 🌲 3D 식생·가로수 표시 토글 스위치 */}
           <label className="flex items-center justify-between p-2 rounded bg-[#18201b] hover:bg-[#202c24] cursor-pointer select-none transition-colors border border-emerald-500/40">
             <div className="flex items-center space-x-2">
-              <span className="text-emerald-400 text-sm">🌲</span>
               <div>
                 <span className="text-slate-200 font-medium">3D 식생·가로수 표시</span>
-                <span className="text-[10px] text-emerald-400/90 ml-1.5 font-mono">
+                <span className="text-[11px] text-emerald-400/90 ml-1.5 font-mono">
                   (1,000+ 그루 Instanced)
                 </span>
               </div>
@@ -4772,7 +4625,7 @@ export const ControlPanel: React.FC = () => {
                 <span className="whitespace-nowrap">3D 건축물 공간정보 소스</span>
               </span>
               <span
-                className={`px-2 py-0.5 rounded-full text-[10px] font-bold border whitespace-nowrap shrink-0 ${
+                className={`px-2 py-0.5 rounded-full text-[11px] font-bold border whitespace-nowrap shrink-0 ${
                   vworldDiagnostic.featureCount > 0 || vworldDiagnostic.status === 'connected'
                     ? 'bg-emerald-950/80 border-emerald-600/80 text-emerald-300'
                     : 'bg-slate-800/80 border-slate-700 text-slate-300'
@@ -4782,7 +4635,7 @@ export const ControlPanel: React.FC = () => {
               </span>
             </div>
 
-            <p className="text-[10px] text-slate-400 leading-tight">
+            <p className="text-[11px] text-slate-400 leading-tight">
               {vworldDiagnostic.featureCount > 0 || vworldDiagnostic.status === 'connected'
                 ? `실시간 정밀 건축물 데이터 연동 가동 중 (${vworldDiagnostic.featureCount.toLocaleString()}건 로드)`
                 : '국토부 브이월드 또는 오픈 벡터 타일을 통해 3D 건물이 렌더링됩니다.'}
@@ -4802,7 +4655,7 @@ export const ControlPanel: React.FC = () => {
                 <span className="whitespace-nowrap">국토교통부 공공데이터포털</span>
               </span>
               <span
-                className={`px-2 py-0.5 rounded-full text-[10px] font-bold border whitespace-nowrap shrink-0 ${
+                className={`px-2 py-0.5 rounded-full text-[11px] font-bold border whitespace-nowrap shrink-0 ${
                   molitDiagnostic.hasApiKey
                     ? 'bg-emerald-950/80 border-emerald-600/80 text-emerald-300'
                     : 'bg-amber-950/80 border-amber-600/80 text-amber-300'
@@ -4812,7 +4665,7 @@ export const ControlPanel: React.FC = () => {
               </span>
             </div>
 
-            <div className="space-y-1 text-[10px] text-slate-400">
+            <div className="space-y-1 text-[11px] text-slate-400">
               <div className="flex items-center justify-between">
                 <span>• 건축HUB 표제부 (층수·구조·지붕):</span>
                 <span className="font-mono text-slate-300">
@@ -4829,7 +4682,7 @@ export const ControlPanel: React.FC = () => {
               </div>
             </div>
 
-            <p className="text-[10px] text-slate-500 leading-tight">
+            <p className="text-[11px] text-slate-400 leading-tight">
               {molitDiagnostic.hasApiKey
                 ? '공공데이터포털 승인 API 키가 정상 등록되어 실시간 표제부 및 교통 시설물이 반영됩니다.'
                 : '키 미입력 시 강원권 실측 검증 프리셋(원주천교, 치악교, 백운터널 등)이 자동 표출됩니다.'}
@@ -4859,10 +4712,9 @@ export const ControlPanel: React.FC = () => {
             className="flex items-center justify-between p-2 rounded bg-[#18201b] hover:bg-[#202c24] cursor-pointer select-none transition-colors border border-[#29352c]"
           >
             <div className="flex items-center space-x-2">
-              <span className="text-cyan-400 text-xs">🌉</span>
               <div>
                 <span className="text-slate-200 font-medium">교량·터널 현황 (국토부)</span>
-                <span className="text-[10px] text-cyan-400/90 ml-1.5 font-mono">
+                <span className="text-[11px] text-cyan-400/90 ml-1.5 font-mono">
                   (원주천교·백운터널 등)
                 </span>
               </div>
@@ -4886,7 +4738,7 @@ export const ControlPanel: React.FC = () => {
               <Grid className="w-3.5 h-3.5 text-amber-400" />
               <div>
                 <span className="text-slate-200 font-medium">지적도 (필지선) 표시</span>
-                <span className="text-[10px] text-amber-400/90 ml-1.5 font-mono">
+                <span className="text-[11px] text-amber-400/90 ml-1.5 font-mono">
                   (브이월드 & 로컬)
                 </span>
               </div>
@@ -4911,7 +4763,7 @@ export const ControlPanel: React.FC = () => {
                 <Palette className="w-3.5 h-3.5 text-emerald-400" />
                 <div>
                   <span className="text-slate-200 font-medium">용도지역지구 (국토계획법)</span>
-                  <span className="text-[10px] text-emerald-400/90 ml-1.5 font-mono">
+                  <span className="text-[11px] text-emerald-400/90 ml-1.5 font-mono">
                     (주거·상업·공업·녹지)
                   </span>
                 </div>
@@ -4927,7 +4779,7 @@ export const ControlPanel: React.FC = () => {
               </div>
             </label>
             {layers.zoning && (
-              <div className="grid grid-cols-4 gap-1 pt-1 border-t border-[#29352c] text-[9px] text-center font-bold">
+              <div className="grid grid-cols-4 gap-1 pt-1 border-t border-[#29352c] text-[11px] text-center font-bold">
                 <div className="p-1 rounded bg-[#fbbf24]/20 border border-[#fbbf24]/50 text-[#fbbf24]">
                   주거지역
                 </div>
@@ -4952,7 +4804,7 @@ export const ControlPanel: React.FC = () => {
               <ShieldAlert className="w-3.5 h-3.5 text-rose-400" />
               <div>
                 <span className="text-slate-200 font-medium">군사분계선 / 민통선 표시</span>
-                <span className="text-[10px] text-rose-400/90 ml-1.5 font-mono">
+                <span className="text-[11px] text-rose-400/90 ml-1.5 font-mono">
                   {isBorderDistrict ? '(접경 권역 자동 On)' : '(수동 제어)'}
                 </span>
               </div>
@@ -4976,7 +4828,7 @@ export const ControlPanel: React.FC = () => {
               <Car className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
               <div className="min-w-0">
                 <span className="text-slate-200 font-medium whitespace-nowrap">교통·인프라 접근성 분석표</span>
-                <span className="text-[10px] text-emerald-400/90 ml-1.5 font-mono whitespace-nowrap">
+                <span className="text-[11px] text-emerald-400/90 ml-1.5 font-mono whitespace-nowrap">
                   (16:9 슬라이드)
                 </span>
               </div>
@@ -5003,16 +4855,16 @@ export const ControlPanel: React.FC = () => {
                   <span className="text-xs font-bold text-slate-100 block">
                     V-World 실사 3D 마스터 파이프라인
                   </span>
-                  <span className="text-[10px] text-emerald-300/80 block">
+                  <span className="text-[11px] text-emerald-300/80 block">
                     건축물대장 + 브이월드 LT_C_SPBD + 실사 포토 아틀라스
                   </span>
                 </div>
               </div>
-              <span className="text-[9.5px] font-mono font-bold px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-600/70">
+              <span className="text-[11px] font-mono font-bold px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-600/70">
                 100% 가동
               </span>
             </div>
-            <div className="text-[10.5px] text-slate-300 bg-slate-950/60 p-2 rounded-lg border border-emerald-900/40 leading-relaxed">
+            <div className="text-[11px] text-slate-300 bg-slate-950/60 p-2 rounded-lg border border-emerald-900/40 leading-relaxed">
               화면 내 모든 건물(원주 반곡동 혁신도시·단구동·무실동·우산동 등)이 실제 높이(최소 7.5m ~ 최대 75m)로 일제히 입체 렌더링되고 있습니다.
             </div>
           </div>
@@ -5036,7 +4888,7 @@ export const ControlPanel: React.FC = () => {
             <label className="text-[11px] text-slate-400 block mb-1">
               보고서 제목
             </label>
-            <input
+            <input aria-label="보고서 제목"
               type="text"
               value={metadata.title}
               onChange={(e) => updateMetadata({ title: e.target.value })}
@@ -5048,7 +4900,7 @@ export const ControlPanel: React.FC = () => {
             <label className="text-[11px] text-slate-400 block mb-1">
               부제 / 세부 대상지
             </label>
-            <input
+            <input aria-label="부제 또는 세부 대상지"
               type="text"
               value={metadata.subtitle}
               onChange={(e) => updateMetadata({ subtitle: e.target.value })}
@@ -5061,7 +4913,7 @@ export const ControlPanel: React.FC = () => {
               <label className="text-[11px] text-slate-400 block mb-1">
                 작성 부서
               </label>
-              <input
+              <input aria-label="작성 부서"
                 type="text"
                 value={metadata.department}
                 onChange={(e) => updateMetadata({ department: e.target.value })}

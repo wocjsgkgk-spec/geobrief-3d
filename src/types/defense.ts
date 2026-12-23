@@ -1,4 +1,4 @@
-import type { ZoneFinding } from '@/utils/landUseZones';
+import type { ZoneFinding, ZoningLimit } from '@/utils/landUseZones';
 
 // 군사시설보호구역·비행안전구역 판정: 토지이용계획에 등록된 지정만 근거로 삼는다
 export type DefenseZoneClassification = 'controlled' | 'restricted' | 'flight_safety' | 'general' | 'unknown';
@@ -18,4 +18,6 @@ export interface DefenseAnalysisResult {
   keyCheckpoints: { label: string; value: string; status: 'pass' | 'warn' | 'block' }[];
   /** 군 관련 외 행위제한까지 포함한 지정 목록 */
   findings: ZoneFinding[];
+  /** 조회한 필지에서 가장 넓은 용도지역(조회 전·실패는 null) */
+  zoning: ZoningLimit | null;
 }

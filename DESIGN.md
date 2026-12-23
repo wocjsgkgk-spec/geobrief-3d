@@ -28,3 +28,11 @@
 2. **Ground Overlays**: 60fps planar ground shadows (`groundShadowMesh`), zoning/cadastral lines, 3D water level.
 3. **3D Structures**: V-World `.b3dm` LOD3/4 tiles (`zoom >= 14.4`) + `RealisticKoreanCityLayer` PBR buildings (`slopeEmbedM` foundation grounding, watertight oriented gable/flat roofs).
 4. **HUD & Drawers**: Header search (`GangwonUnifiedSearch`), collapsible `ControlPanel`, and `VWorldSpatialInspectorDrawer`.
+
+## 화면 원칙 (2026-12 정리)
+
+- 글자는 11px 이상, 보조 글자색은 `slate-400` 이상 밝기. 이모지 대신 lucide 아이콘.
+- 지도가 먼저 보이게: 부지 측정·교통 접근성·지형 단면은 닫아 두고 하단 '부지 도구' 줄에서 연다. 선택한 부지만 카드로, 나머지는 이름표로 표시.
+- 지도 위 요소에 `backdrop-blur`, 반복 깜빡임, 장식 그라데이션을 새로 쓰지 않는다(지도 이동이 느려진다).
+- 키보드 초점 테두리와 `prefers-reduced-motion`은 `globals.css`에서 전역 처리한다.
+- 근거 자료가 없는 점수·등급·경제효과는 표시하지 않는다. 가정값에는 '가정'을 붙인다.

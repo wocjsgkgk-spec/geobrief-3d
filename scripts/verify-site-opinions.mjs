@@ -1,7 +1,7 @@
 // 다관점 판단 규칙 자체 검증: node scripts/verify-site-opinions.mjs (Node 22.18+ 타입 제거 실행)
 import assert from 'node:assert/strict';
 import { buildSiteOpinions } from '../src/utils/siteOpinions.ts';
-import { isMilitaryZone } from '../src/utils/landUseZones.ts';
+import { dominantZoning, isMilitaryZone } from '../src/utils/landUseZones.ts';
 import { pickComparables } from '../src/utils/landTradeStats.ts';
 
 const base = {
@@ -58,4 +58,9 @@ assert.match(zoned('통제보호구역(민통선이북:10km)', 12, 100).summary,
 assert.equal(zoned('통제보호구역', 1, 5).of('법적 확인사항').stance, 'caution');
 assert.equal(zoned('제한보호구역(전방지역:25km)', 12, 100).of('법적 확인사항').stance, 'caution');
 assert(!isMilitaryZone('상대보호구역') && !isMilitaryZone('농업보호구역') && isMilitaryZone('제한보호구역'));
+// 법정 한도는 가장 넓은 용도지역 기준. 용도지역이 아닌 지정(도로·보호구역)은 고르지 않는다
+const lu = (...z) => ({ zones: z.map(([name, pct]) => ({ name, pct, parcels: 1 })), checked: 12, asOf: null });
+assert.deepEqual(dominantZoning(lu(['도시지역', 100], ['일반상업지역', 19], ['자연녹지지역', 42])), { name: '자연녹지지역', bcr: 20, far: 100 });
+assert.equal(dominantZoning(lu(['제한보호구역', 100])), null);
+assert.equal(dominantZoning({ ...lu(['제2종일반주거지역', 47]), shares: [{ name: '자연녹지지역', pct: 42 }] }).name, '자연녹지지역');
 console.log('판단 규칙 검증 통과');

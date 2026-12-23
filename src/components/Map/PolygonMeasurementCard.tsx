@@ -103,7 +103,7 @@ export const PolygonMeasurementCard: React.FC<PolygonMeasurementCardProps> = ({
             <h4 className="font-extrabold text-white text-xs tracking-tight">
               다각형 부지 정밀 측정 HUD
             </h4>
-            <span className="text-[10px] text-emerald-400 font-mono">
+            <span className="text-[11px] text-emerald-400 font-mono">
               Turf.js 2D/3D 공간연산
             </span>
           </div>
@@ -123,13 +123,13 @@ export const PolygonMeasurementCard: React.FC<PolygonMeasurementCardProps> = ({
         {/* 총면적 & 평수 카드 */}
         <div className="grid grid-cols-2 gap-2 text-center bg-[#0d1c14] p-2.5 rounded-xl border border-[#1b3425]">
           <div>
-            <span className="text-[10px] text-slate-400 block font-medium">총 실측 면적</span>
+            <span className="text-[11px] text-slate-400 block font-medium">총 실측 면적</span>
             <span className="font-mono font-black text-sm text-emerald-300">
               {areaSqm.toLocaleString()} <span className="text-xs font-normal">㎡</span>
             </span>
           </div>
           <div>
-            <span className="text-[10px] text-slate-400 block font-medium">평수 환산</span>
+            <span className="text-[11px] text-slate-400 block font-medium">평수 환산</span>
             <span className="font-mono font-black text-sm text-amber-300">
               {areaPyeong.toLocaleString()} <span className="text-xs font-normal">평</span>
             </span>
@@ -137,7 +137,7 @@ export const PolygonMeasurementCard: React.FC<PolygonMeasurementCardProps> = ({
         </div>
 
         {/* 둘레, 건물 수, 표고, 경사도 4대 그리드 */}
-        <div className="grid grid-cols-2 gap-2 text-[10.5px] bg-[#0c1611] p-2 rounded-xl border border-[#1a2e21]">
+        <div className="grid grid-cols-2 gap-2 text-[11px] bg-[#0c1611] p-2 rounded-xl border border-[#1a2e21]">
           <div className="flex items-center justify-between p-1 bg-[#122218] rounded-lg">
             <span className="text-slate-400">외곽 둘레</span>
             <span className="font-mono font-bold text-slate-200">{perimeterM.toLocaleString()} m</span>
@@ -166,8 +166,8 @@ export const PolygonMeasurementCard: React.FC<PolygonMeasurementCardProps> = ({
         </div>
 
         {/* 추정 토공량 (절토/성토) 요약 */}
-        <div className="bg-[#0c1611] p-2 rounded-xl border border-[#1a2e21] text-[10.5px]">
-          <div className="flex items-center justify-between text-[10px] font-bold text-slate-300 mb-1">
+        <div className="bg-[#0c1611] p-2 rounded-xl border border-[#1a2e21] text-[11px]">
+          <div className="flex items-center justify-between text-[11px] font-bold text-slate-300 mb-1">
             <span className="flex items-center gap-1 text-emerald-400">
               <Boxes className="w-3 h-3 text-emerald-400" />
               추정 토공량 (Cut & Fill)
@@ -175,19 +175,19 @@ export const PolygonMeasurementCard: React.FC<PolygonMeasurementCardProps> = ({
             {cutFillM3 && meanElevation !== null && <span className="font-mono text-slate-400">평균 표고 EL.{meanElevation}m</span>}
           </div>
           {!cutFillM3 ? (
-            <p className="text-[10px] text-slate-400">아래 &apos;3D 토공량 정밀 분석&apos;을 누르면 DEM 격자로 계산합니다.</p>
+            <p className="text-[11px] text-slate-400">아래 &apos;3D 토공량 정밀 분석&apos;을 누르면 DEM 격자로 계산합니다.</p>
           ) : (
           <div className="grid grid-cols-3 gap-1 text-center font-mono">
             <div className="bg-[#142319] p-1 rounded">
-              <span className="text-[9px] text-amber-400 block">절토(Cut)</span>
+              <span className="text-[11px] text-amber-400 block">절토(Cut)</span>
               <span className="font-bold text-amber-300 text-[11px]">{cutFillM3.cut.toLocaleString()} ㎥</span>
             </div>
             <div className="bg-[#142319] p-1 rounded">
-              <span className="text-[9px] text-blue-400 block">성토(Fill)</span>
+              <span className="text-[11px] text-blue-400 block">성토(Fill)</span>
               <span className="font-bold text-blue-300 text-[11px]">{cutFillM3.fill.toLocaleString()} ㎥</span>
             </div>
             <div className="bg-[#142319] p-1 rounded">
-              <span className="text-[9px] text-emerald-400 block">순토공</span>
+              <span className="text-[11px] text-emerald-400 block">순토공</span>
               <span className="font-bold text-emerald-300 text-[11px]">
                 {cutFillM3.net >= 0 ? '+' : ''}{cutFillM3.net.toLocaleString()} ㎥
               </span>
@@ -197,8 +197,8 @@ export const PolygonMeasurementCard: React.FC<PolygonMeasurementCardProps> = ({
         </div>
 
         {/* 구역 내 필지·공시지가 (V-World 연속지적도 실데이터) */}
-        <div className="bg-[#0c1611] p-2 rounded-xl border border-[#1a2e21] text-[10.5px]">
-          <div className="flex items-center justify-between text-[10px] font-bold mb-1">
+        <div className="bg-[#0c1611] p-2 rounded-xl border border-[#1a2e21] text-[11px]">
+          <div className="flex items-center justify-between text-[11px] font-bold mb-1">
             <span className="flex items-center gap-1 text-emerald-400">
               <Landmark className="w-3 h-3" />
               구역 내 필지·개별공시지가
@@ -209,15 +209,15 @@ export const PolygonMeasurementCard: React.FC<PolygonMeasurementCardProps> = ({
               </button>
             )}
           </div>
-          {parcels.state === 'idle' && <p className="text-[10px] text-slate-400">조회를 누르면 구역과 겹치는 필지의 실제 공시지가×겹친 면적을 합산합니다.</p>}
-          {parcels.state === 'loading' && <p className="text-[10px] text-slate-400">V-World 연속지적도 조회 중…</p>}
-          {parcels.state === 'error' && <p className="text-[10px] text-rose-300">{parcels.message}</p>}
+          {parcels.state === 'idle' && <p className="text-[11px] text-slate-400">조회를 누르면 구역과 겹치는 필지의 실제 공시지가×겹친 면적을 합산합니다.</p>}
+          {parcels.state === 'loading' && <p className="text-[11px] text-slate-400">V-World 연속지적도 조회 중…</p>}
+          {parcels.state === 'error' && <p className="text-[11px] text-rose-300">{parcels.message}</p>}
           {parcels.state === 'done' && (
             <div className="space-y-1 font-mono">
               <div className="flex justify-between"><span className="text-slate-400 font-sans">필지 수</span><span>{parcels.parcelCount.toLocaleString()}필지{parcels.truncated ? ' (일부)' : ''}</span></div>
               <div className="flex justify-between"><span className="text-slate-400 font-sans">공시지가 합계</span><span className="text-amber-300 font-bold">{Math.round(parcels.landValueWon / 1e6).toLocaleString()}백만원</span></div>
               <div className="flex justify-between"><span className="text-slate-400 font-sans">면적가중 평균</span><span>{parcels.avgPricePerSqm.toLocaleString()}원/㎡</span></div>
-              <div className="text-[9.5px] text-slate-400 font-sans">
+              <div className="text-[11px] text-slate-400 font-sans">
                 지목: {Object.entries(parcels.jimokSqm).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([k, v]) => `${k} ${Math.round((v / Math.max(1, parcels.overlapSqm)) * 100)}%`).join(' · ')}
               </div>
             </div>

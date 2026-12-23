@@ -668,7 +668,7 @@ export const GANGWON_18_MILITARY_SITES: Gangwon18MilitarySite[] = [
     currentStatus: '사단 사령부 이전 완료 / 평화스마트농업 및 방산물류단지 기획',
     targetUse: '그린바이오 스마트팜 거점 & 전방 스마트 군수보급 물류 데포',
     averageSlope: '1.5° (대규모 평탄지)',
-    zoning: '계획관리지역 / 군사시설보호구역 해제 완료',
+    zoning: '계획관리지역',
     themeTitle: '민·군 상생 평화 스마트팜 & 첨단 방산물류 거점',
     devVision: '사단 해체 유휴지를 접경지 RE100 스마트팜과 통일 대비 전진기지로 재생',
     keyFeatures: [

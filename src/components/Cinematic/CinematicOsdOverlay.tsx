@@ -109,11 +109,11 @@ export const CinematicOsdOverlay: React.FC<CinematicOsdOverlayProps> = ({
 
           <div className="flex items-center gap-1 text-slate-200 text-xs">
             <span className="text-cyan-400 font-bold">{formatTimecode(currentTimeSec)}</span>
-            <span className="text-slate-500">/</span>
+            <span className="text-slate-400">/</span>
             <span className="text-slate-400">{formatTimecode(durationSec)}</span>
           </div>
 
-          <div className="hidden sm:flex items-center gap-1 text-[10px] text-slate-400 border-l border-slate-700/80 pl-3">
+          <div className="hidden sm:flex items-center gap-1 text-[11px] text-slate-400 border-l border-slate-700/80 pl-3">
             <span className="px-1.5 py-0.5 rounded bg-slate-800 text-cyan-300 font-semibold">1080P</span>
             <span className="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">CATMULL-ROM</span>
             {loop && (
@@ -129,7 +129,7 @@ export const CinematicOsdOverlay: React.FC<CinematicOsdOverlayProps> = ({
           <span className="text-cyan-400 font-bold tracking-widest text-[11px]">
             GEOBRIEF 3D
           </span>
-          <span className="text-slate-500">•</span>
+          <span className="text-slate-400">•</span>
           <span className="text-slate-200 font-semibold truncate max-w-md text-xs">
             {metadata.title || '3D 시네마틱 정찰 비행'}
           </span>
@@ -140,7 +140,7 @@ export const CinematicOsdOverlay: React.FC<CinematicOsdOverlayProps> = ({
           <button
             type="button"
             onClick={toggleCinematicOsd}
-            className="px-2 py-1 rounded bg-slate-800/80 hover:bg-slate-700 text-slate-300 hover:text-white text-[10px] border border-slate-700 transition-colors flex items-center gap-1"
+            className="px-2 py-1 rounded bg-slate-800/80 hover:bg-slate-700 text-slate-300 hover:text-white text-[11px] border border-slate-700 transition-colors flex items-center gap-1"
             title="OSD 계기판 토글"
           >
             {showOsd ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
@@ -212,7 +212,7 @@ export const CinematicOsdOverlay: React.FC<CinematicOsdOverlayProps> = ({
                   />
                 </div>
                 <div>
-                  <div className="text-[9.5px] text-slate-400 uppercase tracking-wider">
+                  <div className="text-[11px] text-slate-400 uppercase tracking-wider">
                     HDG / BEARING
                   </div>
                   <div className="font-bold text-cyan-300 text-sm">
@@ -223,7 +223,7 @@ export const CinematicOsdOverlay: React.FC<CinematicOsdOverlayProps> = ({
 
               {/* PITCH */}
               <div>
-                <div className="text-[9.5px] text-slate-400 uppercase tracking-wider">
+                <div className="text-[11px] text-slate-400 uppercase tracking-wider">
                   PITCH
                 </div>
                 <div className="font-bold text-slate-200 text-sm">
@@ -233,7 +233,7 @@ export const CinematicOsdOverlay: React.FC<CinematicOsdOverlayProps> = ({
 
               {/* ZOOM */}
               <div className="hidden sm:block">
-                <div className="text-[9.5px] text-slate-400 uppercase tracking-wider">
+                <div className="text-[11px] text-slate-400 uppercase tracking-wider">
                   ZOOM
                 </div>
                 <div className="font-bold text-slate-200 text-sm">
@@ -246,7 +246,7 @@ export const CinematicOsdOverlay: React.FC<CinematicOsdOverlayProps> = ({
             <div className="flex items-center gap-4 md:gap-6">
               {/* ALT (EL.) */}
               <div className="text-center">
-                <div className="text-[9.5px] text-slate-400 uppercase tracking-wider">
+                <div className="text-[11px] text-slate-400 uppercase tracking-wider">
                   ELEVATION (EL.)
                 </div>
                 <div className="font-bold text-amber-300 text-sm md:text-base">
@@ -256,12 +256,12 @@ export const CinematicOsdOverlay: React.FC<CinematicOsdOverlayProps> = ({
 
               {/* SPEED */}
               <div className="hidden md:block text-center">
-                <div className="text-[9.5px] text-slate-400 uppercase tracking-wider">
+                <div className="text-[11px] text-slate-400 uppercase tracking-wider">
                   AIR SPEED
                 </div>
                 <div className="font-bold text-emerald-300 text-sm">
                   {virtualSpeedKnots} KT{' '}
-                  <span className="text-[10px] text-slate-400">({virtualSpeedKmh}km/h)</span>
+                  <span className="text-[11px] text-slate-400">({virtualSpeedKmh}km/h)</span>
                 </div>
               </div>
             </div>
@@ -269,7 +269,7 @@ export const CinematicOsdOverlay: React.FC<CinematicOsdOverlayProps> = ({
             {/* 우측: GPS 좌표 & 웨이포인트 진행 */}
             <div className="flex items-center gap-4 md:gap-6 text-right">
               <div className="hidden sm:block">
-                <div className="text-[9.5px] text-slate-400 uppercase tracking-wider">
+                <div className="text-[11px] text-slate-400 uppercase tracking-wider">
                   GPS COORD
                 </div>
                 <div className="text-[11px] text-slate-300 font-mono">
@@ -278,12 +278,12 @@ export const CinematicOsdOverlay: React.FC<CinematicOsdOverlayProps> = ({
               </div>
 
               <div>
-                <div className="text-[9.5px] text-slate-400 uppercase tracking-wider">
+                <div className="text-[11px] text-slate-400 uppercase tracking-wider">
                   WAYPOINTS
                 </div>
                 <div className="text-cyan-300 font-bold text-sm">
                   {(progress * 100).toFixed(0)}%{' '}
-                  <span className="text-[10px] text-slate-400">({waypoints.length} WPs)</span>
+                  <span className="text-[11px] text-slate-400">({waypoints.length} WPs)</span>
                 </div>
               </div>
             </div>

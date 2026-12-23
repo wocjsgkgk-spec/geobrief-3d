@@ -6,6 +6,7 @@ export interface LandUseInfo {
   zones: { name: string; parcels: number; pct: number }[];
   checked: number; // 조회에 성공한 필지 수
   asOf: string | null; // 자료 갱신일
+  shares?: { name: string; pct: number }[] | null; // 부지와 실제로 겹친 용도지역 면적 비율(큰 순)
 }
 
 export interface ZoneFinding {
@@ -52,3 +53,20 @@ export function classifyLandUse(info: LandUseInfo | null | undefined): ZoneFindi
 
 export const isMilitaryZone = (name: string) => /^(통제보호구역|제한보호구역)/.test(name);
 export const isFlightZone = (name: string) => /^(비행안전|진입표면|수평표면|원추표면|전이표면)/.test(name);
+
+export interface ZoningLimit { name: string; bcr: number; far: number }
+
+/** 국토계획법 시행령 제84·85조의 건폐율·용적률 상한(%). 시·군 조례는 이보다 낮을 수 있다 */
+const ZONING_LIMITS: Record<string, [number, number]> = {
+  제1종전용주거지역: [50, 100], 제2종전용주거지역: [50, 150], 제1종일반주거지역: [60, 200], 제2종일반주거지역: [60, 250], 제3종일반주거지역: [50, 300], 준주거지역: [70, 500],
+  중심상업지역: [90, 1500], 일반상업지역: [80, 1300], 근린상업지역: [70, 900], 유통상업지역: [80, 1100],
+  전용공업지역: [70, 300], 일반공업지역: [70, 350], 준공업지역: [70, 400],
+  보전녹지지역: [20, 80], 생산녹지지역: [20, 100], 자연녹지지역: [20, 100],
+  보전관리지역: [20, 80], 생산관리지역: [20, 80], 계획관리지역: [40, 100], 농림지역: [20, 80], 자연환경보전지역: [20, 80],
+};
+
+/** 부지에서 가장 넓은 용도지역과 그 법정 상한. 필지 비율은 여러 용도지역에 걸친 필지를 겹쳐 세므로 겹친 면적(shares)을 먼저 쓴다 */
+export function dominantZoning(info: LandUseInfo | null | undefined): ZoningLimit | null {
+  const top = (info?.shares ?? info?.zones ?? []).filter((z) => ZONING_LIMITS[z.name]).sort((a, b) => b.pct - a.pct)[0];
+  return top ? { name: top.name, bcr: ZONING_LIMITS[top.name][0], far: ZONING_LIMITS[top.name][1] } : null;
+}

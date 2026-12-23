@@ -376,7 +376,7 @@ export const VWorldSpatialInspectorDrawer: React.FC<VWorldInspectorProps> = ({
 ${siteOpinions.opinions.map((o) => `- [${STANCE_STYLE[o.stance][0]}] ${o.perspective}: ${o.headline}`).join('\n')}
 ${[...siteOpinions.uses, ...siteOpinions.stakeholders].map((v) => `- [${STANCE_STYLE[v.stance][0]}] ${v.title}: ${[...v.pros.map((p) => `+${p}`), ...v.cons.map((c) => `-${c}`)].join(' / ') || '근거 부족'}`).join('\n')}
 
-■ [💰 토지가격 & 토지보상법 산정액]
+■ [토지가격 & 토지보상법 산정액]
 - ㎡당 개별공시지가: ${compensationAnalysis.valuation3Tier.tier1.pricePerSqm.toLocaleString()}원 (평당 ${compensationAnalysis.valuation3Tier.tier1.pricePerPyeong.toLocaleString()}원)
 - 총 개별공시지가: ${compensationAnalysis.valuation3Tier.tier1.totalAmountFormatted}
 - 현실화율 반영 추정 시세: ${compensationAnalysis.valuation3Tier.tier2.totalAmountFormatted} (${realizationMultiplier}배율)
@@ -385,7 +385,7 @@ ${[...siteOpinions.uses, ...siteOpinions.stakeholders].map((v) => `- [${STANCE_S
 - B/C 편익비용비: ${compensationAnalysis.financialSummary.bcRatio} (${compensationAnalysis.financialSummary.feasibilityVerdict})
   (가정: 용적률 ${targetFAR}%, 분양가 평당 1,450만원, 건축비 ㎡당 232.8만원 - 국토부 기본형건축비 2026.9)
 
-■ [⚖️ 토지이용규제]
+■ [토지이용규제]
 ${landUseFindings.map((f) => `- ${f.name}: ${f.note}`).join('\n') || (landUse ? '- 주요 행위제한 지정 없음' : '- 조회하지 못함')}`;
 
     navigator.clipboard.writeText(text);
@@ -416,14 +416,14 @@ ${landUseFindings.map((f) => `- ${f.name}: ${f.note}`).join('\n') || (landUse ? 
         <div className="bg-gradient-to-r from-[#0d2319] via-[#102e21] to-[#0c1e16] p-3.5 border-b border-[#234232] flex-shrink-0">
           <div className="flex items-center justify-between gap-2 mb-1.5">
             <div className="flex items-center gap-1.5 flex-wrap">
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-cyan-950 text-cyan-300 border border-cyan-600/70 flex items-center gap-1.5 shadow-sm">
+              <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-cyan-950 text-cyan-300 border border-cyan-600/70 flex items-center gap-1.5 shadow-sm">
                 <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse" />
                 V-World 공간분석 & 토지보상
               </span>
-              <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-950/90 text-emerald-300 border border-emerald-700/60">
+              <span className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-emerald-950/90 text-emerald-300 border border-emerald-700/60">
                 {isBridgeOrTunnel ? '국토교통부 시설' : jimok ? `지목: ${jimok}` : '건축물대장'}
               </span>
-              <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-amber-950/80 text-amber-300 border border-amber-800/60 truncate max-w-[130px]">
+              <span className="text-[11px] font-semibold px-1.5 py-0.5 rounded bg-amber-950/80 text-amber-300 border border-amber-800/60 truncate max-w-[130px]">
                 {regionName}
               </span>
             </div>
@@ -433,7 +433,7 @@ ${landUseFindings.map((f) => `- ${f.name}: ${f.note}`).join('\n') || (landUse ? 
               <button
                 type="button"
                 onClick={() => setIsWideModalOpen(true)}
-                className="p-1.5 text-cyan-300 hover:text-white rounded-lg bg-cyan-950/60 hover:bg-cyan-900 border border-cyan-700/60 transition-colors flex items-center gap-1 text-[10px] font-bold"
+                className="p-1.5 text-cyan-300 hover:text-white rounded-lg bg-cyan-950/60 hover:bg-cyan-900 border border-cyan-700/60 transition-colors flex items-center gap-1 text-[11px] font-bold"
                 title="화면 중앙 와이드 팝업 모달로 크게 보기"
               >
                 <Maximize2 className="w-3.5 h-3.5" />
@@ -455,15 +455,15 @@ ${landUseFindings.map((f) => `- ${f.name}: ${f.note}`).join('\n') || (landUse ? 
             {titleName}
           </h3>
 
-          <div className="flex items-center justify-between text-[10.5px] text-slate-400 mt-1 font-mono">
+          <div className="flex items-center justify-between text-[11px] text-slate-400 mt-1 font-mono">
             <span className="truncate pr-2">{address}</span>
             <span className="text-cyan-400 font-bold flex-shrink-0">{categoryLabel}</span>
           </div>
 
-          <div className="text-[10px] text-slate-500 font-mono mt-0.5 truncate flex items-center justify-between">
+          <div className="text-[11px] text-slate-400 font-mono mt-0.5 truncate flex items-center justify-between">
             <span>PNU: <span className="text-slate-300">{pnu}</span></span>
             {isPriceLoading && (
-              <span className="text-emerald-400 text-[9.5px] animate-pulse flex items-center gap-1">
+              <span className="text-emerald-400 text-[11px] animate-pulse flex items-center gap-1">
                 <Coins className="w-3 h-3 animate-spin" /> 공시지가 API 조회 중...
               </span>
             )}
@@ -476,7 +476,7 @@ ${landUseFindings.map((f) => `- ${f.name}: ${f.note}`).join('\n') || (landUse ? 
             <button
               type="button"
               onClick={onOrbit}
-              className={`py-1.5 px-1 rounded-xl border font-bold text-[10.5px] flex flex-col items-center justify-center gap-0.5 transition-all ${
+              className={`py-1.5 px-1 rounded-xl border font-bold text-[11px] flex flex-col items-center justify-center gap-0.5 transition-all ${
                 isOrbiting
                   ? 'bg-blue-600/30 border-blue-400 text-blue-200 shadow-lg shadow-blue-950/60 ring-1 ring-blue-400'
                   : 'bg-[#12231b] border-[#254232] text-slate-200 hover:bg-[#1a3327]'
@@ -490,7 +490,7 @@ ${landUseFindings.map((f) => `- ${f.name}: ${f.note}`).join('\n') || (landUse ? 
             <button
               type="button"
               onClick={onViewshed}
-              className="py-1.5 px-1 rounded-xl border bg-[#12231b] border-[#254232] text-slate-200 hover:bg-[#1a3327] font-bold text-[10.5px] flex flex-col items-center justify-center gap-0.5 transition-all"
+              className="py-1.5 px-1 rounded-xl border bg-[#12231b] border-[#254232] text-slate-200 hover:bg-[#1a3327] font-bold text-[11px] flex flex-col items-center justify-center gap-0.5 transition-all"
               title="옥상 높이 기준 가시권 분석"
             >
               <Eye className="w-3.5 h-3.5 text-teal-400" />
@@ -500,7 +500,7 @@ ${landUseFindings.map((f) => `- ${f.name}: ${f.note}`).join('\n') || (landUse ? 
             <button
               type="button"
               onClick={onBuffer500m}
-              className={`py-1.5 px-1 rounded-xl border font-bold text-[10.5px] flex flex-col items-center justify-center gap-0.5 transition-all ${
+              className={`py-1.5 px-1 rounded-xl border font-bold text-[11px] flex flex-col items-center justify-center gap-0.5 transition-all ${
                 bufferActive
                   ? 'bg-amber-600/30 border-amber-400 text-amber-200 ring-1 ring-amber-400'
                   : 'bg-[#12231b] border-[#254232] text-slate-200 hover:bg-[#1a3327]'
@@ -516,9 +516,9 @@ ${landUseFindings.map((f) => `- ${f.name}: ${f.note}`).join('\n') || (landUse ? 
         {/* 3. 섹션 탭 필터 (전체 / 토지가격 & 보상방안 / 토지이용규제 / 건축물 / 지적 / 토목) */}
         <div className="px-2 pt-2 bg-[#091510] border-b border-[#1b3425] flex items-center gap-1 overflow-x-auto flex-shrink-0 no-scrollbar">
           {[
-            { id: 'compensation', label: '💰 토지가격 & 보상방안' },
+            { id: 'compensation', label: '토지가격 & 보상방안' },
             { id: 'all', label: '전체' },
-            { id: 'ontology', label: '⚖️ 토지이용규제' },
+            { id: 'ontology', label: '토지이용규제' },
             { id: 'bld', label: '건축물대장' },
             { id: 'cadastral', label: '지적 & 용도' },
             { id: 'infra', label: '토목 & 접근성' },
@@ -527,7 +527,7 @@ ${landUseFindings.map((f) => `- ${f.name}: ${f.note}`).join('\n') || (landUse ? 
               key={tab.id}
               type="button"
               onClick={() => setActiveTab(tab.id as any)}
-              className={`py-1.5 px-2.5 rounded-t-lg font-bold text-[10.5px] whitespace-nowrap transition-colors border-t border-x ${
+              className={`py-1.5 px-2.5 rounded-t-lg font-bold text-[11px] whitespace-nowrap transition-colors border-t border-x ${
                 activeTab === tab.id
                   ? 'bg-[#11231a] text-cyan-300 border-cyan-500/60 shadow-sm'
                   : 'bg-transparent text-slate-400 border-transparent hover:text-slate-200'
@@ -541,41 +541,41 @@ ${landUseFindings.map((f) => `- ${f.name}: ${f.note}`).join('\n') || (landUse ? 
         {/* 4. 스크롤 가능한 본문 실측 데이터 섹션 */}
         <div className="p-3.5 space-y-3 overflow-y-auto flex-1 custom-scrollbar">
           {/* ===================================================================
-              [💰 토지가격 & 토지보상·기부대양여 분석 섹션]
+              [토지가격 & 토지보상·기부대양여 분석 섹션]
               =================================================================== */}
           {(activeTab === 'all' || activeTab === 'compensation') && (
             <div className="bg-[#0b1a14] p-3 rounded-xl border border-sky-500/40 space-y-2">
               <div className="flex items-center justify-between text-[11px] font-bold text-sky-300">
                 <span>다관점 종합 판단 (참고 의견)</span>
-                <span className="text-[9.5px] font-mono text-slate-400">규칙 기반 · 감정평가 아님</span>
+                <span className="text-[11px] font-mono text-slate-400">규칙 기반 · 감정평가 아님</span>
               </div>
               <div className="text-[11px] font-semibold text-white bg-[#0f2a20] rounded-lg px-2.5 py-1.5 border border-sky-800/50">{siteOpinions.summary}</div>
               <ul className="space-y-1.5">
                 {siteOpinions.opinions.map((o) => {
                   const [label, cls] = STANCE_STYLE[o.stance];
                   return (
-                    <li key={o.perspective} className="text-[10.5px] leading-snug bg-[#0c1611] rounded-lg p-2 border border-[#1b2f23]">
+                    <li key={o.perspective} className="text-[11px] leading-snug bg-[#0c1611] rounded-lg p-2 border border-[#1b2f23]">
                       <div className="flex items-start gap-1.5">
-                        <span className={`shrink-0 px-1.5 py-0.5 rounded border text-[9.5px] font-bold ${cls}`}>{label}</span>
+                        <span className={`shrink-0 px-1.5 py-0.5 rounded border text-[11px] font-bold ${cls}`}>{label}</span>
                         <span className="font-bold text-slate-300 shrink-0">{o.perspective}</span>
                         <span className="text-slate-100">{o.headline}</span>
                       </div>
                       {o.evidence.length > 0 && (
-                        <ul className="mt-1 ml-1 list-disc list-inside text-[10px] text-slate-400">
+                        <ul className="mt-1 ml-1 list-disc list-inside text-[11px] text-slate-400">
                           {o.evidence.map((e) => <li key={e}>{e}</li>)}
                         </ul>
                       )}
-                      <div className="mt-0.5 text-[9.5px] text-slate-500">출처: {o.source}</div>
+                      <div className="mt-0.5 text-[11px] text-slate-400">출처: {o.source}</div>
                     </li>
                   );
                 })}
               </ul>
 
               {tradeData?.comparable && (
-                <details className="bg-[#0c1611] rounded-lg p-2 border border-[#1b2f23] text-[10px]">
+                <details className="bg-[#0c1611] rounded-lg p-2 border border-[#1b2f23] text-[11px]">
                   <summary className="cursor-pointer font-bold text-sky-300">비교 거래 {tradeData.comparable.count}건 중 최근 {tradeData.comparable.trades.length}건</summary>
                   <table className="w-full mt-1.5 text-right font-mono text-slate-300">
-                    <thead className="text-slate-500">
+                    <thead className="text-slate-400">
                       <tr><th className="text-left font-normal">계약일</th><th className="text-left font-normal">위치</th><th className="font-normal">면적(㎡)</th><th className="font-normal">원/㎡</th></tr>
                     </thead>
                     <tbody>
@@ -592,7 +592,7 @@ ${landUseFindings.map((f) => `- ${f.name}: ${f.note}`).join('\n') || (landUse ? 
                 <button
                   type="button"
                   onClick={() => setRealizationMultiplier(Math.round(marketRatio * 100) / 100)}
-                  className="w-full py-1.5 rounded-lg border border-amber-600/60 bg-amber-950/40 text-amber-200 text-[10.5px] font-bold hover:bg-amber-900/50"
+                  className="w-full py-1.5 rounded-lg border border-amber-600/60 bg-amber-950/40 text-amber-200 text-[11px] font-bold hover:bg-amber-900/50"
                 >
                   추정 시세를 인근 실거래 배율 {marketRatio.toFixed(2)}배로 다시 계산
                 </button>
@@ -602,12 +602,12 @@ ${landUseFindings.map((f) => `- ${f.name}: ${f.note}`).join('\n') || (landUse ? 
                 <div key={heading} className="space-y-1.5 pt-1">
                   <div className="text-[11px] font-bold text-sky-300">{heading}</div>
                   {views.map((v) => (
-                    <div key={v.title} className="text-[10.5px] leading-snug bg-[#0c1611] rounded-lg p-2 border border-[#1b2f23]">
+                    <div key={v.title} className="text-[11px] leading-snug bg-[#0c1611] rounded-lg p-2 border border-[#1b2f23]">
                       <div className="flex items-center gap-1.5">
-                        <span className={`shrink-0 px-1.5 py-0.5 rounded border text-[9.5px] font-bold ${STANCE_STYLE[v.stance][1]}`}>{STANCE_STYLE[v.stance][0]}</span>
+                        <span className={`shrink-0 px-1.5 py-0.5 rounded border text-[11px] font-bold ${STANCE_STYLE[v.stance][1]}`}>{STANCE_STYLE[v.stance][0]}</span>
                         <span className="font-bold text-slate-200">{v.title}</span>
                       </div>
-                      <ul className="mt-1 text-[10px]">
+                      <ul className="mt-1 text-[11px]">
                         {v.pros.map((p) => <li key={p} className="text-emerald-300">＋ {p}</li>)}
                         {v.cons.map((c) => <li key={c} className="text-amber-300">－ {c}</li>)}
                       </ul>
@@ -626,7 +626,7 @@ ${landUseFindings.map((f) => `- ${f.name}: ${f.note}`).join('\n') || (landUse ? 
                   <Coins className="w-4 h-4 text-emerald-400" />
                   토지가격 & 4대 보상방안 브리핑
                 </span>
-                <span className="text-[9.5px] font-mono px-1.5 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-700/60">
+                <span className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-700/60">
                   {landPriceApiData?.siteParcelSummary
                     ? `부지 내 ${landPriceApiData.siteParcelSummary.parcelCount.toLocaleString()}필지 면적가중 평균 공시지가`
                     : landPriceApiData?.sourceMeta?.isRealtimeVworld
@@ -639,48 +639,48 @@ ${landUseFindings.map((f) => `- ${f.name}: ${f.note}`).join('\n') || (landUse ? 
 
               {/* 조회 전에는 임시 단가·면적으로 만든 숫자를 보이지 않는다 */}
               {isPriceLoading && !landPriceApiData ? (
-                <p className="text-[10.5px] text-slate-400 py-3 text-center">V-World 공시지가·필지 정보를 조회하고 있습니다…</p>
+                <p className="text-[11px] text-slate-400 py-3 text-center">V-World 공시지가·필지 정보를 조회하고 있습니다…</p>
               ) : (
               <>
               {/* 4대 주요 지표 카드 */}
               <div className="grid grid-cols-2 gap-1.5 text-center">
                 <div className="bg-[#091510] p-2 rounded-lg border border-[#1d3828]">
-                  <span className="text-[9px] text-slate-400 block">㎡당 공시지가</span>
+                  <span className="text-[11px] text-slate-400 block">㎡당 공시지가</span>
                   <span className="font-mono font-bold text-xs text-white">
                     {compensationAnalysis.valuation3Tier.tier1.pricePerSqm.toLocaleString()}원
                   </span>
-                  <span className="text-[8.5px] text-slate-400 block">
+                  <span className="text-[11px] text-slate-400 block">
                     (평당 {Math.round(compensationAnalysis.valuation3Tier.tier1.pricePerPyeong / 10000).toLocaleString()}만원)
                   </span>
                 </div>
                 <div className="bg-[#091510] p-2 rounded-lg border border-[#1d3828]">
-                  <span className="text-[9px] text-slate-400 block">평당 추정시세 ({realizationMultiplier}x)</span>
+                  <span className="text-[11px] text-slate-400 block">평당 추정시세 ({realizationMultiplier}x)</span>
                   <span className="font-mono font-bold text-xs text-amber-300">
                     {Math.round(compensationAnalysis.valuation3Tier.tier2.pricePerPyeong / 10000).toLocaleString()}만원
                   </span>
-                  <span className="text-[8.5px] text-slate-400 block">
+                  <span className="text-[11px] text-slate-400 block">
                     (총 {compensationAnalysis.valuation3Tier.tier2.totalAmountFormatted})
                   </span>
                 </div>
                 <div className="bg-[#091510] p-2 rounded-lg border border-[#1d3828]">
-                  <span className="text-[9px] text-slate-400 block">총 추정 보상금 (제70조)</span>
+                  <span className="text-[11px] text-slate-400 block">총 추정 보상금 (제70조)</span>
                   <span className="font-mono font-bold text-xs text-cyan-300">
                     약 {compensationAnalysis.financialSummary.totalCompensationCost.toLocaleString()}억원
                   </span>
-                  <span className="text-[8.5px] text-cyan-400/80 block">토지+지장물+간접</span>
+                  <span className="text-[11px] text-cyan-400/80 block">토지+지장물+간접</span>
                 </div>
                 <div className="bg-[#091510] p-2 rounded-lg border border-[#1d3828]">
-                  <span className="text-[9px] text-slate-400 block">B/C 분석 편익비</span>
+                  <span className="text-[11px] text-slate-400 block">B/C 분석 편익비</span>
                   <span className="font-mono font-extrabold text-xs text-emerald-400">
                     {compensationAnalysis.financialSummary.bcRatio}{' '}
-                    <span className="text-[9px] px-1 py-0.2 rounded bg-emerald-950 border border-emerald-700/60 text-emerald-300">
+                    <span className="text-[11px] px-1 py-0.2 rounded bg-emerald-950 border border-emerald-700/60 text-emerald-300">
                       {compensationAnalysis.financialSummary.feasibilityVerdict}
                     </span>
                   </span>
-                  <span className="text-[8.5px] text-slate-400 block">
+                  <span className="text-[11px] text-slate-400 block">
                     순익 {compensationAnalysis.financialSummary.netProfit.toLocaleString()}억원
                   </span>
-                  <span className="text-[8px] text-slate-500 block leading-tight mt-0.5">
+                  <span className="text-[11px] text-slate-400 block leading-tight mt-0.5">
                     가정: 용적률 {targetFAR}%·분양가 평당 1,450만원·건축비 ㎡당 232.8만원(국토부 기본형건축비 2026.9)
                   </span>
                 </div>
@@ -688,28 +688,28 @@ ${landUseFindings.map((f) => `- ${f.name}: ${f.note}`).join('\n') || (landUse ? 
 
               {/* 3-Tier 가격 비교 카드 */}
               <div className="bg-[#07130e] p-2.5 rounded-lg border border-[#1b3425] space-y-2">
-                <div className="flex items-center justify-between text-[10px] font-bold text-slate-300">
+                <div className="flex items-center justify-between text-[11px] font-bold text-slate-300">
                   <span className="flex items-center gap-1">
                     <Scale className="w-3.5 h-3.5 text-emerald-400" />
                     3-Tier 토지가격 정밀 비교
                   </span>
-                  <span className="text-[9px] text-slate-400 font-mono">
+                  <span className="text-[11px] text-slate-400 font-mono">
                     공부면적: {compensationAnalysis.input.areaSqm.toLocaleString()}㎡
                   </span>
                 </div>
 
-                <div className="space-y-1.5 text-[10px]">
+                <div className="space-y-1.5 text-[11px]">
                   {/* Tier 1 */}
                   <div className="flex items-center justify-between p-1.5 rounded bg-[#0b1b13] border border-slate-800">
                     <div>
                       <span className="font-bold text-slate-300 block">① 총 개별공시지가</span>
-                      <span className="text-[8.5px] text-slate-500">조세·과세 표준 기준</span>
+                      <span className="text-[11px] text-slate-400">조세·과세 표준 기준</span>
                     </div>
                     <div className="text-right">
                       <span className="font-mono font-bold text-slate-200">
                         {compensationAnalysis.valuation3Tier.tier1.totalAmountFormatted}
                       </span>
-                      <span className="text-[8.5px] text-slate-400 block">1.0x</span>
+                      <span className="text-[11px] text-slate-400 block">1.0x</span>
                     </div>
                   </div>
 
@@ -717,13 +717,13 @@ ${landUseFindings.map((f) => `- ${f.name}: ${f.note}`).join('\n') || (landUse ? 
                   <div className="flex items-center justify-between p-1.5 rounded bg-[#0b1b13] border border-amber-900/40">
                     <div>
                       <span className="font-bold text-amber-300 block">② 현실화율 반영 시세</span>
-                      <span className="text-[8.5px] text-slate-400">탁상감정 추정 시세</span>
+                      <span className="text-[11px] text-slate-400">탁상감정 추정 시세</span>
                     </div>
                     <div className="text-right">
                       <span className="font-mono font-bold text-amber-300">
                         {compensationAnalysis.valuation3Tier.tier2.totalAmountFormatted}
                       </span>
-                      <span className="text-[8.5px] text-amber-400 block font-mono">
+                      <span className="text-[11px] text-amber-400 block font-mono">
                         {realizationMultiplier.toFixed(2)}배 적용
                       </span>
                     </div>
@@ -733,13 +733,13 @@ ${landUseFindings.map((f) => `- ${f.name}: ${f.note}`).join('\n') || (landUse ? 
                   <div className="flex items-center justify-between p-1.5 rounded bg-[#0d2217] border border-cyan-500/50">
                     <div>
                       <span className="font-bold text-cyan-300 block">③ 토지보상법 추정 보상금</span>
-                      <span className="text-[8.5px] text-cyan-400/80">제70조 정당보상 합계</span>
+                      <span className="text-[11px] text-cyan-400/80">제70조 정당보상 합계</span>
                     </div>
                     <div className="text-right">
                       <span className="font-mono font-extrabold text-cyan-300 text-xs">
                         {compensationAnalysis.valuation3Tier.tier3.totalAmountFormatted}
                       </span>
-                      <span className="text-[8.5px] text-cyan-400/80 block">
+                      <span className="text-[11px] text-cyan-400/80 block">
                         토지 {formatKoreanWon(compensationAnalysis.valuation3Tier.tier3.breakdown.landCompensation)} + 지장물 {formatKoreanWon(compensationAnalysis.valuation3Tier.tier3.breakdown.structureCompensation)}{militarySite ? ' (추정)' : ''}
                       </span>
                     </div>
@@ -749,17 +749,17 @@ ${landUseFindings.map((f) => `- ${f.name}: ${f.note}`).join('\n') || (landUse ? 
                 {/* 최근 3개년 공시지가 실측 변동 추이 */}
                 {landPriceApiData?.landPrice?.history && (
                   <div className="pt-1.5 border-t border-[#172c20]">
-                    <span className="text-[9px] font-bold text-slate-400 block mb-1">
+                    <span className="text-[11px] font-bold text-slate-400 block mb-1">
                       최근 3개년 공시지가 변동 추이 (2024~2026)
                     </span>
-                    <div className="grid grid-cols-3 gap-1 text-center font-mono text-[9px]">
+                    <div className="grid grid-cols-3 gap-1 text-center font-mono text-[11px]">
                       {landPriceApiData.landPrice.history.map((h: any) => (
                         <div key={h.year} className="bg-[#0b1812] p-1 rounded border border-[#1b3023]">
                           <span className="text-slate-400 block">{h.year}년</span>
                           <span className="font-bold text-white block">
                             {h.pricePerSqm.toLocaleString()}원
                           </span>
-                          <span className="text-emerald-400 text-[8px]">
+                          <span className="text-emerald-400 text-[11px]">
                             {h.changeRatePct > 0 ? `+${h.changeRatePct}%` : `${h.changeRatePct}%`}
                           </span>
                         </div>
@@ -771,15 +771,15 @@ ${landUseFindings.map((f) => `- ${f.name}: ${f.note}`).join('\n') || (landUse ? 
 
               {/* 인터랙티브 동적 시뮬레이션 슬라이더 */}
               <div className="bg-[#091510] p-2.5 rounded-lg border border-[#1b3425] space-y-2">
-                <span className="text-[10px] font-bold text-cyan-300 flex items-center justify-between">
+                <span className="text-[11px] font-bold text-cyan-300 flex items-center justify-between">
                   <span className="flex items-center gap-1">
                     <Sliders className="w-3.5 h-3.5 text-cyan-400" />
                     실시간 보상가·사업성 시뮬레이터
                   </span>
-                  <span className="text-[8.5px] text-slate-400 font-mono">실시간 리액티브 연산</span>
+                  <span className="text-[11px] text-slate-400 font-mono">실시간 리액티브 연산</span>
                 </span>
 
-                <div className="space-y-1.5 text-[9.5px]">
+                <div className="space-y-1.5 text-[11px]">
                   <div>
                     <div className="flex justify-between text-slate-300 mb-0.5">
                       <span>보상 현실화율 배수:</span>
@@ -846,7 +846,7 @@ ${landUseFindings.map((f) => `- ${f.name}: ${f.note}`).join('\n') || (landUse ? 
                 </div>
 
                 {/* 대토/채권 현금 절감 효과 HUD */}
-                <div className="p-1.5 rounded bg-[#0d1e16] border border-emerald-500/40 text-[9.5px] flex items-center justify-between">
+                <div className="p-1.5 rounded bg-[#0d1e16] border border-emerald-500/40 text-[11px] flex items-center justify-between">
                   <span className="text-slate-300">초기 현금 투입 절감액:</span>
                   <span className="font-mono font-bold text-emerald-300">
                     {compensationAnalysis.financialSummary.cashSavings.toLocaleString()}억원 절감
@@ -857,16 +857,16 @@ ${landUseFindings.map((f) => `- ${f.name}: ${f.note}`).join('\n') || (landUse ? 
               {/* 4대 맞춤형 취득·보상 전략 탭 */}
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-bold text-slate-300 flex items-center gap-1">
+                  <span className="text-[11px] font-bold text-slate-300 flex items-center gap-1">
                     <Briefcase className="w-3.5 h-3.5 text-amber-400" />
                     4대 맞춤형 취득·보상방안
                   </span>
-                  <span className="text-[9px] font-mono px-1.5 py-0.2 rounded bg-amber-950 text-amber-300 border border-amber-800 truncate max-w-[170px]">
+                  <span className="text-[11px] font-mono px-1.5 py-0.2 rounded bg-amber-950 text-amber-300 border border-amber-800 truncate max-w-[170px]">
                     추천: {compensationAnalysis.recommendedStrategyLabel}
                   </span>
                 </div>
 
-                <div className="grid grid-cols-4 gap-1 text-[9px] font-bold">
+                <div className="grid grid-cols-4 gap-1 text-[11px] font-bold">
                   {[
                     { id: 'strategy_a', label: '방안 A (기부대양여)' },
                     { id: 'strategy_b', label: '방안 B (협의/수용)' },
@@ -890,26 +890,26 @@ ${landUseFindings.map((f) => `- ${f.name}: ${f.note}`).join('\n') || (landUse ? 
 
                 {/* 선택된 전략별 세부 상세 카드 */}
                 {selectedStrategyTab === 'strategy_a' && (
-                  <div className="p-2.5 rounded-lg bg-[#07130e] border border-emerald-500/30 text-[9.5px] space-y-1.5">
+                  <div className="p-2.5 rounded-lg bg-[#07130e] border border-emerald-500/30 text-[11px] space-y-1.5">
                     <div className="flex justify-between items-center text-emerald-300 font-bold">
                       <span>{compensationAnalysis.strategies.strategyA.title}</span>
-                      <span className="font-mono text-[8.5px] text-slate-400">국유재산법 제55조</span>
+                      <span className="font-mono text-[11px] text-slate-400">국유재산법 제55조</span>
                     </div>
                     <div className="grid grid-cols-2 gap-1.5 text-center font-mono">
                       <div className="bg-[#0b1b13] p-1.5 rounded">
-                        <span className="text-[8.5px] text-slate-400 block">종전부지 양여가액</span>
+                        <span className="text-[11px] text-slate-400 block">종전부지 양여가액</span>
                         <span className="font-bold text-white">
                           약 {compensationAnalysis.strategies.strategyA.transferAssetValue.toLocaleString()}억원
                         </span>
                       </div>
                       <div className="bg-[#0b1b13] p-1.5 rounded">
-                        <span className="text-[8.5px] text-slate-400 block">대체시설 기부비용(양여가액의 78% 가정)</span>
+                        <span className="text-[11px] text-slate-400 block">대체시설 기부비용(양여가액의 78% 가정)</span>
                         <span className="font-bold text-amber-300">
                           약 {compensationAnalysis.strategies.strategyA.donationCost.toLocaleString()}억원
                         </span>
                       </div>
                     </div>
-                    <div className="p-1 rounded bg-[#0b1b13] text-[9px] text-slate-300">
+                    <div className="p-1 rounded bg-[#0b1b13] text-[11px] text-slate-300">
                       <span className="text-amber-400 font-semibold">수지타산 정산: </span>
                       {compensationAnalysis.strategies.strategyA.settlementMethod}
                     </div>
@@ -917,10 +917,10 @@ ${landUseFindings.map((f) => `- ${f.name}: ${f.note}`).join('\n') || (landUse ? 
                 )}
 
                 {selectedStrategyTab === 'strategy_b' && (
-                  <div className="p-2.5 rounded-lg bg-[#07130e] border border-cyan-500/30 text-[9.5px] space-y-1.5">
+                  <div className="p-2.5 rounded-lg bg-[#07130e] border border-cyan-500/30 text-[11px] space-y-1.5">
                     <div className="flex justify-between items-center text-cyan-300 font-bold">
                       <span>{compensationAnalysis.strategies.strategyB.title}</span>
-                      <span className="font-mono text-[8.5px] text-slate-400">토지보상법 제19조~제34조</span>
+                      <span className="font-mono text-[11px] text-slate-400">토지보상법 제19조~제34조</span>
                     </div>
                     <div className="space-y-1">
                       {compensationAnalysis.strategies.strategyB.roadmap.map((step) => (
@@ -928,11 +928,11 @@ ${landUseFindings.map((f) => `- ${f.name}: ${f.note}`).join('\n') || (landUse ? 
                           <span className="font-semibold text-slate-200">
                             {step.stepNumber}. {step.stepName}
                           </span>
-                          <span className="font-mono text-[8.5px] text-cyan-400">{step.duration}</span>
+                          <span className="font-mono text-[11px] text-cyan-400">{step.duration}</span>
                         </div>
                       ))}
                     </div>
-                    <div className="flex justify-between text-[9px] pt-1 border-t border-slate-800 text-slate-400">
+                    <div className="flex justify-between text-[11px] pt-1 border-t border-slate-800 text-slate-400">
                       <span>예상 소요기간: 협의 7개월 / 수용재결 14개월</span>
                       <span className="text-amber-300 font-semibold">
                         재결 시 증액추정 +{compensationAnalysis.strategies.strategyB.projectedAdjudicationIncrease}억원
@@ -942,32 +942,32 @@ ${landUseFindings.map((f) => `- ${f.name}: ${f.note}`).join('\n') || (landUse ? 
                 )}
 
                 {selectedStrategyTab === 'strategy_c' && (
-                  <div className="p-2.5 rounded-lg bg-[#07130e] border border-blue-500/30 text-[9.5px] space-y-1.5">
+                  <div className="p-2.5 rounded-lg bg-[#07130e] border border-blue-500/30 text-[11px] space-y-1.5">
                     <div className="flex justify-between items-center text-blue-300 font-bold">
                       <span>{compensationAnalysis.strategies.strategyC.title}</span>
-                      <span className="font-mono text-[8.5px] text-slate-400">토지보상법 제63조</span>
+                      <span className="font-mono text-[11px] text-slate-400">토지보상법 제63조</span>
                     </div>
                     <div className="grid grid-cols-3 gap-1 text-center font-mono">
                       <div className="bg-[#0b1b13] p-1 rounded">
-                        <span className="text-[8px] text-slate-400 block">현금 지급</span>
+                        <span className="text-[11px] text-slate-400 block">현금 지급</span>
                         <span className="font-bold text-white">
                           {compensationAnalysis.strategies.strategyC.cashPaymentAmount.toLocaleString()}억
                         </span>
                       </div>
                       <div className="bg-[#0b1b13] p-1 rounded">
-                        <span className="text-[8px] text-slate-400 block">대토 보상</span>
+                        <span className="text-[11px] text-slate-400 block">대토 보상</span>
                         <span className="font-bold text-emerald-400">
                           {compensationAnalysis.strategies.strategyC.daetoPaymentAmount.toLocaleString()}억
                         </span>
                       </div>
                       <div className="bg-[#0b1b13] p-1 rounded">
-                        <span className="text-[8px] text-slate-400 block">보상 채권</span>
+                        <span className="text-[11px] text-slate-400 block">보상 채권</span>
                         <span className="font-bold text-blue-400">
                           {compensationAnalysis.strategies.strategyC.bondPaymentAmount.toLocaleString()}억
                         </span>
                       </div>
                     </div>
-                    <div className="p-1 rounded bg-[#0b1b13] text-[9px] text-slate-300">
+                    <div className="p-1 rounded bg-[#0b1b13] text-[11px] text-slate-300">
                       <span className="text-emerald-400 font-semibold">PF 금융비용 절감: </span>
                       3개년 약 {compensationAnalysis.strategies.strategyC.financialInterestSavings}억원 이자 절감 효과
                     </div>
@@ -975,28 +975,28 @@ ${landUseFindings.map((f) => `- ${f.name}: ${f.note}`).join('\n') || (landUse ? 
                 )}
 
                 {selectedStrategyTab === 'strategy_d' && (
-                  <div className="p-2.5 rounded-lg bg-[#07130e] border border-purple-500/30 text-[9.5px] space-y-1.5">
+                  <div className="p-2.5 rounded-lg bg-[#07130e] border border-purple-500/30 text-[11px] space-y-1.5">
                     <div className="flex justify-between items-center text-purple-300 font-bold">
                       <span>{compensationAnalysis.strategies.strategyD.title}</span>
-                      <span className="font-mono text-[8.5px] text-slate-400">군사기지법 제13조·제17조</span>
+                      <span className="font-mono text-[11px] text-slate-400">군사기지법 제13조·제17조</span>
                     </div>
                     {compensationAnalysis.strategies.strategyD.discountRatePercent > 0 && (
                     <div className="grid grid-cols-2 gap-1.5 text-center font-mono">
                       <div className="bg-[#0b1b13] p-1 rounded">
-                        <span className="text-[8.5px] text-slate-400 block">감가율(가정)</span>
+                        <span className="text-[11px] text-slate-400 block">감가율(가정)</span>
                         <span className="font-bold text-rose-400">
                           -{compensationAnalysis.strategies.strategyD.discountRatePercent}%
                         </span>
                       </div>
                       <div className="bg-[#0b1b13] p-1 rounded">
-                        <span className="text-[8.5px] text-slate-400 block">해제 시 회복액</span>
+                        <span className="text-[11px] text-slate-400 block">해제 시 회복액</span>
                         <span className="font-bold text-emerald-400">
                           +{compensationAnalysis.strategies.strategyD.deregulationUpsideValue.toLocaleString()}억원
                         </span>
                       </div>
                     </div>
                     )}
-                    <div className="p-1 rounded bg-[#0b1b13] text-[9px] text-slate-300">
+                    <div className="p-1 rounded bg-[#0b1b13] text-[11px] text-slate-300">
                       <span className="text-amber-400 font-semibold">매수청구권: </span>
                       {compensationAnalysis.strategies.strategyD.buyoutClaimEligible
                         ? '지정 때문에 종래 용도로 쓸 수 없게 된 토지만 해당 (제17조)'
@@ -1011,7 +1011,7 @@ ${landUseFindings.map((f) => `- ${f.name}: ${f.note}`).join('\n') || (landUse ? 
                 <button
                   type="button"
                   onClick={() => setIsWideModalOpen(true)}
-                  className="py-1.5 px-2 rounded-lg bg-cyan-900/60 hover:bg-cyan-800 border border-cyan-600/70 text-cyan-200 font-bold text-[10px] flex items-center justify-center gap-1 transition-all"
+                  className="py-1.5 px-2 rounded-lg bg-cyan-900/60 hover:bg-cyan-800 border border-cyan-600/70 text-cyan-200 font-bold text-[11px] flex items-center justify-center gap-1 transition-all"
                 >
                   <Maximize2 className="w-3.5 h-3.5" />
                   <span>중앙 와이드 분석</span>
@@ -1019,7 +1019,7 @@ ${landUseFindings.map((f) => `- ${f.name}: ${f.note}`).join('\n') || (landUse ? 
                 <button
                   type="button"
                   onClick={handlePrint}
-                  className="py-1.5 px-2 rounded-lg bg-emerald-900/60 hover:bg-emerald-800 border border-emerald-600/70 text-emerald-200 font-bold text-[10px] flex items-center justify-center gap-1 transition-all"
+                  className="py-1.5 px-2 rounded-lg bg-emerald-900/60 hover:bg-emerald-800 border border-emerald-600/70 text-emerald-200 font-bold text-[11px] flex items-center justify-center gap-1 transition-all"
                 >
                   <Printer className="w-3.5 h-3.5" />
                   <span>보고서 출력 / PDF</span>
@@ -1038,31 +1038,31 @@ ${landUseFindings.map((f) => `- ${f.name}: ${f.note}`).join('\n') || (landUse ? 
                   <Shield className="w-3.5 h-3.5 text-emerald-400" />
                   군 유휴부지 특화 실측 현황
                 </span>
-                <span className="text-[9.5px] font-mono px-1.5 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-700/60">
+                <span className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-700/60">
                   {militarySite.regionName}
                 </span>
               </div>
               <div className="text-xs font-extrabold text-white">
                 {militarySite.name}
               </div>
-              <div className="grid grid-cols-2 gap-2 text-[10px] bg-slate-950/70 p-2 rounded-lg border border-slate-800">
+              <div className="grid grid-cols-2 gap-2 text-[11px] bg-slate-950/70 p-2 rounded-lg border border-slate-800">
                 <div>
-                  <span className="text-slate-400 block text-[9.5px]">공부상 대지면적</span>
+                  <span className="text-slate-400 block text-[11px]">공부상 대지면적</span>
                   <span className="font-mono font-bold text-emerald-300">
                     {militarySite.areaSqm.toLocaleString()} ㎡{' '}
-                    <span className="text-[9px] text-slate-400 font-normal">
+                    <span className="text-[11px] text-slate-400 font-normal">
                       ({militarySite.areaPyeong.toLocaleString()}평)
                     </span>
                   </span>
                 </div>
                 <div>
-                  <span className="text-slate-400 block text-[9.5px]">용도지역</span>
+                  <span className="text-slate-400 block text-[11px]">용도지역</span>
                   <span className="font-bold text-amber-300 truncate block">
-                    {militarySite.zoning}
+                    {siteZone || '조회 중'}
                   </span>
                 </div>
                 <div className="col-span-2 pt-1 border-t border-slate-800">
-                  <span className="text-slate-400 block text-[9.5px]">현재 상태</span>
+                  <span className="text-slate-400 block text-[11px]">현재 상태</span>
                   <span className="text-slate-200 font-medium">
                     {militarySite.currentStatus}
                   </span>
@@ -1072,9 +1072,9 @@ ${landUseFindings.map((f) => `- ${f.name}: ${f.note}`).join('\n') || (landUse ? 
               {/* 3D 실시간 비교 스위치 */}
               <div className="pt-1 border-t border-emerald-900/50">
                 <div className="flex items-center justify-between mb-1.5">
-                  <span className="text-[10px] font-bold text-slate-300">3D 조형 비교</span>
-                  <span className="text-[9px] font-mono text-emerald-400 font-semibold">
-                    {layers.firstLogisticsSmartCity ? '🏢 미래 마스터플랜' : '🏛️ 현재 부지'}
+                  <span className="text-[11px] font-bold text-slate-300">3D 조형 비교</span>
+                  <span className="text-[11px] font-mono text-emerald-400 font-semibold">
+                    {layers.firstLogisticsSmartCity ? '미래 마스터플랜' : '현재 부지'}
                   </span>
                 </div>
                 <div className="grid grid-cols-2 gap-1.5">
@@ -1083,26 +1083,26 @@ ${landUseFindings.map((f) => `- ${f.name}: ${f.note}`).join('\n') || (landUse ? 
                     onClick={() => {
                       if (layers.firstLogisticsSmartCity) toggleLayer('firstLogisticsSmartCity');
                     }}
-                    className={`py-1.5 px-2 rounded-lg text-[10.5px] font-bold transition-all border ${
+                    className={`py-1.5 px-2 rounded-lg text-[11px] font-bold transition-all border ${
                       !layers.firstLogisticsSmartCity
                         ? 'bg-amber-600 text-white border-amber-400 shadow-md shadow-amber-950/60'
                         : 'bg-slate-900/80 text-slate-400 border-slate-700 hover:text-white'
                     }`}
                   >
-                    🏛️ 현재 부지
+                    현재 부지
                   </button>
                   <button
                     type="button"
                     onClick={() => {
                       if (!layers.firstLogisticsSmartCity) toggleLayer('firstLogisticsSmartCity');
                     }}
-                    className={`py-1.5 px-2 rounded-lg text-[10.5px] font-bold transition-all border ${
+                    className={`py-1.5 px-2 rounded-lg text-[11px] font-bold transition-all border ${
                       layers.firstLogisticsSmartCity
                         ? 'bg-emerald-600 text-white border-emerald-400 shadow-md shadow-emerald-950/60'
                         : 'bg-slate-900/80 text-slate-400 border-slate-700 hover:text-white'
                     }`}
                   >
-                    🏢 미래 마스터플랜
+                    미래 마스터플랜
                   </button>
                 </div>
               </div>
@@ -1118,21 +1118,21 @@ ${landUseFindings.map((f) => `- ${f.name}: ${f.note}`).join('\n') || (landUse ? 
                   토지이용규제
                 </span>
                 {landUse && (
-                  <span className="text-[9.5px] text-slate-400 font-normal">
+                  <span className="text-[11px] text-slate-400 font-normal">
                     필지 {landUse.checked}곳 조회 · {landUse.asOf ?? '갱신일 미상'} 갱신
                   </span>
                 )}
               </div>
               {!landUse ? (
-                <p className="text-[10.5px] text-slate-300">
+                <p className="text-[11px] text-slate-300">
                   {isPriceLoading ? '토지이용계획을 조회하고 있습니다.' : '토지이용계획을 조회하지 못했습니다. 토지이음에서 확인하세요.'}
                 </p>
               ) : (
                 <>
-                  {landUseFindings.length === 0 && <p className="text-[10.5px] text-emerald-200">개발을 제한하는 주요 지정이 없습니다.</p>}
+                  {landUseFindings.length === 0 && <p className="text-[11px] text-emerald-200">개발을 제한하는 주요 지정이 없습니다.</p>}
                   <ul className="space-y-1">
                     {landUseFindings.map((f) => (
-                      <li key={f.name} className="bg-[#091510] p-2 rounded-lg border border-[#1d3828] text-[10.5px]">
+                      <li key={f.name} className="bg-[#091510] p-2 rounded-lg border border-[#1d3828] text-[11px]">
                         <div className="flex items-start justify-between gap-2">
                           <span className="font-bold text-white">{f.name}</span>
                           <span className={`shrink-0 font-semibold ${f.stance === 'negative' ? 'text-rose-300' : f.stance === 'positive' ? 'text-emerald-300' : 'text-amber-300'}`}>
@@ -1144,13 +1144,13 @@ ${landUseFindings.map((f) => `- ${f.name}: ${f.note}`).join('\n') || (landUse ? 
                       </li>
                     ))}
                   </ul>
-                  <details className="text-[10px] text-slate-400">
+                  <details className="text-[11px] text-slate-400">
                     <summary className="cursor-pointer">등록된 지역·지구 전체 {landUse.zones.length}건</summary>
                     <p className="mt-1 leading-relaxed">{landUse.zones.map((z) => z.name).join(', ')}</p>
                   </details>
                 </>
               )}
-              <p className="text-[10px] text-slate-400">
+              <p className="text-[11px] text-slate-400">
                 {militarySite && '부지 경계가 근사값이라 필지 구성은 실제와 다를 수 있습니다. '}인허가 전 토지이용계획확인서로 최종 확인하세요.
               </p>
             </div>
@@ -1164,12 +1164,12 @@ ${landUseFindings.map((f) => `- ${f.name}: ${f.note}`).join('\n') || (landUse ? 
                   <Building2 className="w-3.5 h-3.5 text-cyan-400" />
                   [1] 건축물대장 표제부 정보
                 </span>
-                <span className="text-[9.5px] font-mono text-cyan-400 px-1.5 py-0.2 rounded bg-cyan-950 border border-cyan-800">
+                <span className="text-[11px] font-mono text-cyan-400 px-1.5 py-0.2 rounded bg-cyan-950 border border-cyan-800">
                   {register ? '건축물대장' : cadastralReport?.buildingReport?.status === 'none' ? '대장 없음' : '대장 미확인'}
                 </span>
               </div>
 
-              <div className="space-y-1.5 bg-[#0c1611] p-2.5 rounded-lg border border-[#1b2f23] text-[10.5px]">
+              <div className="space-y-1.5 bg-[#0c1611] p-2.5 rounded-lg border border-[#1b2f23] text-[11px]">
                 <div className="flex justify-between items-center">
                   <span className="text-slate-400">건물명:</span>
                   <span className="text-white font-bold truncate max-w-[210px]">{titleName}</span>
@@ -1184,13 +1184,13 @@ ${landUseFindings.map((f) => `- ${f.name}: ${f.note}`).join('\n') || (landUse ? 
                 </div>
                 <div className="grid grid-cols-2 gap-2 pt-1 border-t border-[#17281e]">
                   <div>
-                    <span className="text-[9.5px] text-slate-400 block">지상 / 지하 층수</span>
+                    <span className="text-[11px] text-slate-400 block">지상 / 지하 층수</span>
                     <span className="font-mono font-bold text-cyan-300 text-xs">
                       {levelsText}
                     </span>
                   </div>
                   <div>
-                    <span className="text-[9.5px] text-slate-400 block">건물 높이</span>
+                    <span className="text-[11px] text-slate-400 block">건물 높이</span>
                     <span className="font-mono font-bold text-emerald-400 text-xs">{heightText}</span>
                   </div>
                 </div>
@@ -1200,7 +1200,7 @@ ${landUseFindings.map((f) => `- ${f.name}: ${f.note}`).join('\n') || (landUse ? 
                     {totalAreaSqm > 0 ? (
                       <>
                         {totalAreaSqm.toLocaleString()} ㎡{' '}
-                        <span className="text-[10px] text-slate-400 font-normal">
+                        <span className="text-[11px] text-slate-400 font-normal">
                           (약 {totalAreaPyeong.toLocaleString()} 평)
                         </span>
                       </>
@@ -1221,27 +1221,27 @@ ${landUseFindings.map((f) => `- ${f.name}: ${f.note}`).join('\n') || (landUse ? 
                   <Compass className="w-3.5 h-3.5 text-amber-400" />
                   [2] 연속지적도 & 용도지역 정보
                 </span>
-                <span className="text-[9.5px] font-semibold px-1.5 py-0.2 rounded bg-amber-950 text-amber-300 border border-amber-800">
+                <span className="text-[11px] font-semibold px-1.5 py-0.2 rounded bg-amber-950 text-amber-300 border border-amber-800">
                   {zoneName}
                 </span>
               </div>
 
               <div className="grid grid-cols-2 gap-2 text-center bg-[#0c1611] p-2.5 rounded-lg border border-[#1b2f23]">
                 <div>
-                  <span className="text-[10px] text-slate-400 block">공부상 필지 면적</span>
+                  <span className="text-[11px] text-slate-400 block">공부상 필지 면적</span>
                   <span className="font-mono font-bold text-sm text-emerald-300">
                     {parcelAreaSqm > 0 ? Number(parcelAreaSqm).toLocaleString() : '3,480'} ㎡
                   </span>
                 </div>
                 <div>
-                  <span className="text-[10px] text-slate-400 block">평수 환산</span>
+                  <span className="text-[11px] text-slate-400 block">평수 환산</span>
                   <span className="font-mono font-bold text-sm text-amber-300">
                     {parcelAreaPyeong > 0 ? Number(parcelAreaPyeong).toLocaleString() : '1,053'} 평
                   </span>
                 </div>
               </div>
 
-              <div className="space-y-1 bg-[#0c1611] p-2.5 rounded-lg border border-[#1b2f23] text-[10.5px]">
+              <div className="space-y-1 bg-[#0c1611] p-2.5 rounded-lg border border-[#1b2f23] text-[11px]">
                 <div className="flex justify-between">
                   <span className="text-slate-400">PNU:</span>
                   <span className="font-mono text-slate-200">{pnu}</span>
@@ -1252,11 +1252,11 @@ ${landUseFindings.map((f) => `- ${f.name}: ${f.note}`).join('\n') || (landUse ? 
                 </div>
                 <div className="grid grid-cols-2 gap-2 pt-1 border-t border-[#17281e]">
                   <div>
-                    <span className="text-[9.5px] text-slate-400 block">법정 건폐율 상한</span>
+                    <span className="text-[11px] text-slate-400 block">법정 건폐율 상한</span>
                     <span className="font-mono font-bold text-emerald-400">{maxBcRat == null ? '미확인' : `최대 ${maxBcRat}% 이하`}</span>
                   </div>
                   <div>
-                    <span className="text-[9.5px] text-slate-400 block">법정 용적률 상한</span>
+                    <span className="text-[11px] text-slate-400 block">법정 용적률 상한</span>
                     <span className="font-mono font-bold text-emerald-400">{maxVlRat == null ? '미확인' : `최대 ${maxVlRat}% 이하`}</span>
                   </div>
                 </div>
@@ -1272,23 +1272,23 @@ ${landUseFindings.map((f) => `- ${f.name}: ${f.note}`).join('\n') || (landUse ? 
                   <Truck className="w-3.5 h-3.5 text-blue-400" />
                   [3] 지형 표고 & 인프라 접근성
                 </span>
-                <span className="text-[9.5px] font-mono text-slate-400">{elevM == null ? '표고 미확인' : `EL. ${elevM} m`}</span>
+                <span className="text-[11px] font-mono text-slate-400">{elevM == null ? '표고 미확인' : `EL. ${elevM} m`}</span>
               </div>
 
-              <div className="grid grid-cols-2 gap-2 text-[10.5px] bg-[#0c1611] p-2.5 rounded-lg border border-[#1b2f23]">
+              <div className="grid grid-cols-2 gap-2 text-[11px] bg-[#0c1611] p-2.5 rounded-lg border border-[#1b2f23]">
                 <div>
-                  <span className="text-slate-400 block text-[9.5px]">해발 표고</span>
+                  <span className="text-slate-400 block text-[11px]">해발 표고</span>
                   <span className="font-mono font-bold text-white text-xs">{elevM == null ? '미확인' : `EL. ${elevM} m`}</span>
                 </div>
                 <div>
-                  <span className="text-slate-400 block text-[9.5px]">평균 경사도</span>
+                  <span className="text-slate-400 block text-[11px]">평균 경사도</span>
                   <span className="font-mono font-bold text-emerald-300 text-xs">
                     {slopeDeg == null ? slopeGrade : `${slopeDeg}° (${slopeGrade})`}
                   </span>
                 </div>
                 {([['가까운 고속도로 IC', nearIc], ['가까운 철도역', nearRail]] as const).map(([label, r]) => (
                   <div key={label}>
-                    <span className="text-slate-400 block text-[9.5px]">{label} (직선)</span>
+                    <span className="text-slate-400 block text-[11px]">{label} (직선)</span>
                     <span className="font-medium text-slate-200">{r ? `${r.facilityName} ${r.distanceKm}km` : '미확인'}</span>
                   </div>
                 ))}
@@ -1306,7 +1306,7 @@ ${landUseFindings.map((f) => `- ${f.name}: ${f.note}`).join('\n') || (landUse ? 
             title="이 객체를 개발 부지 중심점으로 지정"
           >
             <Target className="w-3.5 h-3.5" />
-            <span>🎯 개발 부지 지정</span>
+            <span>개발 부지 지정</span>
           </button>
 
           <button
@@ -1335,7 +1335,7 @@ ${landUseFindings.map((f) => `- ${f.name}: ${f.note}`).join('\n') || (landUse ? 
                   <h2 className="text-sm sm:text-base font-extrabold text-white tracking-tight flex items-center gap-2">
                     <span>[대한민국 표준] V-World 실측 토지가격 및 토지보상·기부대양여 타당성 검토서</span>
                   </h2>
-                  <p className="text-[10px] text-slate-400 font-mono mt-0.5">
+                  <p className="text-[11px] text-slate-400 font-mono mt-0.5">
                     {address} (PNU: {pnu}) | 지목: {jimok} | 용도: {zoneName}
                   </p>
                 </div>
@@ -1365,41 +1365,41 @@ ${landUseFindings.map((f) => `- ${f.name}: ${f.note}`).join('\n') || (landUse ? 
               {/* 상단 4대 핵심 지표 요약 바 */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
                 <div className="bg-[#0e2218] p-2.5 rounded-xl border border-emerald-500/40">
-                  <span className="text-[10px] text-slate-400 block">㎡당 공시지가</span>
+                  <span className="text-[11px] text-slate-400 block">㎡당 공시지가</span>
                   <span className="font-mono font-extrabold text-sm text-white">
                     {compensationAnalysis.valuation3Tier.tier1.pricePerSqm.toLocaleString()}원
                   </span>
-                  <span className="text-[9px] text-emerald-400 block">
+                  <span className="text-[11px] text-emerald-400 block">
                     평당 {Math.round(compensationAnalysis.valuation3Tier.tier1.pricePerPyeong / 10000).toLocaleString()}만원
                   </span>
                 </div>
                 <div className="bg-[#0e2218] p-2.5 rounded-xl border border-amber-500/40">
-                  <span className="text-[10px] text-slate-400 block">추정 시세 ({realizationMultiplier}x)</span>
+                  <span className="text-[11px] text-slate-400 block">추정 시세 ({realizationMultiplier}x)</span>
                   <span className="font-mono font-extrabold text-sm text-amber-300">
                     {Math.round(compensationAnalysis.valuation3Tier.tier2.pricePerPyeong / 10000).toLocaleString()}만원/평
                   </span>
-                  <span className="text-[9px] text-amber-400/80 block">
+                  <span className="text-[11px] text-amber-400/80 block">
                     총 {compensationAnalysis.valuation3Tier.tier2.totalAmountFormatted}
                   </span>
                 </div>
                 <div className="bg-[#0e2218] p-2.5 rounded-xl border border-cyan-500/40">
-                  <span className="text-[10px] text-slate-400 block">총 추정 보상금 (제70조)</span>
+                  <span className="text-[11px] text-slate-400 block">총 추정 보상금 (제70조)</span>
                   <span className="font-mono font-extrabold text-sm text-cyan-300">
                     약 {compensationAnalysis.financialSummary.totalCompensationCost.toLocaleString()}억원
                   </span>
-                  <span className="text-[9px] text-cyan-400/80 block">
+                  <span className="text-[11px] text-cyan-400/80 block">
                     토지+지장물+간접손실
                   </span>
                 </div>
                 <div className="bg-[#0e2218] p-2.5 rounded-xl border border-purple-500/40">
-                  <span className="text-[10px] text-slate-400 block">B/C 분석 편익비</span>
+                  <span className="text-[11px] text-slate-400 block">B/C 분석 편익비</span>
                   <span className="font-mono font-extrabold text-sm text-purple-300">
                     {compensationAnalysis.financialSummary.bcRatio} ({compensationAnalysis.financialSummary.feasibilityVerdict})
                   </span>
-                  <span className="text-[9px] text-purple-400/80 block">
+                  <span className="text-[11px] text-purple-400/80 block">
                     순익 {compensationAnalysis.financialSummary.netProfit.toLocaleString()}억원
                   </span>
-                  <span className="text-[8px] text-slate-500 block leading-tight mt-0.5">
+                  <span className="text-[11px] text-slate-400 block leading-tight mt-0.5">
                     가정: 용적률 {targetFAR}%·분양가 평당 1,450만원·건축비 ㎡당 232.8만원(국토부 기본형건축비 2026.9)
                   </span>
                 </div>
@@ -1412,7 +1412,7 @@ ${landUseFindings.map((f) => `- ${f.name}: ${f.note}`).join('\n') || (landUse ? 
                     <Scale className="w-4 h-4 text-emerald-400" />
                     3단계 토지 가격 및 법적 평가액 정밀 분석표
                   </span>
-                  <span className="font-mono text-[10px] text-slate-400">
+                  <span className="font-mono text-[11px] text-slate-400">
                     부지 면적: {compensationAnalysis.input.areaSqm.toLocaleString()}㎡ (약 {Math.round(compensationAnalysis.input.areaSqm * 0.3025).toLocaleString()}평)
                   </span>
                 </h4>
@@ -1435,7 +1435,7 @@ ${landUseFindings.map((f) => `- ${f.name}: ${f.note}`).join('\n') || (landUse ? 
                       </td>
                       <td className="py-2">{compensationAnalysis.valuation3Tier.tier1.pricePerSqm.toLocaleString()}원</td>
                       <td className="py-2">{compensationAnalysis.valuation3Tier.tier1.pricePerPyeong.toLocaleString()}원</td>
-                      <td className="py-2 text-[10px] font-sans text-slate-400">부동산공시법 제10조 (과세표준)</td>
+                      <td className="py-2 text-[11px] font-sans text-slate-400">부동산공시법 제10조 (과세표준)</td>
                     </tr>
                     <tr className="bg-amber-950/20">
                       <td className="py-2 font-bold text-amber-300">② 추정 시세 (탁상감정)</td>
@@ -1444,7 +1444,7 @@ ${landUseFindings.map((f) => `- ${f.name}: ${f.note}`).join('\n') || (landUse ? 
                       </td>
                       <td className="py-2">{compensationAnalysis.valuation3Tier.tier2.pricePerSqm.toLocaleString()}원</td>
                       <td className="py-2">{compensationAnalysis.valuation3Tier.tier2.pricePerPyeong.toLocaleString()}원</td>
-                      <td className="py-2 text-[10px] font-sans text-amber-400/80">공시지가 대비 {realizationMultiplier}배 현실화율</td>
+                      <td className="py-2 text-[11px] font-sans text-amber-400/80">공시지가 대비 {realizationMultiplier}배 현실화율</td>
                     </tr>
                     <tr className="bg-cyan-950/30">
                       <td className="py-2 font-bold text-cyan-300">③ 토지보상법 추정 보상금</td>
@@ -1453,7 +1453,7 @@ ${landUseFindings.map((f) => `- ${f.name}: ${f.note}`).join('\n') || (landUse ? 
                       </td>
                       <td className="py-2">{compensationAnalysis.valuation3Tier.tier3.pricePerSqm.toLocaleString()}원</td>
                       <td className="py-2">{compensationAnalysis.valuation3Tier.tier3.pricePerPyeong.toLocaleString()}원</td>
-                      <td className="py-2 text-[10px] font-sans text-cyan-400/80">
+                      <td className="py-2 text-[11px] font-sans text-cyan-400/80">
                         토지보상법 제70조 (토지+지장물+간접)
                       </td>
                     </tr>
@@ -1468,8 +1468,8 @@ ${landUseFindings.map((f) => `- ${f.name}: ${f.note}`).join('\n') || (landUse ? 
                     <Briefcase className="w-4 h-4 text-amber-400" />
                     4대 맞춤형 취득·보상방안 및 로드맵
                   </span>
-                  <span className="font-semibold text-emerald-400 text-[10.5px]">
-                    ★ 최적 추천: {compensationAnalysis.recommendedStrategyLabel}
+                  <span className="font-semibold text-emerald-400 text-[11px]">
+                    최적 추천: {compensationAnalysis.recommendedStrategyLabel}
                   </span>
                 </h4>
 
@@ -1478,12 +1478,12 @@ ${landUseFindings.map((f) => `- ${f.name}: ${f.note}`).join('\n') || (landUse ? 
                   <div className="p-3 rounded-xl bg-[#07130e] border border-emerald-500/40 space-y-2">
                     <div className="flex justify-between items-center text-emerald-300 font-bold">
                       <span>방안 A: 국방부 기부대양여 사업</span>
-                      <span className="text-[9.5px] font-mono text-slate-400">국방·군사시설사업법 제12조</span>
+                      <span className="text-[11px] font-mono text-slate-400">국방·군사시설사업법 제12조</span>
                     </div>
-                    <p className="text-[10px] text-slate-300">
+                    <p className="text-[11px] text-slate-300">
                       대체 군사시설을 신축 기부하고 종전 군부대 부지를 양여받는 방식으로 초기 토지매입 현금 지출 0원 달성.
                     </p>
-                    <div className="bg-[#0b1b13] p-2 rounded-lg font-mono text-[10px] space-y-1">
+                    <div className="bg-[#0b1b13] p-2 rounded-lg font-mono text-[11px] space-y-1">
                       <div className="flex justify-between">
                         <span className="text-slate-400">종전부지 양여평가액:</span>
                         <span className="font-bold text-white">약 {compensationAnalysis.strategies.strategyA.transferAssetValue}억원</span>
@@ -1503,12 +1503,12 @@ ${landUseFindings.map((f) => `- ${f.name}: ${f.note}`).join('\n') || (landUse ? 
                   <div className="p-3 rounded-xl bg-[#07130e] border border-cyan-500/40 space-y-2">
                     <div className="flex justify-between items-center text-cyan-300 font-bold">
                       <span>방안 B: 토지보상법 6단계 협의취득 & 수용재결</span>
-                      <span className="text-[9.5px] font-mono text-slate-400">토지보상법 제19조~제34조</span>
+                      <span className="text-[11px] font-mono text-slate-400">토지보상법 제19조~제34조</span>
                     </div>
-                    <p className="text-[10px] text-slate-300">
-                      사업인정고시 ➔ 조서작성 ➔ 3인 감정평가 ➔ 협의보상 ➔ 수용재결의 공익사업 표준 강제수용 로드맵.
+                    <p className="text-[11px] text-slate-300">
+                      사업인정고시 조서작성 3인 감정평가 협의보상 수용재결의 공익사업 표준 강제수용 로드맵.
                     </p>
-                    <div className="bg-[#0b1b13] p-2 rounded-lg font-mono text-[10px] space-y-1">
+                    <div className="bg-[#0b1b13] p-2 rounded-lg font-mono text-[11px] space-y-1">
                       <div className="flex justify-between">
                         <span className="text-slate-400">총 예상 보상비:</span>
                         <span className="font-bold text-white">약 {compensationAnalysis.financialSummary.totalCompensationCost}억원</span>
@@ -1528,12 +1528,12 @@ ${landUseFindings.map((f) => `- ${f.name}: ${f.note}`).join('\n') || (landUse ? 
                   <div className="p-3 rounded-xl bg-[#07130e] border border-blue-500/40 space-y-2">
                     <div className="flex justify-between items-center text-blue-300 font-bold">
                       <span>방안 C: 대토보상 & 채권보상 혼합</span>
-                      <span className="text-[9.5px] font-mono text-slate-400">토지보상법 제63조</span>
+                      <span className="text-[11px] font-mono text-slate-400">토지보상법 제63조</span>
                     </div>
-                    <p className="text-[10px] text-slate-300">
+                    <p className="text-[11px] text-slate-300">
                       현금 지급을 줄이고 조성토지(대토) 및 3년 만기 보상채권을 결합하여 시행사 PF 금융비용 최소화.
                     </p>
-                    <div className="bg-[#0b1b13] p-2 rounded-lg font-mono text-[10px] space-y-1">
+                    <div className="bg-[#0b1b13] p-2 rounded-lg font-mono text-[11px] space-y-1">
                       <div className="flex justify-between">
                         <span className="text-slate-400">초기 현금 소요액:</span>
                         <span className="font-bold text-white">약 {compensationAnalysis.financialSummary.initialCashRequired}억원</span>
@@ -1553,13 +1553,13 @@ ${landUseFindings.map((f) => `- ${f.name}: ${f.note}`).join('\n') || (landUse ? 
                   <div className="p-3 rounded-xl bg-[#07130e] border border-purple-500/40 space-y-2">
                     <div className="flex justify-between items-center text-purple-300 font-bold">
                       <span>방안 D: 군사기지법 규제 감가 및 매수청구권</span>
-                      <span className="text-[9.5px] font-mono text-slate-400">군사기지법 제13조·제17조</span>
+                      <span className="text-[11px] font-mono text-slate-400">군사기지법 제13조·제17조</span>
                     </div>
-                    <p className="text-[10px] text-slate-300">
+                    <p className="text-[11px] text-slate-300">
                       {compensationAnalysis.strategies.strategyD.militaryRestrictionLevel}
                     </p>
                     {compensationAnalysis.strategies.strategyD.discountRatePercent > 0 && (
-                    <div className="bg-[#0b1b13] p-2 rounded-lg font-mono text-[10px] space-y-1">
+                    <div className="bg-[#0b1b13] p-2 rounded-lg font-mono text-[11px] space-y-1">
                       <div className="flex justify-between">
                         <span className="text-slate-400">군사규제 감가율(가정):</span>
                         <span className="font-bold text-rose-400">-{compensationAnalysis.strategies.strategyD.discountRatePercent}%</span>
@@ -1590,38 +1590,38 @@ ${landUseFindings.map((f) => `- ${f.name}: ${f.note}`).join('\n') || (landUse ? 
                   </span>
                 </div>
 
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center font-mono text-[10.5px]">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center font-mono text-[11px]">
                   <div className="bg-[#091510] p-2 rounded-lg border border-[#1d3828]">
-                    <span className="text-[9px] text-slate-400 block font-sans">총 사업비 (Cost)</span>
+                    <span className="text-[11px] text-slate-400 block font-sans">총 사업비 (Cost)</span>
                     <span className="font-bold text-white text-xs">
                       {compensationAnalysis.financialSummary.totalProjectCost.toLocaleString()}억원
                     </span>
-                    <span className="text-[8px] text-slate-500 block">보상+조성+부대비</span>
+                    <span className="text-[11px] text-slate-400 block">보상+조성+부대비</span>
                   </div>
                   <div className="bg-[#091510] p-2 rounded-lg border border-[#1d3828]">
-                    <span className="text-[9px] text-slate-400 block font-sans">분양/매각 매출 (Benefit)</span>
+                    <span className="text-[11px] text-slate-400 block font-sans">분양/매각 매출 (Benefit)</span>
                     <span className="font-bold text-cyan-300 text-xs">
                       {compensationAnalysis.financialSummary.projectedRevenue.toLocaleString()}억원
                     </span>
-                    <span className="text-[8px] text-cyan-400/80 block">{compensationAnalysis.financialSummary.totalFloorAreaPyeong.toLocaleString()}평 개발</span>
+                    <span className="text-[11px] text-cyan-400/80 block">{compensationAnalysis.financialSummary.totalFloorAreaPyeong.toLocaleString()}평 개발</span>
                   </div>
                   <div className="bg-[#091510] p-2 rounded-lg border border-[#1d3828]">
-                    <span className="text-[9px] text-slate-400 block font-sans">개발 순이익 (Profit)</span>
+                    <span className="text-[11px] text-slate-400 block font-sans">개발 순이익 (Profit)</span>
                     <span className="font-bold text-amber-300 text-xs">
                       {compensationAnalysis.financialSummary.netProfit.toLocaleString()}억원
                     </span>
-                    <span className="text-[8px] text-amber-400/80 block">매출 - 총사업비</span>
+                    <span className="text-[11px] text-amber-400/80 block">매출 - 총사업비</span>
                   </div>
                   <div className="bg-[#091510] p-2 rounded-lg border border-[#1d3828]">
-                    <span className="text-[9px] text-slate-400 block font-sans">투자 수익률 (ROI)</span>
+                    <span className="text-[11px] text-slate-400 block font-sans">투자 수익률 (ROI)</span>
                     <span className="font-bold text-emerald-400 text-xs">
                       {Math.round((compensationAnalysis.financialSummary.netProfit / compensationAnalysis.financialSummary.totalProjectCost) * 100)}%
                     </span>
-                    <span className="text-[8px] text-emerald-400/80 block">사업성 양호</span>
+                    <span className="text-[11px] text-emerald-400/80 block">사업성 양호</span>
                   </div>
                 </div>
 
-                <div className="p-2 rounded-lg bg-[#07130e] text-[10px] text-slate-300 leading-relaxed">
+                <div className="p-2 rounded-lg bg-[#07130e] text-[11px] text-slate-300 leading-relaxed">
                   <span className="font-bold text-emerald-400">종합 검토의견: </span>
                   {compensationAnalysis.recommendationReason}
                 </div>
@@ -1630,7 +1630,7 @@ ${landUseFindings.map((f) => `- ${f.name}: ${f.note}`).join('\n') || (landUse ? 
 
             {/* 모달 하단 닫기 */}
             <div className="p-3 bg-[#0a1610] border-t border-[#1f3727] flex items-center justify-between flex-shrink-0">
-              <span className="text-[10px] text-slate-500 font-mono">
+              <span className="text-[11px] text-slate-400 font-mono">
                 기준 법령: 국토계획법 / 토지보상법 제70조 / 군사기지 및 군사시설 이전 특별법 제5조
               </span>
               <button

@@ -42,7 +42,7 @@ export const Compass: React.FC<CompassProps> = React.memo(({
   const normalizedBearing = ((bearing % 360) + 360) % 360;
 
   return (
-    <div className="absolute top-20 left-4 z-10 flex flex-col space-y-2 select-none pointer-events-auto">
+    <div className="absolute top-24 left-4 z-10 flex flex-col space-y-2 select-none pointer-events-auto">
       {/* 3D Dynamic North Arrow Dial */}
       <div
         className="bg-[#121814]/90 backdrop-blur-md border border-[#2b3a2e] p-2.5 rounded-xl shadow-2xl flex items-center space-x-3 text-slate-200 cursor-pointer hover:border-emerald-500/70 transition-all group"
@@ -62,7 +62,7 @@ export const Compass: React.FC<CompassProps> = React.memo(({
           >
             <div className="relative flex flex-col items-center">
               {/* North Triangle (Red) */}
-              <span className="text-[9px] font-black text-rose-500 mb-[1px] leading-none">
+              <span className="text-[11px] font-black text-rose-500 mb-[1px] leading-none">
                 N
               </span>
               <div className="w-0 h-0 border-l-[5px] border-l-transparent border-r-[5px] border-r-transparent border-b-[11px] border-b-rose-500 filter drop-shadow" />
@@ -102,14 +102,14 @@ export const Compass: React.FC<CompassProps> = React.memo(({
       <div className="flex space-x-1.5">
         <button
           onClick={() => onAdjustPitch(-15)}
-          className="bg-[#121814]/90 backdrop-blur-md border border-[#2b3a2e] hover:border-emerald-500/60 text-slate-300 hover:text-emerald-300 px-2.5 py-1 text-[10px] font-semibold rounded-lg shadow-md transition-all flex items-center gap-1"
+          className="bg-[#121814]/90 backdrop-blur-md border border-[#2b3a2e] hover:border-emerald-500/60 text-slate-300 hover:text-emerald-300 px-2.5 py-1 text-[11px] font-semibold rounded-lg shadow-md transition-all flex items-center gap-1"
           title="피치 낮추기 (평면 지도 시점)"
         >
           2D 평면
         </button>
         <button
           onClick={() => onAdjustPitch(15)}
-          className="bg-[#121814]/90 backdrop-blur-md border border-[#2b3a2e] hover:border-emerald-500/60 text-slate-300 hover:text-emerald-300 px-2.5 py-1 text-[10px] font-semibold rounded-lg shadow-md transition-all flex items-center gap-1"
+          className="bg-[#121814]/90 backdrop-blur-md border border-[#2b3a2e] hover:border-emerald-500/60 text-slate-300 hover:text-emerald-300 px-2.5 py-1 text-[11px] font-semibold rounded-lg shadow-md transition-all flex items-center gap-1"
           title="피치 높이기 (3D 산악 조감 시점)"
         >
           3D 조감

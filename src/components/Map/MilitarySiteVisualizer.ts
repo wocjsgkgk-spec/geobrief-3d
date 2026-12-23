@@ -413,116 +413,25 @@ export class MilitarySiteVisualizer {
       const el = document.createElement('div');
       el.className = `military-hologram-badge-container ${isSelected ? 'active-badge' : ''}`;
       el.style.cursor = 'pointer';
+      el.style.fontFamily = getComputedStyle(document.body).fontFamily; // 지도 기본 글꼴(Helvetica)에는 ㎡ 글리프가 없다
       el.style.zIndex = isSelected ? '120' : '50';
 
-      const modeTitle =
-        this.currentMode === 'future_masterplan'
-          ? '🏢 미래 복합개발 마스터플랜 3D'
-          : '🏛️ 현재 부지 (기존 시설 비공개)';
-
-      const zoningShort = site.zoning.split('/')[0].trim();
-
-      el.innerHTML = `
-        <div style="
-          position: relative;
-          background: rgba(10, 20, 15, 0.93);
-          backdrop-filter: blur(14px);
-          -webkit-backdrop-filter: blur(14px);
-          border: 1.5px solid ${isSelected ? '#10b981' : '#10b98150'};
-          border-radius: 12px;
-          padding: 8px 12px;
-          box-shadow: 0 10px 25px -4px rgba(0, 0, 0, 0.85), 0 0 16px ${isSelected ? 'rgba(16, 185, 129, 0.55)' : 'transparent'};
-          color: #f8fafc;
-          font-family: 'Noto Sans KR', ui-sans-serif, system-ui, -apple-system, sans-serif;
-          min-width: min(290px, 78vw);
-          max-width: min(360px, 88vw);
-          transition: all 0.25s ease;
-          pointer-events: auto;
-        ">
-          <!-- 1. 플로팅 배지 헤더: [🛡️ 부지명 | 총면적 ㎡ (평) | 용도지역] -->
-          <div style="
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 5px;
-            font-size: 12.5px;
-            font-weight: 800;
-            color: #10b981;
-            border-bottom: 1.5px solid rgba(16, 185, 129, 0.35);
-            padding-bottom: 5px;
-            margin-bottom: 5px;
-          ">
-            <div style="display: flex; align-items: center; gap: 4px; flex-wrap: wrap;">
-              <span style="font-size: 14px;">🛡️</span>
-              <strong style="color: #34d399; font-size: 12.5px;">${site.shortName}</strong>
-              <span style="color: #64748b; font-weight: 400; font-size: 11px;">|</span>
-              <span style="color: #f8fafc; font-size: 11.5px; font-weight: 700;">${site.areaSqm.toLocaleString()}㎡ (${site.areaPyeong.toLocaleString()}평)</span>
-              <span style="color: #64748b; font-weight: 400; font-size: 11px;">|</span>
-              <span style="color: #38bdf8; font-size: 11px; font-weight: 600;">${zoningShort}</span>
-            </div>
-            <span style="
-              font-size: 9px;
-              font-family: monospace, 'Noto Sans KR';
-              background: #064e3b;
-              color: #6ee7b7;
-              padding: 2px 5px;
-              border-radius: 4px;
-              border: 1px solid #059669;
-              flex-shrink: 0;
-            ">
-              ${site.regionName}
-            </span>
-            <button
-              type="button"
-              id="btn-close-${site.id}"
-              title="이 배지 닫기 (부지를 다시 선택하면 보입니다)"
-              style="background: transparent; border: none; color: #94a3b8; font-size: 15px; line-height: 1; cursor: pointer; padding: 0 2px; flex-shrink: 0;"
-            >×</button>
+      // 선택한 부지만 카드로, 나머지는 이름표로 보여 지도를 덜 가린다. backdrop-filter는 지도 이동을 느리게 해 쓰지 않는다
+      const planned = this.currentMode === 'future_masterplan';
+      el.innerHTML = isSelected
+        ? `
+        <div style="background: rgba(14, 21, 17, 0.95); border: 1px solid #10b981; border-radius: 10px; padding: 10px 12px; box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5); color: #f1f5f9; font-size: 12px; line-height: 1.5; width: min(280px, 78vw);">
+          <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 8px;">
+            <strong style="font-size: 13px;">${site.shortName}</strong>
+            <button type="button" id="btn-close-${site.id}" aria-label="부지 카드 닫기" title="부지 카드 닫기 (부지를 다시 선택하면 보입니다)" style="color: #94a3b8; font-size: 18px; line-height: 1; width: 24px; height: 24px; margin: -3px -5px 0 0;">×</button>
           </div>
-
-          <!-- 2. 현황 및 계획 세부 정보 -->
-          <div style="font-size: 10px; line-height: 1.35; margin-bottom: 6px; color: #cbd5e1;">
-            <div style="margin-bottom: 2px; text-overflow: ellipsis; overflow: hidden; white-space: nowrap;">
-              <span style="color: #38bdf8; font-weight: 600;">• 현황:</span> ${site.currentStatus.split('/')[0]}
-            </div>
-            <div style="text-overflow: ellipsis; overflow: hidden; white-space: nowrap;">
-              <span style="color: #f59e0b; font-weight: 600;">• 구상:</span> ${site.targetUse.split('&')[0]}
-            </div>
+          <div style="color: #cbd5e1; font-variant-numeric: tabular-nums;">${site.regionName} · ${site.areaSqm.toLocaleString()}㎡ (${site.areaPyeong.toLocaleString()}평)</div>
+          <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; padding-top: 8px; border-top: 1px solid #242f27;">
+            <span style="color: #94a3b8;">${planned ? '개발 구상안 (가정)' : '현재 부지 (기존 시설 비공개)'}</span>
+            <button type="button" id="btn-toggle-${site.id}" style="background: #059669; color: #fff; font-weight: 700; padding: 4px 10px; border-radius: 6px; white-space: nowrap;">${planned ? '현재 보기' : '구상안 보기'}</button>
           </div>
-
-          <!-- 3. 원클릭 [현재 막사 3D] vs [미래 마스터플랜 3D] 토글 스위치 -->
-          <div style="
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            background: #08150d;
-            border: 1px solid rgba(16, 185, 129, 0.4);
-            border-radius: 7px;
-            padding: 4px 8px;
-          ">
-            <span style="font-size: 10px; font-weight: 700; color: ${this.currentMode === 'future_masterplan' ? '#38bdf8' : '#fbbf24'};">
-              ${modeTitle}
-            </span>
-            <button
-              type="button"
-              id="btn-toggle-${site.id}"
-              style="
-                background: ${this.currentMode === 'future_masterplan' ? '#059669' : '#d97706'};
-                color: #ffffff;
-                font-size: 9.5px;
-                font-weight: 700;
-                padding: 3px 8px;
-                border-radius: 4px;
-                border: none;
-                cursor: pointer;
-                transition: background 0.15s;
-              "
-            >
-              전환 ⇄
-            </button>
-          </div>
-        </div>
-      `;
+        </div>`
+        : `<div style="background: rgba(14, 21, 17, 0.9); border: 1px solid #2b3a2e; border-radius: 8px; padding: 4px 9px; color: #e2e8f0; font-size: 12px; font-weight: 600; white-space: nowrap;">${site.shortName}</div>`;
 
       // 클릭 시 해당 부지 선택 및 모드 전환
       el.addEventListener('click', (e) => {

@@ -51,7 +51,7 @@ export interface BriefingMetadata {
   department: string;
   author: string;
   date: string;
-  securityLevel: '대외비' | '공개' | '군사대외비' | '일반 (대외비 해제)';
+  securityLevel: '대외비' | '공개' | '군사대외비';
   sheetNo?: string;
   scale?: string;
 }
@@ -307,35 +307,23 @@ export interface SiteFeasibilityResult {
   totalFootprintSqm: number;
   totalGrossFloorAreaSqm: number;
   achievedBcr: number; // 건폐율 (%)
-  legalMaxBcr: number; // 법정 건폐율 상한 (%)
+  legalMaxBcr: number | null; // 법정 건폐율 상한 (%)
   achievedFar: number; // 용적률 (%)
-  legalMaxFar: number; // 법정 용적률 상한 (%)
-  residentPop: number; // 수용 인구 (인)
-  employmentPop: number; // 고용 유발 인원 (인)
-  compliance: 'PASS' | 'EXCEEDED';
+  legalMaxFar: number | null; // 법정 용적률 상한 (%)
+  compliance: 'PASS' | 'EXCEEDED' | 'UNKNOWN';
   summary: string;
 
   // 군 유휴지 다각적 활용방안 신규 고도화 필드
   selectedScenario?: IdleSiteScenarioType;
   scenarios?: Record<string, any>;
   activeScenarioData?: any;
-  suitabilityScorecard?: {
-    totalScore: number;
-    grade: 'S' | 'A' | 'B';
-    accessibilityScore: number;
-    terrainScore: number;
-    regulatoryScore: number;
-    infraScore: number;
-    highlights: string[];
-  };
-  earthworkCostKrw?: number; // 토공량(Cut & Fill) 연동 부지정지 개략 공사비 (억원)
+  earthworkCostKrw?: number | null; // 토공량(Cut & Fill) 연동 부지정지 개략 공사비 (억원)
   briefingStatement?: string; // 지자체/도정 보고서 요약문
   solarPotential?: {
     rooftopSolarAreaSqm: number; // 옥상 태양광 유효 설치면적 (㎡)
     annualGenerationMwh: number; // 연간 발전량 (MWh/년)
     carbonReductionTons: number; // 연간 온실가스 감축량 (tCO2/년)
     annualRevenueKrw: number; // 연간 발전 전력 편익 (억원)
-    selfSufficiencyRate: number; // 단지 에너지 자립률 (%)
   };
 }
 

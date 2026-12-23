@@ -125,11 +125,11 @@ export const TerrainProfileModal: React.FC<TerrainProfileModalProps> = ({
             <div>
               <div className="text-xs font-bold text-slate-100 flex items-center gap-2">
                 <span className="whitespace-nowrap">토목·도시계획 지형 분석</span>
-                <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-950 text-emerald-300 border border-emerald-700/60 font-medium whitespace-nowrap">
+                <span className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-emerald-950 text-emerald-300 border border-emerald-700/60 font-medium whitespace-nowrap">
                   DEM 프로파일
                 </span>
               </div>
-              <p className="text-[10.5px] text-slate-400 whitespace-nowrap">경사도 3단 분석 및 해발고도 횡단면도</p>
+              <p className="text-[11px] text-slate-400 whitespace-nowrap">경사도 3단 분석 및 해발고도 횡단면도</p>
             </div>
           </div>
 
@@ -157,7 +157,7 @@ export const TerrainProfileModal: React.FC<TerrainProfileModalProps> = ({
             {/* 정량 지표 4대 요약 카드 */}
             <div className="grid grid-cols-4 gap-2 text-center">
               <div className="p-2 rounded-lg bg-[#111e16] border border-[#233b2a]">
-                <div className="text-[9.5px] text-slate-400 font-medium">평균 경사도</div>
+                <div className="text-[11px] text-slate-400 font-medium">평균 경사도</div>
                 <div
                   className={`text-sm font-bold font-mono mt-0.5 ${
                     effectiveSlope.avgSlope <= 15
@@ -172,21 +172,21 @@ export const TerrainProfileModal: React.FC<TerrainProfileModalProps> = ({
               </div>
 
               <div className="p-2 rounded-lg bg-[#111e16] border border-[#233b2a]">
-                <div className="text-[9.5px] text-slate-400 font-medium">최대 표고차</div>
+                <div className="text-[11px] text-slate-400 font-medium">최대 표고차</div>
                 <div className="text-sm font-bold font-mono text-cyan-300 mt-0.5">
                   {effectiveSlope.deltaElev}m
                 </div>
               </div>
 
               <div className="p-2 rounded-lg bg-[#111e16] border border-[#233b2a]">
-                <div className="text-[9.5px] text-slate-400 font-medium">표고 범위 (EL.)</div>
+                <div className="text-[11px] text-slate-400 font-medium">표고 범위 (EL.)</div>
                 <div className="text-[11px] font-bold font-mono text-slate-200 mt-1">
                   {effectiveSlope.minElev} ~ {effectiveSlope.maxElev}m
                 </div>
               </div>
 
               <div className="p-2 rounded-lg bg-[#111e16] border border-[#233b2a]">
-                <div className="text-[9.5px] text-slate-400 font-medium">개발 용이율</div>
+                <div className="text-[11px] text-slate-400 font-medium">개발 용이율</div>
                 <div className="text-sm font-bold font-mono text-emerald-400 mt-0.5">
                   {effectiveSlope.gentlePct}%
                 </div>
@@ -195,12 +195,12 @@ export const TerrainProfileModal: React.FC<TerrainProfileModalProps> = ({
 
             {/* 3단계 경사도 등급 분포 바 */}
             <div className="space-y-1.5">
-              <div className="flex items-center justify-between text-[10.5px]">
+              <div className="flex items-center justify-between text-[11px]">
                 <span className="text-slate-300 font-medium flex items-center gap-1">
                   <TrendingUp className="w-3 h-3 text-emerald-400" />
                   경사도 3단 분류 구성비
                 </span>
-                <span className="text-[9.5px] text-slate-400 font-mono">
+                <span className="text-[11px] text-slate-400 font-mono">
                   총 {effectiveSlope.totalCells}개 샘플 셀
                 </span>
               </div>
@@ -225,7 +225,7 @@ export const TerrainProfileModal: React.FC<TerrainProfileModalProps> = ({
               </div>
 
               {/* 등급별 레전드 */}
-              <div className="grid grid-cols-3 text-[10px] gap-1 pt-0.5">
+              <div className="grid grid-cols-3 text-[11px] gap-1 pt-0.5">
                 <div className="flex items-center space-x-1 text-slate-300">
                   <span className="w-2 h-2 rounded-sm bg-emerald-500 flex-shrink-0" />
                   <span className="truncate">개발 용이(≤15°):</span>
@@ -252,14 +252,14 @@ export const TerrainProfileModal: React.FC<TerrainProfileModalProps> = ({
 
             {/* 고도 단면도 (Elevation Profile Cross-Section SVG 차트) */}
             <div className="space-y-1 pt-1 border-t border-[#1b2f21]">
-              <div className="flex items-center justify-between text-[10.5px]">
+              <div className="flex items-center justify-between text-[11px]">
                 <span className="text-slate-300 font-medium flex items-center gap-1">
                   <span>■ 부지 횡단 고도 단면도</span>
-                  <span className="text-[9px] text-slate-400 font-mono">
+                  <span className="text-[11px] text-slate-400 font-mono">
                     (서→동 {effectiveProfile.totalLengthM}m)
                   </span>
                 </span>
-                <span className="text-[9.5px] font-mono text-cyan-300">
+                <span className="text-[11px] font-mono text-cyan-300">
                   EL. {effectiveProfile.minElev}m → {effectiveProfile.maxElev}m
                 </span>
               </div>
@@ -429,7 +429,7 @@ export const TerrainProfileModal: React.FC<TerrainProfileModalProps> = ({
 
                 {/* 호버 값 표시 */}
                 {hoveredPoint && (
-                  <div className="absolute top-2 right-3 px-2 py-0.5 rounded bg-[#132219]/90 border border-amber-500/50 text-[10px] font-mono text-amber-300">
+                  <div className="absolute top-2 right-3 px-2 py-0.5 rounded bg-[#132219]/90 border border-amber-500/50 text-[11px] font-mono text-amber-300">
                     거리 {hoveredPoint.distanceM}m | 표고 EL. +{hoveredPoint.elevation}m
                   </div>
                 )}
@@ -441,10 +441,10 @@ export const TerrainProfileModal: React.FC<TerrainProfileModalProps> = ({
               <div className="flex items-center space-x-2">
                 <Layers className="w-4 h-4 text-emerald-400" />
                 <div>
-                  <div className="text-[10.5px] font-semibold text-slate-200">
+                  <div className="text-[11px] font-semibold text-slate-200">
                     지도 경사도 격자 오버레이
                   </div>
-                  <div className="text-[9.5px] text-slate-400">
+                  <div className="text-[11px] text-slate-400">
                     부지 내부 10x10 격자별 등급 색상 표출
                   </div>
                 </div>

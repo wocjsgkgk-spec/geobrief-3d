@@ -129,7 +129,7 @@ export const AddressSearch: React.FC = () => {
       {/* Auto-complete Dropdown */}
       {isOpen && results.length > 0 && (
         <div className="absolute top-full left-0 right-0 mt-1.5 bg-[#121914] border border-[#2c3d31] rounded-lg shadow-2xl overflow-hidden z-50 max-h-64 overflow-y-auto">
-          <div className="px-3 py-1.5 bg-[#17221b] border-b border-[#243328] text-[10px] text-slate-400 font-semibold flex justify-between">
+          <div className="px-3 py-1.5 bg-[#17221b] border-b border-[#243328] text-[11px] text-slate-400 font-semibold flex justify-between">
             <span>검색 결과 ({results.length}건)</span>
             <span className="text-emerald-400">클릭 시 3D 카메라 이동</span>
           </div>
@@ -145,7 +145,7 @@ export const AddressSearch: React.FC = () => {
                   <div className="text-xs font-semibold text-slate-200 truncate group-hover:text-emerald-300">
                     {item.display_name.split(',')[0]}
                   </div>
-                  <div className="text-[10px] text-slate-400 truncate mt-0.5">
+                  <div className="text-[11px] text-slate-400 truncate mt-0.5">
                     {item.display_name}
                   </div>
                 </div>

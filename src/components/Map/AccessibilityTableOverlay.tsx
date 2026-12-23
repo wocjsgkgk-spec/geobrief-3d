@@ -50,18 +50,7 @@ export const AccessibilityTableOverlay: React.FC = () => {
   const [editRowValue, setEditRowValue] = useState<string>('');
 
   if (!completedPolygon) return null;
-  // 닫은 요약 카드를 지도 위에서 바로 다시 열 수 있게 한다(예전에는 좌측 패널 토글로만 열렸다)
-  if (!showAccessibilityTable) {
-    return (
-      <button
-        onClick={toggleAccessibilityTable}
-        className="absolute bottom-16 left-[14rem] max-md:left-auto max-md:right-4 max-md:bottom-[6.75rem] z-20 bg-[#0b1310]/95 backdrop-blur-md border border-emerald-500/60 hover:border-emerald-400 px-3 py-1.5 rounded-xl shadow-xl text-xs font-bold text-emerald-300 hover:text-white whitespace-nowrap"
-        title="입지 및 교통 접근성 요약 다시 열기"
-      >
-        접근성 요약 열기
-      </button>
-    );
-  }
+  if (!showAccessibilityTable) return null; // 여닫기는 하단 부지 도구 모음
 
   // Turf.js 연산 기반 데이터 선별
   const infraRows = accessibilityResult?.rows || [];
@@ -127,7 +116,7 @@ export const AccessibilityTableOverlay: React.FC = () => {
   };
 
   return (
-    <div className="absolute bottom-14 left-4 z-20 select-none max-w-[370px] w-full transition-all duration-150">
+    <div className="absolute bottom-[8.25rem] left-4 z-20 select-none max-w-[min(370px,calc(100vw-2rem))] w-full transition-all duration-150">
       <div className="bg-[#0b1218]/95 backdrop-blur-md border border-[#233549] rounded-xl shadow-2xl overflow-hidden ring-1 ring-white/10">
         {/* 헤더 바 */}
         <div className="flex items-center justify-between px-3.5 py-2.5 bg-[#101923] border-b border-[#1f2f42]">
@@ -145,7 +134,7 @@ export const AccessibilityTableOverlay: React.FC = () => {
             <span className="text-xs font-bold text-slate-100 tracking-tight">
               대상지 입지 및 교통 접근성 요약
             </span>
-            <span className="text-[9px] px-1.5 py-0.2 rounded bg-blue-950/80 border border-blue-600/50 text-blue-300 font-mono">
+            <span className="text-[11px] px-1.5 py-0.2 rounded bg-blue-950/80 border border-blue-600/50 text-blue-300 font-mono">
               클릭 시 수정
             </span>
           </div>
@@ -169,7 +158,7 @@ export const AccessibilityTableOverlay: React.FC = () => {
             onClick={() => handleStartEdit('area', defaultAreaText)}
             className="group p-2 rounded-lg bg-[#0e1620] hover:bg-[#14202d] border border-[#1b2b3b] hover:border-blue-500/50 transition-all cursor-pointer"
           >
-            <div className="flex items-center justify-between text-[10.5px] text-slate-400 mb-0.5">
+            <div className="flex items-center justify-between text-[11px] text-slate-400 mb-0.5">
               <span className="flex items-center gap-1 font-semibold text-slate-300">
                 <MapPin className="w-3 h-3 text-blue-400" />
                 대상지 면적
@@ -179,7 +168,7 @@ export const AccessibilityTableOverlay: React.FC = () => {
                   <button
                     type="button"
                     onClick={(e) => handleResetField('area', e)}
-                    className="text-[9px] text-slate-400 hover:text-amber-300"
+                    className="text-[11px] text-slate-400 hover:text-amber-300"
                     title="기본값으로 복원"
                   >
                     초기화
@@ -222,7 +211,7 @@ export const AccessibilityTableOverlay: React.FC = () => {
             onClick={() => handleStartEdit('ic', defaultIcText)}
             className="group p-2 rounded-lg bg-[#0e1620] hover:bg-[#14202d] border border-[#1b2b3b] hover:border-emerald-500/50 transition-all cursor-pointer"
           >
-            <div className="flex items-center justify-between text-[10.5px] text-slate-400 mb-0.5">
+            <div className="flex items-center justify-between text-[11px] text-slate-400 mb-0.5">
               <span className="flex items-center gap-1 font-semibold text-slate-300">
                 <Car className="w-3 h-3 text-emerald-400" />
                 인근 고속도로 IC
@@ -232,7 +221,7 @@ export const AccessibilityTableOverlay: React.FC = () => {
                   <button
                     type="button"
                     onClick={(e) => handleResetField('ic', e)}
-                    className="text-[9px] text-slate-400 hover:text-amber-300"
+                    className="text-[11px] text-slate-400 hover:text-amber-300"
                     title="기본값으로 복원"
                   >
                     초기화
@@ -275,7 +264,7 @@ export const AccessibilityTableOverlay: React.FC = () => {
             onClick={() => handleStartEdit('rail', defaultRailText)}
             className="group p-2 rounded-lg bg-[#0e1620] hover:bg-[#14202d] border border-[#1b2b3b] hover:border-amber-500/50 transition-all cursor-pointer"
           >
-            <div className="flex items-center justify-between text-[10.5px] text-slate-400 mb-0.5">
+            <div className="flex items-center justify-between text-[11px] text-slate-400 mb-0.5">
               <span className="flex items-center gap-1 font-semibold text-slate-300">
                 <Train className="w-3 h-3 text-amber-400" />
                 인근 철도/간선망
@@ -285,7 +274,7 @@ export const AccessibilityTableOverlay: React.FC = () => {
                   <button
                     type="button"
                     onClick={(e) => handleResetField('rail', e)}
-                    className="text-[9px] text-slate-400 hover:text-amber-300"
+                    className="text-[11px] text-slate-400 hover:text-amber-300"
                     title="기본값으로 복원"
                   >
                     초기화
@@ -329,7 +318,7 @@ export const AccessibilityTableOverlay: React.FC = () => {
               onClick={() => handleStartEdit('road', defaultRoadText)}
               className="group p-2 rounded-lg bg-[#0e1620] hover:bg-[#14202d] border border-[#1b2b3b] hover:border-teal-500/50 transition-all cursor-pointer"
             >
-              <div className="flex items-center justify-between text-[10.5px] text-slate-400 mb-0.5">
+              <div className="flex items-center justify-between text-[11px] text-slate-400 mb-0.5">
                 <span className="flex items-center gap-1 font-semibold text-slate-300">
                   <Milestone className="w-3 h-3 text-teal-400" />
                   주요 간선국도
@@ -339,7 +328,7 @@ export const AccessibilityTableOverlay: React.FC = () => {
                     <button
                       type="button"
                       onClick={(e) => handleResetField('road', e)}
-                      className="text-[9px] text-slate-400 hover:text-amber-300"
+                      className="text-[11px] text-slate-400 hover:text-amber-300"
                       title="기본값으로 복원"
                     >
                       초기화
@@ -383,7 +372,7 @@ export const AccessibilityTableOverlay: React.FC = () => {
             <button
               type="button"
               onClick={() => setIsDetailExpanded(!isDetailExpanded)}
-              className="text-[10px] text-slate-400 hover:text-slate-200 flex items-center gap-1 transition-colors font-medium"
+              className="text-[11px] text-slate-400 hover:text-slate-200 flex items-center gap-1 transition-colors font-medium"
             >
               {isDetailExpanded ? (
                 <>
@@ -398,7 +387,7 @@ export const AccessibilityTableOverlay: React.FC = () => {
               )}
             </button>
 
-            <span className="text-[9px] font-mono text-slate-500 flex items-center gap-1">
+            <span className="text-[11px] font-mono text-slate-400 flex items-center gap-1">
               <Navigation className="w-2.5 h-2.5 text-amber-400" />
               Turf.js 지오메트리 연산
             </span>
@@ -410,14 +399,14 @@ export const AccessibilityTableOverlay: React.FC = () => {
               <div className="overflow-x-auto max-h-48 overflow-y-auto">
                 <table className="w-full text-left text-xs border-collapse">
                   <thead>
-                    <tr className="border-b border-[#1c2a38] text-[9.5px] text-slate-400">
+                    <tr className="border-b border-[#1c2a38] text-[11px] text-slate-400">
                       <th className="py-1 px-1 font-bold w-[70px]">구분</th>
                       <th className="py-1 px-1 font-bold">시설명</th>
                       <th className="py-1 px-1 font-bold text-right w-[55px]">직선</th>
                       <th className="py-1 px-1 font-bold text-right w-[65px]">시간</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#141f2b] text-[10.5px]">
+                  <tbody className="divide-y divide-[#141f2b] text-[11px]">
                     {infraRows.map((row) => {
                       const isHovered = hoveredInfrastructureRow?.id === row.id;
                       const isRowEditing = editingRowId === row.id;
@@ -433,7 +422,7 @@ export const AccessibilityTableOverlay: React.FC = () => {
                                 : 'hover:bg-[#121c27] text-slate-200'
                             }`}
                           >
-                            <td className="py-1 px-1 font-medium text-[9.5px] text-emerald-400/90 whitespace-nowrap">
+                            <td className="py-1 px-1 font-medium text-[11px] text-emerald-400/90 whitespace-nowrap">
                               {row.categoryLabel}
                             </td>
                             <td className="py-1 px-1 font-semibold text-slate-100 flex items-center justify-between group-hover:text-amber-300">
@@ -446,7 +435,7 @@ export const AccessibilityTableOverlay: React.FC = () => {
                                   e.stopPropagation();
                                   handleStartRowEdit(row.id, row.customNote);
                                 }}
-                                className="opacity-0 group-hover:opacity-100 p-0.5 hover:text-emerald-400 text-slate-500 transition-opacity ml-1"
+                                className="opacity-0 group-hover:opacity-100 p-0.5 hover:text-emerald-400 text-slate-400 transition-opacity ml-1"
                                 title="비고 수정"
                               >
                                 <Edit2 className="w-2 h-2" />
@@ -474,7 +463,7 @@ export const AccessibilityTableOverlay: React.FC = () => {
                                         else if (e.key === 'Escape') setEditingRowId(null);
                                       }}
                                       placeholder="특이사항 (예: 신규 IC 개통 예정)"
-                                      className="w-full bg-[#162332] border border-emerald-500/60 rounded px-1.5 py-0.5 text-[9.5px] text-white focus:outline-none"
+                                      className="w-full bg-[#162332] border border-emerald-500/60 rounded px-1.5 py-0.5 text-[11px] text-white focus:outline-none"
                                       autoFocus
                                     />
                                     <button
@@ -488,13 +477,13 @@ export const AccessibilityTableOverlay: React.FC = () => {
                                 ) : (
                                   <div
                                     onClick={() => handleStartRowEdit(row.id, row.customNote)}
-                                    className="text-[9.5px] text-emerald-300/90 flex items-center justify-between cursor-pointer hover:underline"
+                                    className="text-[11px] text-emerald-300/90 flex items-center justify-between cursor-pointer hover:underline"
                                   >
                                     <span className="flex items-center gap-1 truncate">
                                       <Sparkles className="w-2.5 h-2.5 text-amber-400 flex-shrink-0" />
                                       <span>비고: {row.customNote}</span>
                                     </span>
-                                    <span className="text-[8.5px] text-slate-500 font-mono ml-1">수정</span>
+                                    <span className="text-[11px] text-slate-400 font-mono ml-1">수정</span>
                                   </div>
                                 )}
                               </td>

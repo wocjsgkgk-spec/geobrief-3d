@@ -78,7 +78,7 @@ export const ScaleBar: React.FC<ScaleBarProps> = React.memo(({ latitude = 37.35,
         {/* Scale labels (0, 1/2, Total) */}
         <div
           id="scalebar-labels"
-          className="flex justify-between text-[9px] text-slate-300 font-mono font-semibold"
+          className="flex justify-between text-[11px] text-slate-300 font-mono font-semibold"
           style={{ width: `${actualWidthPx}px` }}
         >
           <span>0</span>
@@ -96,11 +96,6 @@ export const ScaleBar: React.FC<ScaleBarProps> = React.memo(({ latitude = 37.35,
           <div className="w-1/2 bg-slate-100" />
         </div>
 
-        {/* Footer Info */}
-        <div className="flex items-center justify-between w-full text-[8.5px] text-slate-400 font-mono tracking-tight pt-0.5">
-          <span>인쇄 표준 축척</span>
-          <span className="text-emerald-400 font-semibold">16:9 프레임</span>
-        </div>
       </div>
     </div>
   );

@@ -215,7 +215,7 @@ export const CoordinateInputModal: React.FC<CoordinateInputModalProps> = ({
                   정상 다각형 ({parsedResult.coordinates.length}개 정점)
                 </span>
               ) : (
-                <span className="text-slate-500 text-[11px]">좌표 입력 대기 중</span>
+                <span className="text-slate-400 text-[11px]">좌표 입력 대기 중</span>
               )}
             </div>
 
@@ -226,13 +226,13 @@ export const CoordinateInputModal: React.FC<CoordinateInputModalProps> = ({
             ) : parsedResult.coordinates.length >= 3 ? (
               <div className="grid grid-cols-2 gap-2 pt-1">
                 <div className="bg-[#17221a] p-2 rounded-lg border border-[#283b2e]">
-                  <div className="text-[10px] text-slate-400">계산 면적 (㎡)</div>
+                  <div className="text-[11px] text-slate-400">계산 면적 (㎡)</div>
                   <div className="text-xs font-bold font-mono text-blue-400 mt-0.5">
                     {parsedResult.sqm.toLocaleString()} ㎡
                   </div>
                 </div>
                 <div className="bg-[#17221a] p-2 rounded-lg border border-[#283b2e]">
-                  <div className="text-[10px] text-slate-400">환산 면적 (평)</div>
+                  <div className="text-[11px] text-slate-400">환산 면적 (평)</div>
                   <div className="text-xs font-bold font-mono text-emerald-400 mt-0.5">
                     약 {parsedResult.pyeong.toLocaleString()} 평
                   </div>

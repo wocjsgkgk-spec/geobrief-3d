@@ -110,7 +110,7 @@ export const CinematicBuilderModal: React.FC<CinematicBuilderModalProps> = ({
                 <h2 className="font-bold text-sm sm:text-base text-slate-100">
                   3D 시네마틱 카메라 경로 빌더
                 </h2>
-                <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-cyan-950 text-cyan-300 border border-cyan-700/60">
+                <span className="px-2 py-0.5 rounded text-[11px] font-mono font-bold bg-cyan-950 text-cyan-300 border border-cyan-700/60">
                   Catmull-Rom 스플라인
                 </span>
               </div>
@@ -174,11 +174,11 @@ export const CinematicBuilderModal: React.FC<CinematicBuilderModalProps> = ({
         <div className="flex-1 overflow-y-auto p-4 px-5 space-y-2.5 min-h-[220px]">
           {waypoints.length === 0 ? (
             <div className="h-44 rounded-xl border-2 border-dashed border-[#23352b] bg-[#111a15] flex flex-col items-center justify-center text-center p-4 space-y-2">
-              <Film className="w-8 h-8 text-slate-500" />
+              <Film className="w-8 h-8 text-slate-400" />
               <div className="text-xs font-semibold text-slate-300">
                 등록된 웨이포인트가 없습니다
               </div>
-              <p className="text-[11px] text-slate-500 max-w-sm leading-relaxed">
+              <p className="text-[11px] text-slate-400 max-w-sm leading-relaxed">
                 지도에서 원하는 카메라 각도를 조절한 후 상단의{' '}
                 <span className="text-cyan-400 font-semibold">[+ 현재 시점 키프레임 추가]</span>를
                 누르거나 상단 추천 프리셋을 로드하세요.
@@ -231,7 +231,7 @@ export const CinematicBuilderModal: React.FC<CinematicBuilderModalProps> = ({
                   </div>
 
                   {/* 카메라 파라미터 (줌, 피치, 베어링) */}
-                  <div className="hidden sm:flex items-center gap-2 font-mono text-[10.5px] text-slate-400 flex-shrink-0">
+                  <div className="hidden sm:flex items-center gap-2 font-mono text-[11px] text-slate-400 flex-shrink-0">
                     <span className="px-1.5 py-0.5 rounded bg-[#0d1612] border border-[#1d2d24]">
                       Z {wp.zoom.toFixed(1)}
                     </span>
@@ -248,7 +248,7 @@ export const CinematicBuilderModal: React.FC<CinematicBuilderModalProps> = ({
                     <button
                       type="button"
                       onClick={() => onFlyToWaypoint(wp)}
-                      className="px-2 py-1 rounded-md bg-[#192b22] hover:bg-cyan-900 text-cyan-300 text-[10.5px] font-medium border border-cyan-800/40 transition-colors"
+                      className="px-2 py-1 rounded-md bg-[#192b22] hover:bg-cyan-900 text-cyan-300 text-[11px] font-medium border border-cyan-800/40 transition-colors"
                       title="해당 웨이포인트 카메라 시점으로 즉시 이동"
                     >
                       시점 보기
@@ -331,7 +331,7 @@ export const CinematicBuilderModal: React.FC<CinematicBuilderModalProps> = ({
               </span>
             ) : (
               <span className="text-emerald-300">
-                ✅ 준비 완료: {waypoints.length}개 지점 부드러운 스플라인 비행
+                준비 완료: {waypoints.length}개 지점 부드러운 스플라인 비행
               </span>
             )}
           </div>
@@ -382,13 +382,13 @@ export const CinematicBuilderModal: React.FC<CinematicBuilderModalProps> = ({
               disabled={waypoints.length < 2 || isRecording}
               className={`px-4 py-2 rounded-xl font-bold text-xs transition-all flex items-center gap-1.5 shadow-lg ${
                 waypoints.length < 2 || isRecording
-                  ? 'bg-slate-800 text-slate-500 border border-slate-700 cursor-not-allowed'
+                  ? 'bg-slate-800 text-slate-400 border border-slate-700 cursor-not-allowed'
                   : 'bg-rose-600 hover:bg-rose-500 text-white shadow-rose-950 ring-1 ring-rose-400/50 animate-pulse'
               }`}
               title="시네마틱 비행을 실행하면서 1080p 60fps로 캔버스를 녹화하고 자동 다운로드합니다."
             >
               <Video className="w-4 h-4" />
-              <span>{isRecording ? '🔴 녹화 중...' : '🔴 브리핑 영상 녹화 시작'}</span>
+              <span>{isRecording ? '녹화 중...' : '브리핑 영상 녹화 시작'}</span>
             </button>
           </div>
         </div>

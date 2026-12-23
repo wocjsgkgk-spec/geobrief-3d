@@ -201,7 +201,7 @@ const DEFAULT_METADATA: BriefingMetadata = {
   department: '강원특별자치도 기획조정실',
   author: '공간정책분석관',
   date: '', // 비우면 표제란이 오늘 날짜를 쓴다(예전엔 2026. 10. 13 고정)
-  securityLevel: '일반 (대외비 해제)',
+  securityLevel: '공개',
   sheetNo: 'GB-2026-002',
   scale: '1:5,000',
 };
@@ -620,16 +620,10 @@ interface MapStoreState {
   // [신규 벤더링]: 강원 군 유휴지 후보지 다각적 비교 분석 매트릭스 모달
   isCompareMatrixOpen: boolean;
   setCompareMatrixOpen: (open: boolean) => void;
-  toggleCompareMatrix: () => void;
 
   // [대규모 2차 벤더링]: 기상 시뮬레이션 프리셋 (맑음, 운무, 강우, 안개, 강설)
   weatherPreset: WeatherPresetType;
   setWeatherPreset: (preset: WeatherPresetType) => void;
-
-  // [대규모 2차 벤더링]: 접경·군사시설보호구역 위험도 & 비행안전 분석 매트릭스 모달
-  isBorderRiskModalOpen: boolean;
-  setBorderRiskModalOpen: (open: boolean) => void;
-  toggleBorderRiskModal: () => void;
 
   // [3단계 신규: 3D 전술 탐지 돔, 보안 펜스, 입체 가시선(LOS)]
   threatDome: ThreatDomeState;
@@ -969,7 +963,7 @@ export const useMapStore = create<MapStoreState>()(
 
       // 교통·인프라 접근성 정량 분석
       accessibilityResult: analyzeAccessibility(WONJU_DEFAULT_CENTER),
-      showAccessibilityTable: true,
+      showAccessibilityTable: false,
       hoveredInfrastructureRow: null,
       setShowAccessibilityTable: (showAccessibilityTable) => set({ showAccessibilityTable }),
       toggleAccessibilityTable: () =>
@@ -1949,16 +1943,10 @@ export const useMapStore = create<MapStoreState>()(
       // [신규 벤더링]: 강원 군 유휴지 후보지 다각적 비교 분석 매트릭스 모달
       isCompareMatrixOpen: false,
       setCompareMatrixOpen: (open) => set({ isCompareMatrixOpen: open }),
-      toggleCompareMatrix: () => set((s) => ({ isCompareMatrixOpen: !s.isCompareMatrixOpen })),
 
       // [대규모 2차 벤더링]: 기상 시뮬레이션 프리셋
       weatherPreset: 'clear',
       setWeatherPreset: (preset) => set({ weatherPreset: preset }),
-
-      // [대규모 2차 벤더링]: 접경·군사시설보호구역 위험도 & 비행안전 분석 매트릭스 모달
-      isBorderRiskModalOpen: false,
-      setBorderRiskModalOpen: (open) => set({ isBorderRiskModalOpen: open }),
-      toggleBorderRiskModal: () => set((s) => ({ isBorderRiskModalOpen: !s.isBorderRiskModalOpen })),
 
       addPlacedFacility: (presetId, customCoords, customElevation) => {
         const state = get();
@@ -2454,7 +2442,7 @@ export const useMapStore = create<MapStoreState>()(
           customGltfUrl: null,
           accessibilityResult: analyzeAccessibility(WONJU_DEFAULT_CENTER),
           hoveredInfrastructureRow: null,
-          showAccessibilityTable: true,
+          showAccessibilityTable: false,
           slidePackSignal: null,
           slidePackProgress: DEFAULT_SLIDE_PACK_PROGRESS,
           metadata: DEFAULT_METADATA,
@@ -2670,6 +2658,8 @@ export const useMapStore = create<MapStoreState>()(
               }
             }
           }
+          // 근거 없는 예전 기본 보안등급('일반 (대외비 해제)')은 '공개'로 바꾼다
+          if (state && !['공개', '대외비', '군사대외비'].includes(state.metadata?.securityLevel)) state.metadata = { ...state.metadata, securityLevel: '공개' };
           // 예전 고정 기본값으로 저장된 날짜는 비워 오늘 날짜가 나오게
           if (state?.metadata?.date === '2026. 10. 13') state.metadata = { ...state.metadata, date: '' };
           // 예전 기본 중심(부지 도형보다 1.7km 남쪽)이 저장돼 있으면 등록 좌표로 옮긴다

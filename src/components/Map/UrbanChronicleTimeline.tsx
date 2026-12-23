@@ -188,7 +188,7 @@ export const UrbanChronicleTimeline: React.FC<UrbanChronicleTimelineProps> = ({
           <button
             id="btn-timeline-play-toggle"
             onClick={() => setIsPlaying(!isPlaying)}
-            className={`flex items-center gap-1 px-2 py-0.5 rounded text-[10.5px] font-semibold transition-all ${
+            className={`flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-semibold transition-all ${
               isPlaying
                 ? 'bg-amber-500 text-slate-950 hover:bg-amber-400 font-bold animate-pulse'
                 : 'bg-cyan-900/60 text-cyan-200 hover:bg-cyan-800 border border-cyan-500/30'
@@ -202,7 +202,7 @@ export const UrbanChronicleTimeline: React.FC<UrbanChronicleTimelineProps> = ({
           {/* 배속 토글 */}
           <button
             onClick={() => setPlaySpeed((s) => (s === 1 ? 2 : 1))}
-            className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-slate-800 text-cyan-300 hover:bg-slate-700 border border-white/10"
+            className="px-1.5 py-0.5 rounded text-[11px] font-bold bg-slate-800 text-cyan-300 hover:bg-slate-700 border border-white/10"
             title="재생 속도"
           >
             {playSpeed}x
@@ -224,10 +224,10 @@ export const UrbanChronicleTimeline: React.FC<UrbanChronicleTimelineProps> = ({
         <div className="p-2.5 space-y-2">
           {/* 현재 선택 에포크 배지 */}
           <div className="flex items-center justify-between text-[11px]">
-            <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${activeEpoch.badgeColor}`}>
+            <span className={`px-2 py-0.5 rounded-full text-[11px] font-bold border ${activeEpoch.badgeColor}`}>
               {activeEpoch.year}년 · {activeEpoch.tag}
             </span>
-            <span className="text-[10px] text-slate-400 font-mono">
+            <span className="text-[11px] text-slate-400 font-mono">
               {activeEpoch.urbanPhase}
             </span>
           </div>
@@ -247,10 +247,10 @@ export const UrbanChronicleTimeline: React.FC<UrbanChronicleTimelineProps> = ({
                   }`}
                   title={`${epoch.year}년: ${epoch.tag}`}
                 >
-                  <span className="text-[10px] font-mono font-bold text-cyan-300">
+                  <span className="text-[11px] font-mono font-bold text-cyan-300">
                     {epoch.year}
                   </span>
-                  <span className="text-[9px] font-medium truncate max-w-full">
+                  <span className="text-[11px] font-medium truncate max-w-full">
                     {epoch.tag.slice(0, 4)}
                   </span>
                   {isSelected && (
@@ -272,7 +272,7 @@ export const UrbanChronicleTimeline: React.FC<UrbanChronicleTimelineProps> = ({
               onChange={(e) => handleSelectEpoch(parseInt(e.target.value, 10))}
               className="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-cyan-400"
             />
-            <div className="flex justify-between text-[9px] text-slate-400 font-mono mt-0.5">
+            <div className="flex justify-between text-[11px] text-slate-400 font-mono mt-0.5">
               <span>1954</span>
               <span>1985</span>
               <span>2024</span>
@@ -288,10 +288,10 @@ export const UrbanChronicleTimeline: React.FC<UrbanChronicleTimelineProps> = ({
                 {activeEpoch.title}
               </span>
             </div>
-            <p className="text-[10.5px] text-slate-300 leading-relaxed">
+            <p className="text-[11px] text-slate-300 leading-relaxed">
               {activeEpoch.summary}
             </p>
-            <div className="pt-1 border-t border-cyan-500/10 flex items-center justify-between text-[9.5px] text-slate-400">
+            <div className="pt-1 border-t border-cyan-500/10 flex items-center justify-between text-[11px] text-slate-400">
               <span>군사 지위: <b className="text-cyan-300">{activeEpoch.militaryStatus}</b></span>
             </div>
           </div>

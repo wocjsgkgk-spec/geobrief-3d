@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import * as turf from '@turf/turf';
 import { assertSafeUpstreamUrl } from '@/utils/securityValidator';
 import { getVworldDomain } from '@/utils/vworldDomain';
-import { fetchLandUse } from '@/utils/server/vworldLand';
+import { fetchLandUse, fetchZoneShares } from '@/utils/server/vworldLand';
 import { getVworldKey, summarizeParcelsInPolygon } from '@/utils/parcelsInPolygon';
 
 export const runtime = 'nodejs';
@@ -37,7 +37,14 @@ export async function POST(req: NextRequest) {
   try {
     const summary = await summarizeParcelsInPolygon(polygon);
     if (!summary) return NextResponse.json({ error: '필지 조회 결과 없음(V-World 응답 실패 또는 키 없음)' }, { status: 502 });
-    if (landUseOnly) return NextResponse.json({ landUse: await fetchLandUse(summary.parcels.filter((p) => /^\d{19}$/.test(p.pnu)).slice(0, 12), getVworldKey()) });
+    if (landUseOnly) {
+      const key = getVworldKey();
+      const [landUse, shares] = await Promise.all([
+        fetchLandUse(summary.parcels.filter((p) => /^\d{19}$/.test(p.pnu)).slice(0, 12), key),
+        fetchZoneShares(polygon, key),
+      ]);
+      return NextResponse.json({ landUse: landUse && { ...landUse, shares } });
+    }
     return NextResponse.json({ ...summary, parcels: summary.parcels.slice(0, 200) });
   } catch {
     return NextResponse.json({ error: 'V-World 필지 조회 시간 초과' }, { status: 504 });

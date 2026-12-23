@@ -91,7 +91,7 @@ export const Custom3DTilesModal: React.FC<Custom3DTilesModalProps> = ({
         if (!key) {
           setTestResult({
             success: false,
-            message: '⚠️ Google Map Tiles API Key를 먼저 입력해주세요.',
+            message: 'Google Map Tiles API Key를 먼저 입력해주세요.',
           });
           setIsTesting(false);
           return;
@@ -102,7 +102,7 @@ export const Custom3DTilesModal: React.FC<Custom3DTilesModalProps> = ({
         if (!token) {
           setTestResult({
             success: false,
-            message: '⚠️ Cesium Ion API 토큰을 먼저 입력해주세요.',
+            message: 'Cesium Ion API 토큰을 먼저 입력해주세요.',
           });
           setIsTesting(false);
           return;
@@ -128,7 +128,7 @@ export const Custom3DTilesModal: React.FC<Custom3DTilesModalProps> = ({
     } catch (err: any) {
       setTestResult({
         success: false,
-        message: `⚠️ 진단 요청 실패: ${err?.message || '네트워크 오류'}`,
+        message: `진단 요청 실패: ${err?.message || '네트워크 오류'}`,
       });
     } finally {
       setIsTesting(false);
@@ -202,11 +202,10 @@ export const Custom3DTilesModal: React.FC<Custom3DTilesModalProps> = ({
         {/* 헤더 */}
         <div className="flex items-center justify-between pb-4 border-b border-slate-800/80 shrink-0">
           <div className="flex items-center gap-2.5">
-            <span className="text-xl">🌐</span>
             <h2 className="text-sm sm:text-base font-bold text-slate-100 whitespace-nowrap">
               3D Tiles OGC 스트리밍 엔드포인트 설정
             </h2>
-            <span className="text-[10px] font-mono font-semibold px-2.5 py-0.5 rounded-full bg-cyan-950/90 text-cyan-300 border border-cyan-700/80 whitespace-nowrap shrink-0">
+            <span className="text-[11px] font-mono font-semibold px-2.5 py-0.5 rounded-full bg-cyan-950/90 text-cyan-300 border border-cyan-700/80 whitespace-nowrap shrink-0">
               와이드 모달 (Astro-Spec)
             </span>
           </div>
@@ -228,7 +227,7 @@ export const Custom3DTilesModal: React.FC<Custom3DTilesModalProps> = ({
                 <Globe className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
                 <span>검증된 3D 타일셋 샘플 슬롯</span>
               </label>
-              <span className="text-[10.5px] text-slate-400 whitespace-nowrap">원클릭 프리셋 선택</span>
+              <span className="text-[11px] text-slate-400 whitespace-nowrap">원클릭 프리셋 선택</span>
             </div>
 
             <div className="grid grid-cols-2 gap-3">
@@ -286,11 +285,11 @@ export const Custom3DTilesModal: React.FC<Custom3DTilesModalProps> = ({
                     <span className="font-bold text-xs text-slate-100 whitespace-nowrap">
                       {slot.name}
                     </span>
-                    <span className="text-[10px] font-mono px-2.5 py-0.5 rounded-full bg-cyan-950 text-cyan-300 border border-cyan-800 whitespace-nowrap shrink-0">
+                    <span className="text-[11px] font-mono px-2.5 py-0.5 rounded-full bg-cyan-950 text-cyan-300 border border-cyan-800 whitespace-nowrap shrink-0">
                       {slot.tag}
                     </span>
                   </div>
-                  <p className="text-[10px] text-slate-400 whitespace-nowrap leading-tight">
+                  <p className="text-[11px] text-slate-400 whitespace-nowrap leading-tight">
                     {slot.desc}
                   </p>
                 </button>
@@ -303,7 +302,7 @@ export const Custom3DTilesModal: React.FC<Custom3DTilesModalProps> = ({
             <div className="p-3.5 rounded-xl bg-cyan-950/30 border border-cyan-700/50 space-y-2 animate-in fade-in duration-150">
               <label className="text-xs font-bold text-cyan-200 flex items-center justify-between">
                 <span className="whitespace-nowrap">Google Map Tiles API Key</span>
-                <span className="text-[10.5px] font-mono text-cyan-400 whitespace-nowrap">환경변수 또는 UI 즉시 저장</span>
+                <span className="text-[11px] font-mono text-cyan-400 whitespace-nowrap">환경변수 또는 UI 즉시 저장</span>
               </label>
               <input
                 type="password"
@@ -319,7 +318,7 @@ export const Custom3DTilesModal: React.FC<Custom3DTilesModalProps> = ({
                 }}
                 className="w-full bg-[#121a15] border border-[#293d2f] focus:border-cyan-400 rounded-lg px-3 py-1.5 text-xs font-mono text-slate-100 focus:outline-none transition-colors"
               />
-              <p className="text-[10.5px] text-cyan-400/80 whitespace-nowrap">
+              <p className="text-[11px] text-cyan-400/80 whitespace-nowrap">
                 입력 시 Deck.gl Tile3DLayer로 구글 3D 실사 메쉬(Photorealistic 3D Tiles)를 즉시 스트리밍합니다.
               </p>
             </div>
@@ -329,7 +328,7 @@ export const Custom3DTilesModal: React.FC<Custom3DTilesModalProps> = ({
             <div className="p-3.5 rounded-xl bg-cyan-950/30 border border-cyan-700/50 space-y-2 animate-in fade-in duration-150">
               <label className="text-xs font-bold text-cyan-200 flex items-center justify-between">
                 <span className="whitespace-nowrap">Cesium Ion API Token</span>
-                <span className="text-[10.5px] font-mono text-cyan-400 whitespace-nowrap">환경변수 또는 UI 즉시 저장</span>
+                <span className="text-[11px] font-mono text-cyan-400 whitespace-nowrap">환경변수 또는 UI 즉시 저장</span>
               </label>
               <input
                 type="password"
@@ -342,7 +341,7 @@ export const Custom3DTilesModal: React.FC<Custom3DTilesModalProps> = ({
                 }}
                 className="w-full bg-[#121a15] border border-[#293d2f] focus:border-cyan-400 rounded-lg px-3 py-1.5 text-xs font-mono text-slate-100 focus:outline-none transition-colors"
               />
-              <p className="text-[10.5px] text-cyan-400/80 whitespace-nowrap">
+              <p className="text-[11px] text-cyan-400/80 whitespace-nowrap">
                 입력 시 Cesium Ion OSM Buildings (Asset 96188) 메쉬를 Authorization 헤더와 함께 로드합니다.
               </p>
             </div>
@@ -352,7 +351,7 @@ export const Custom3DTilesModal: React.FC<Custom3DTilesModalProps> = ({
           <div className="space-y-1.5 pt-1">
             <label className="text-xs font-bold text-slate-300 flex items-center justify-between">
               <span className="whitespace-nowrap">3D Tiles 메타데이터 엔드포인트 URL (tileset.json)</span>
-              <span className="text-[10.5px] font-mono text-cyan-400 whitespace-nowrap">b3dm / pnts 지원</span>
+              <span className="text-[11px] font-mono text-cyan-400 whitespace-nowrap">b3dm / pnts 지원</span>
             </label>
             <div className="flex gap-2">
               <input
@@ -429,14 +428,14 @@ export const Custom3DTilesModal: React.FC<Custom3DTilesModalProps> = ({
                   }`}
                 >
                   <div className="text-xs font-bold whitespace-nowrap">{opt.label}</div>
-                  <div className="text-[9.5px] opacity-75 font-normal whitespace-nowrap mt-0.5">{opt.desc}</div>
+                  <div className="text-[11px] opacity-75 font-normal whitespace-nowrap mt-0.5">{opt.desc}</div>
                 </button>
               ))}
             </div>
 
             <div className="grid grid-cols-2 gap-4 pt-2 border-t border-[#223527]">
               <div>
-                <div className="flex justify-between text-[10.5px] text-slate-400 mb-1">
+                <div className="flex justify-between text-[11px] text-slate-400 mb-1">
                   <span className="whitespace-nowrap">불투명도</span>
                   <span className="font-mono text-cyan-300 whitespace-nowrap">
                     {Math.round(tile3DStream.opacity * 100)}%
@@ -454,7 +453,7 @@ export const Custom3DTilesModal: React.FC<Custom3DTilesModalProps> = ({
               </div>
 
               <div>
-                <div className="flex justify-between text-[10.5px] text-slate-400 mb-1">
+                <div className="flex justify-between text-[11px] text-slate-400 mb-1">
                   <span className="whitespace-nowrap">점군 크기</span>
                   <span className="font-mono text-cyan-300 whitespace-nowrap">
                     {tile3DStream.pointSize}px
@@ -480,13 +479,13 @@ export const Custom3DTilesModal: React.FC<Custom3DTilesModalProps> = ({
                 <Compass className="w-4 h-4 text-cyan-400 shrink-0" />
                 강원 전 지역 실측 3D 디지털 트윈
               </span>
-              <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-cyan-950 text-cyan-300 border border-cyan-800 whitespace-nowrap shrink-0">
+              <span className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-cyan-950 text-cyan-300 border border-cyan-800 whitespace-nowrap shrink-0">
                 강원 18개 시·군 100% 실사 커버리지
               </span>
             </div>
 
             <p className="text-[11px] text-slate-300 leading-normal">
-              🌲 <strong className="text-cyan-300">강원권 특화 공간정보 파이프라인</strong>: 국토교통부 브이월드(V-World) 실측 건축물 대장 층수·높이 데이터와 24종 PBR 실사 파사드·항공사진 옥상 컬러 엔진이 결합되어 강원도 전역을 100% 입체화합니다.
+              <strong className="text-cyan-300">강원권 특화 공간정보 파이프라인</strong>: 국토교통부 브이월드(V-World) 실측 건축물 대장 층수·높이 데이터와 24종 PBR 실사 파사드·항공사진 옥상 컬러 엔진이 결합되어 강원도 전역을 100% 입체화합니다.
             </p>
 
             <div className="grid grid-cols-4 gap-2 pt-1">
@@ -497,11 +496,10 @@ export const Custom3DTilesModal: React.FC<Custom3DTilesModalProps> = ({
               >
                 <div className="flex items-center justify-between">
                   <span className="text-emerald-200 font-bold text-xs group-hover:text-emerald-100 whitespace-nowrap flex items-center gap-1">
-                    📍 원주 1군지사
+                    원주 1군지사
                   </span>
-                  <span className="text-xs shrink-0">🛡️</span>
                 </div>
-                <div className="text-[10px] text-emerald-300/80 mt-1 whitespace-nowrap">실측 4,811동 LOD2+</div>
+                <div className="text-[11px] text-emerald-300/80 mt-1 whitespace-nowrap">실측 4,811동 LOD2+</div>
               </button>
 
               <button
@@ -511,11 +509,10 @@ export const Custom3DTilesModal: React.FC<Custom3DTilesModalProps> = ({
               >
                 <div className="flex items-center justify-between">
                   <span className="text-cyan-200 font-bold text-xs group-hover:text-cyan-100 whitespace-nowrap flex items-center gap-1">
-                    📍 춘천 캠프페이지
+                    춘천 캠프페이지
                   </span>
-                  <span className="text-xs shrink-0">🏢</span>
                 </div>
-                <div className="text-[10px] text-cyan-300/80 mt-1 whitespace-nowrap">도심 상업/주거 복합</div>
+                <div className="text-[11px] text-cyan-300/80 mt-1 whitespace-nowrap">도심 상업/주거 복합</div>
               </button>
 
               <button
@@ -525,11 +522,10 @@ export const Custom3DTilesModal: React.FC<Custom3DTilesModalProps> = ({
               >
                 <div className="flex items-center justify-between">
                   <span className="text-teal-200 font-bold text-xs group-hover:text-teal-100 whitespace-nowrap flex items-center gap-1">
-                    📍 강릉 경포 도심
+                    강릉 경포 도심
                   </span>
-                  <span className="text-xs shrink-0">🌊</span>
                 </div>
-                <div className="text-[10px] text-teal-300/80 mt-1 whitespace-nowrap">영동 해안 스카이라인</div>
+                <div className="text-[11px] text-teal-300/80 mt-1 whitespace-nowrap">영동 해안 스카이라인</div>
               </button>
 
               <button
@@ -539,20 +535,19 @@ export const Custom3DTilesModal: React.FC<Custom3DTilesModalProps> = ({
               >
                 <div className="flex items-center justify-between">
                   <span className="text-amber-200 font-bold text-xs group-hover:text-amber-100 whitespace-nowrap flex items-center gap-1">
-                    📍 철원 군사거점
+                    철원 군사거점
                   </span>
-                  <span className="text-xs shrink-0">🎖️</span>
                 </div>
-                <div className="text-[10px] text-amber-300/80 mt-1 whitespace-nowrap">통합막사·물류창고</div>
+                <div className="text-[11px] text-amber-300/80 mt-1 whitespace-nowrap">통합막사·물류창고</div>
               </button>
             </div>
           </div>
 
           {/* 범용 하이브리드 3D 타일 파이프라인 안내 */}
-          <div className="p-3 rounded-xl bg-cyan-950/40 border border-cyan-600/40 text-[10.5px] text-cyan-200/90 leading-relaxed flex items-start gap-2">
+          <div className="p-3 rounded-xl bg-cyan-950/40 border border-cyan-600/40 text-[11px] text-cyan-200/90 leading-relaxed flex items-start gap-2">
             <ShieldCheck className="w-4 h-4 text-cyan-400 shrink-0 mt-0.5" />
             <div>
-              <span className="font-bold text-cyan-300 whitespace-nowrap">🟢 범용 하이브리드 3D 타일 엔진 (전 지역 100% 활성화):</span>
+              <span className="font-bold text-cyan-300 whitespace-nowrap">범용 하이브리드 3D 타일 엔진 (전 지역 100% 활성화):</span>
               <p className="text-cyan-200/80 mt-0.5">
                 외부 b3dm 타일셋이 없는 지역(원주 1군지사, 캠프 롱, 춘천, 철원 등)에서도 Deck.gl 고밀도 건축 메쉬(기단부·타워·옥상 난간/코어) 합성 엔진이 100% 커버리지를 제공합니다.
               </p>

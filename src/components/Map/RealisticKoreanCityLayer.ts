@@ -858,6 +858,8 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
       moveEndEvents.forEach((evt) => map.on(evt, this.handleMoveEnd));
 
       map.on('idle', this.handleMapIdle);
+      const t0 = map.getTerrain();
+      this.lastTerrainState = t0 ? String(t0.exaggeration ?? 1) : 'off';
       map.on('terrain', this.handleTerrainChange);
       map.on('sourcedata', this.handleSourceData);
 
@@ -940,8 +942,16 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
 
   private terrainDebounceTimer: any = null;
 
+  private lastTerrainState = 'off';
+
   private handleTerrainChange = (): void => {
     if (!this.map) return;
+    // 지형을 켜고 끄거나 배율을 바꾸면 이미 지은 건물의 바닥 고도가 모두 틀려진다(켜면 땅속에 묻힘)
+    const t = this.map.getTerrain();
+    const state = t ? String(t.exaggeration ?? 1) : 'off';
+    const changed = this.lastTerrainState !== state;
+    this.lastTerrainState = state;
+    if (changed) this.requestFullRebuild(1000, false);
     if (this.terrainDebounceTimer) clearTimeout(this.terrainDebounceTimer);
     this.terrainDebounceTimer = setTimeout(() => {
       this.terrainDebounceTimer = null;
