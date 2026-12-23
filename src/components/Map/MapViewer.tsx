@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState, useCallback, useMemo } from 'react';
 import maplibregl from 'maplibre-gl';
+import { parseViewLink } from '@/utils/viewLink';
 import { registerSatelliteProtocol, SATELLITE_TILE_TEMPLATE } from '@/utils/satelliteTiles';
 import * as turf from '@turf/turf';
 import { useMapStore } from '@/store/useMapStore';
@@ -14,7 +15,7 @@ import { AccessibilityTableOverlay } from './AccessibilityTableOverlay';
 import { ExportProgressModal } from '../Modal/ExportProgressModal';
 import { generateSlidePackPptx } from '@/utils/pptxExportEngine';
 import { GANGWON_REGIONS } from '@/constants/gangwonRegions';
-import { getGangwonRegionByIdOrName } from '@/constants/gangwon18Regions';
+import { findGangwonRegionByCoords, getGangwonRegionByIdOrName } from '@/constants/gangwon18Regions';
 import {
   stampBuildingWithMasterData,
   resolveGangwonDistrictByCoords,
@@ -456,6 +457,13 @@ registerSatelliteProtocol();
 const baseStyle: maplibregl.StyleSpecification = {
   version: 8,
   sources: {
+    // 저해상도 밑그림: 고해상도 타일이 다 올 때까지 땅이 검게 보이지 않게 먼저 받는다(화면당 몇 장뿐)
+    'satellite-underlay': {
+      type: 'raster',
+      tiles: [SATELLITE_TILE_TEMPLATE],
+      tileSize: 256,
+      maxzoom: 13,
+    },
     'satellite-tiles': {
       type: 'raster',
       tiles: [
@@ -485,6 +493,12 @@ const baseStyle: maplibregl.StyleSpecification = {
     },
   },
   layers: [
+    {
+      id: 'satellite-underlay-layer',
+      type: 'raster',
+      source: 'satellite-underlay',
+      paint: { 'raster-fade-duration': 0 },
+    },
     {
       id: 'satellite-base-layer',
       type: 'raster',
@@ -1152,6 +1166,17 @@ export const MapViewer: React.FC = () => {
   // [URL ?region= 초기 동기화] 직접 권역 URL 진입 시 해당 시·군으로 즉시 전환
   useEffect(() => {
     if (typeof window === 'undefined') return;
+    // 시점 링크(?view=)로 열면 지역도 그 위치의 시·군으로 맞추되, 카메라는 시·군 도심이 아니라 링크 시점에 둔다
+    const linked = parseViewLink(window.location.search);
+    if (linked) {
+      const linkedRegion = findGangwonRegionByCoords(linked.center[0], linked.center[1]);
+      if (linkedRegion && linkedRegion.id !== selectedRegionId) useMapStore.getState().selectRegion(linkedRegion.id);
+      useMapStore.setState({
+        viewport: { longitude: linked.center[0], latitude: linked.center[1], zoom: linked.zoom, pitch: linked.pitch, bearing: linked.bearing },
+        flyToSignal: null,
+      });
+      return;
+    }
     const urlRegion = new URLSearchParams(window.location.search).get('region')?.trim().toLowerCase();
     if (urlRegion && urlRegion !== selectedRegionId) {
       useMapStore.getState().selectRegion(urlRegion);
@@ -2662,13 +2687,15 @@ export const MapViewer: React.FC = () => {
       ? Math.max(15.0, urlRegionPreset.zoom)
       : initialViewport.zoom;
 
+    const linkedView = typeof window !== 'undefined' ? parseViewLink(window.location.search) : null;
+
     const map = new maplibregl.Map({
       container: mapContainerRef.current,
       style: initialMapStyle,
-      center: bootCenter,
-      zoom: bootZoom,
-      pitch: SAFE_MODE ? 0 : initialViewport.pitch,
-      bearing: SAFE_MODE ? 0 : initialViewport.bearing,
+      center: linkedView?.center ?? bootCenter,
+      zoom: linkedView?.zoom ?? bootZoom,
+      pitch: SAFE_MODE ? 0 : linkedView?.pitch ?? initialViewport.pitch,
+      bearing: SAFE_MODE ? 0 : linkedView?.bearing ?? initialViewport.bearing,
       minZoom: 3,
       maxZoom: 20,
       maxPitch: 85,
@@ -4766,6 +4793,9 @@ export const MapViewer: React.FC = () => {
       } catch {}
     }
 
+    if (map.getLayer('satellite-underlay-layer')) {
+      map.setLayoutProperty('satellite-underlay-layer', 'visibility', isVworldSatellite ? 'visible' : 'none');
+    }
     if (map.getLayer('satellite-base-layer')) {
       map.setLayoutProperty(
         'satellite-base-layer',

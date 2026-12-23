@@ -185,8 +185,8 @@ function cellRand(k: number): number {
 
 const GLASS_TONES = {
   // 실제 한국 아파트·상가 복층유리: 하늘을 비춘 위쪽은 회청색, 아래는 어두운 실내
-  neutral: ['#adb9c1', '#69767f', '#343c43'],
-  blue: ['#a7b8c7', '#5a6e82', '#2b3744'],
+  neutral: ['#b4c0c8', '#73818b', '#454f57'],
+  blue: ['#aebfce', '#667b90', '#3c4a59'],
   green: ['#adbdb8', '#62756d', '#2f3c37'],
   silver: ['#c9d0d5', '#929fa8', '#56616a'],
 } as const;
@@ -382,8 +382,8 @@ function drawCommercialUpperFacade(ctx: CanvasRenderingContext2D, w: number, h: 
 }
 
 function drawCommercialPodiumFacade(ctx: CanvasRenderingContext2D, w: number, h: number, variant: number) {
-  // 1층 다크 화강석 기단부
-  ctx.fillStyle = '#334155';
+  // 1층 석재 기단부: 모든 상가가 짙은 남색이면 거리가 검은 띠로 보여, 변형마다 흔한 석재색을 쓴다
+  ctx.fillStyle = ['#a3a5a4', '#bcae9b', '#83878a'][variant % 3];
   ctx.fillRect(0, 0, w, h);
 
   // 1층 상단 가로 간판 구역 (y: 60 ~ 320)
@@ -645,7 +645,7 @@ function drawVillaResidentialFacade(ctx: CanvasRenderingContext2D, w: number, h:
   // 1-Bay (3.2m) × 1-Floor (3.0m) Clean V-World Residential Villa/School Module at 1024×1024
   const brickThemes = [
     { base: '#a46a56', mortar: '#d9d1c6' }, // Sunlit Terracotta Brick
-    { base: '#d9c3a5', mortar: '#f5efe6' }, // Warm Beige Brick
+    { base: '#e9e4da', mortar: '#f5efe6' }, // 밝은 중성 도장벽(건물별 색은 정점 색조가 입힌다)
     { base: '#dfd8cc', mortar: '#f8fafc' }, // Clean Limestone Brick
   ];
   const theme = brickThemes[variant % brickThemes.length];
@@ -668,10 +668,12 @@ function drawVillaResidentialFacade(ctx: CanvasRenderingContext2D, w: number, h:
   }
 
   // Residential Casement Window (x: 190 to 834, y: 170 to 830)
-  const wx = 190;
-  const wy = 170;
-  const ww = w - 380;
-  const wh = 660;
+  // 네 칸 중 한 열은 욕실·계단실의 작은 창: 같은 창만 이어지면 주택이 사무실처럼 보였다
+  const small = CELL_SEED > 0 && (CELL_SEED - 1) % 4 === 3;
+  const wx = small ? 350 : 190;
+  const wy = small ? 230 : 170;
+  const ww = w - wx * 2;
+  const wh = small ? 330 : 660;
 
   ctx.fillStyle = '#ffffff';
   ctx.fillRect(wx - 16, wy - 16, ww + 32, wh + 32);
@@ -1112,8 +1114,8 @@ export function getVillaEntranceMaterials(): THREE.MeshStandardMaterial[] {
       if ((CELL_SEED - 1) % 4 !== 1) return;
       const m = w / 3.2; // 1m당 픽셀
       const dw = 1.0 * m, dh = 2.2 * m, dx = w * 0.5 - dw / 2, dy = h - dh;
-      ctx.fillStyle = variant === 0 ? '#a46a56' : '#dfd8cc';
-      ctx.fillRect(dx - 0.5 * m, 0, dw + m, h); // 창 지우기
+      ctx.fillStyle = variant === 0 ? '#a46a56' : '#e9e4da';
+      ctx.fillRect(dx - 0.8 * m, 0, dw + 1.6 * m, h); // 창 지우기
       ctx.fillStyle = '#d8d4cc'; // 문틀
       ctx.fillRect(dx - 0.08 * m, dy - 0.08 * m, dw + 0.16 * m, dh + 0.08 * m);
       ctx.fillStyle = '#5b4636'; // 현관문(짙은 갈색 철문)

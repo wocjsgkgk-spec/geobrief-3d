@@ -6,7 +6,13 @@ import typescript from 'typescript';
 import { buildSiteOpinions } from '../src/utils/siteOpinions.ts';
 import { dominantZoning, isMilitaryZone } from '../src/utils/landUseZones.ts';
 import { developableArea } from '../src/lib/vendor/landCompensationEngine.ts';
+import { buildViewLink, parseViewLink } from '../src/utils/viewLink.ts';
 import { pickComparables, pickSalePrice } from '../src/utils/landTradeStats.ts';
+
+// 시점 공유 주소: 왕복하면 같은 시점, 잘못된 값이면 첫 화면으로
+const linked = { center: [128.396, 37.368], zoom: 18.5, pitch: 70, bearing: -40 };
+assert.deepEqual(parseViewLink(new URL(buildViewLink('https://a.test/?region=wonju', linked)).search), linked);
+for (const bad of ['', '?view=', '?view=128,37,18,60', '?view=128,37,,60,0', '?view=0,0,18,60,0', '?view=a,b,c,d,e']) assert.equal(parseViewLink(bad), null);
 
 const base = {
   officialPricePerSqm: 836200, 

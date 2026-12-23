@@ -275,7 +275,8 @@ const PBR_FRAGMENT_DIFFUSE = /* glsl */ `
   }
   // 땅에 닿는 벽 밑동은 하늘빛을 덜 받아 어둡다(접지 AO): 없으면 건물이 지면에 붙여 놓은 상자처럼 떠 보였다
   if (isVerticalWall) {
-    diffuseColor.rgb *= mix(0.55, 1.0, smoothstep(0.0, 3.5, vHeight));
+    // 3.5m까지 어둡게 했더니 1층 전체가 검게 보여, 땅에 닿는 1.6m만 옅게 한다
+    diffuseColor.rgb *= mix(0.68, 1.0, smoothstep(0.0, 1.6, vHeight));
   }
   // 3. 유리창과 콘크리트 벽체의 물리적 색상 결합
   float glassFactor = (1.0 - pbrRoughness) * pbrMetalness;

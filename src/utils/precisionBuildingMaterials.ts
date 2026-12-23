@@ -266,8 +266,21 @@ export function classifyBuildingStyle(
     [0.98, 0.98, 0.99], // 실버 커튼월
   ];
 
+  // 도장·스타코 벽(13)은 바탕이 밝은 중성색이라 여기서 실제 도장색 폭을 준다
+  const STUCCO_TINTS: [number, number, number][] = [
+    [1.00, 0.99, 0.96], // 흰색
+    [0.96, 0.88, 0.74], // 크림
+    [0.86, 0.72, 0.56], // 황토
+    [0.76, 0.77, 0.78], // 회색
+    [0.94, 0.77, 0.66], // 살구
+    [0.80, 0.86, 0.80], // 연녹
+    [0.88, 0.84, 0.78], // 베이지 회색
+  ];
+
   const wallTintPool =
-    reaStyle.category === 'apartment'
+    facadeSlot === 13
+      ? STUCCO_TINTS
+      : reaStyle.category === 'apartment'
       ? APT_TINTS
       : reaStyle.category === 'commercial'
       ? COM_TINTS

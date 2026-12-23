@@ -248,7 +248,7 @@ export class PrecisionBuildingBuilder {
       centerLngLat,
       holeIndices = [],
       lodLevel = 3,
-      addSlotQuad,
+      addSlotQuad: rawAddSlotQuad,
       addSlotTriangle,
       addRooftopQuad,
       addRooftopTriangle,
@@ -340,6 +340,17 @@ export class PrecisionBuildingBuilder {
       height,
       centerLngLat
     );
+
+    // 외벽 무늬(4×4칸)를 건물마다 정수 칸만큼 밀어 같은 창 배열이 반복되지 않게 하고(층·베이 정렬은 그대로),
+    // 색을 넘기지 않는 근경 벽에도 건물 색조를 입힌다(예전엔 다가갈수록 모든 벽이 같은 색이 됐다).
+    const uShift = Math.abs(seed) % 4;
+    const vShift = Math.floor(Math.abs(seed) / 4) % 4;
+    const addSlotQuad: AddSlotQuadFn = (slot, a, b, c, d, n, uvA, uvB, uvC, uvD, color) => {
+      const isWall = slot <= 13 && slot !== 4 || slot === 24 || slot === 25;
+      if (!isWall) return rawAddSlotQuad(slot, a, b, c, d, n, uvA, uvB, uvC, uvD, color);
+      const sh = (uv: [number, number]): [number, number] => [uv[0] + uShift, uv[1] + vShift];
+      rawAddSlotQuad(slot, a, b, c, d, n, sh(uvA), sh(uvB), sh(uvC), sh(uvD), color ?? style.wallColorRgb);
+    };
 
     const isApartment = style.category === 'apartment';
     const isCommercial = style.category === 'commercial';

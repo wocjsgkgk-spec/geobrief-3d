@@ -41,7 +41,9 @@ import {
   Camera,
   Waves,
   Scale,
+  Link2,
 } from 'lucide-react';
+import { buildViewLink } from '@/utils/viewLink';
 import { useMapStore } from '@/store/useMapStore';
 import { ProjectManagerModal } from '@/components/Modal/ProjectManagerModal';
 import { FacilityPresetId, FACILITY_PRESETS } from '@/types/map';
@@ -137,6 +139,22 @@ export const Header: React.FC = () => {
   const [activeDropdown, setActiveDropdown] = useState<DropdownCategory>(null);
   const [siteTab, setSiteTab] = useState<'regions' | 'hubs'>('regions');
   const [isProjectModalOpen, setIsProjectModalOpen] = useState(false);
+  const [viewLinkCopied, setViewLinkCopied] = useState(false);
+
+  const handleCopyViewLink = async () => {
+    const map = (window as any).__map;
+    if (!map) return;
+    const { lng, lat } = map.getCenter();
+    const link = buildViewLink(window.location.href, { center: [lng, lat], zoom: map.getZoom(), pitch: map.getPitch(), bearing: map.getBearing() });
+    try {
+      await navigator.clipboard.writeText(link);
+      setViewLinkCopied(true);
+      setTimeout(() => setViewLinkCopied(false), 2000);
+    } catch {
+      // http 접속이나 권한 거부로 클립보드를 못 쓰면 직접 복사하게 보여준다
+      window.prompt('아래 주소를 복사하세요', link);
+    }
+  };
   const fileInputRef = useRef<HTMLInputElement>(null);
   const toolbarRef = useRef<HTMLDivElement>(null);
 
@@ -1215,6 +1233,18 @@ export const Header: React.FC = () => {
                 <span className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-amber-950 text-amber-300 border border-amber-800">
                   PDF 인쇄
                 </span>
+              </button>
+
+              <button
+                onClick={handleCopyViewLink}
+                className="w-full px-2.5 py-2 text-xs rounded-lg hover:bg-[#223326] text-slate-200 flex items-center justify-between transition-colors"
+                title="지금 보는 위치·확대·기울기·방향 그대로 열리는 주소를 복사합니다"
+              >
+                <div className="flex items-center gap-2">
+                  <Link2 className="w-3.5 h-3.5 text-cyan-400" />
+                  <span>현재 시점 링크 복사</span>
+                </div>
+                <span className="text-[11px] text-cyan-300" aria-live="polite">{viewLinkCopied ? '복사됨' : '복사'}</span>
               </button>
 
               <button
