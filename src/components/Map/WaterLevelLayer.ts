@@ -122,7 +122,8 @@ export class WaterLevelLayer implements maplibregl.CustomLayerInterface {
 
       // 수위 슬라이더 조작 시 부드러운 수위 상승/하강 보간 (Lerp)
       const diff = this.targetElevation - this.currentElevation;
-      if (Math.abs(diff) > 0.05) {
+      // 지역이 바뀌거나 처음 켤 때의 큰 차이는 바로 맞춘다(느린 기기에서 수면이 한참 땅속에 머물렀다)
+      if (Math.abs(diff) > 0.05 && Math.abs(diff) < 30) {
         this.currentElevation += diff * 0.12;
         this.map.triggerRepaint();
       } else {
