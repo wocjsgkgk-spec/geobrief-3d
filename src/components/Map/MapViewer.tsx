@@ -462,7 +462,7 @@ const baseStyle: maplibregl.StyleSpecification = {
       type: 'raster',
       tiles: [SATELLITE_TILE_TEMPLATE],
       tileSize: 256,
-      maxzoom: 13,
+      maxzoom: 15,
     },
     'satellite-tiles': {
       type: 'raster',
@@ -5355,7 +5355,8 @@ export const MapViewer: React.FC = () => {
         };
       }
     } catch (err) {
-      console.error('Failed to generate elevation profile:', err);
+      // 지형이 아직 없으면 예상된 상태다: 도착하면 다시 계산한다
+      console.warn('[고도 단면] 지형 대기 중:', (err as Error).message);
       return null;
     }
   }, [completedPolygon, isMapLoaded, polygonCountTick]); // 지형이 늦게 로드되면 다시 계산

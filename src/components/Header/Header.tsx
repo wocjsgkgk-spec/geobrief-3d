@@ -1302,7 +1302,7 @@ export const Header: React.FC = () => {
         >
           <Sparkles className="w-3.5 h-3.5 text-emerald-400 group-hover:scale-110 transition-transform shrink-0" />
           <span className="hidden md:inline text-slate-300 font-medium">3D:</span>
-          <span className={`px-1.5 py-0.5 rounded text-[11px] font-mono font-bold border transition-colors ${
+          <span className={`max-sm:sr-only px-1.5 py-0.5 rounded text-[11px] font-mono font-bold border transition-colors ${
             detail3DMode === 'lod2'
               ? 'bg-emerald-500/25 text-emerald-300 border-emerald-500/50'
               : 'bg-blue-500/25 text-blue-300 border-blue-500/50'

@@ -50,6 +50,9 @@ export interface LandCompensationInput {
   daetoRatio?: number;             // 대토보상 비율 (0% ~ 50%, 기본 20%)
   bondRatio?: number;              // 채권보상 비율 (0% ~ 40%, 기본 15%)
   targetFAR?: number;              // 종상향 목표 용적률 (%: 150% ~ 400%, 기본 250%)
+  compensationMultiplier?: number; // 토지 보상배율: 공시지가 대비(기본 1.53, 가정)
+  siteDevManwonPerPyeong?: number; // 조성공사비 평당 만원(기본 280, 가정)
+  overheadRatio?: number;          // 부대비: 보상비+조성비 대비(기본 0.12, 가정)
   landUnitPriceWon?: number;       // 토지비 단가(원/㎡). 주면 공시지가 배율 대신 쓴다(실거래 시세로 다시 볼 때)
   buildingUnitCostManwon?: number; // 분양/매각 평당단가 (만원, 기본 1,450만원)
 }
@@ -193,6 +196,7 @@ export interface CompensationFeasibilityAnalysis {
     totalProjectCost: number;        // 총 사업비 (억원)
     greenSqm: number;                // 법정 공원·녹지로 뺀 면적 (㎡)
     totalFloorAreaPyeong: number;    // 목표 용적률 적용 개발 연면적 (평)
+    breakEvenManwonPerPyeong: number; // B/C가 1이 되는 평당 분양가 (만원)
     projectedRevenue: number;        // 개발 분양/매각 기대수익 (억원)
     netProfit: number;               // 개발 순이익 (억원)
     bcRatio: number;                 // B/C 비율 (편익비용비)
@@ -244,8 +248,8 @@ export class LandCompensationEngine {
     const tier2Pyeong = Math.round((tier2PricePerSqm / 0.3025) / 10000) * 10000;
 
     // Tier 3: 토지보상법 제70조 기준 보상평가액
-    // 보상배율: 시점수정(1.025) × 지역(1.00) × 개별(1.05) × 인근 보상사례(1.42) = 약 1.52배
-    const landCompFactor = 1.025 * 1.05 * 1.42; // 약 1.528
+    // 보상배율 기본값: 시점수정(1.025) × 지역(1.00) × 개별(1.05) × 그 밖의 요인(1.42) = 약 1.53배(가정)
+    const landCompFactor = input.compensationMultiplier ?? 1.53;
     const landCompensation = Math.round((input.landUnitPriceWon ?? basePrice * landCompFactor) * area);
 
     // 지장물 보상비: 건축물 연면적 기준 재조달원가 잔존가치 산출 (㎡당 약 72만원 수준)
@@ -303,7 +307,7 @@ export class LandCompensationEngine {
     // 방안 A: 국방부 기부대양여
     const transferAssetValueEok = Math.round((tier2Total / 100000000) * 10) / 10;
     const netArea = developableArea(area, targetFar);
-    const siteDevCostEok = Math.round(((area * 0.3025 * 280) / 10000) * 10) / 10; // 조성공사비 평당 280만원
+    const siteDevCostEok = Math.round(((area * 0.3025 * (input.siteDevManwonPerPyeong ?? 280)) / 10000) * 10) / 10;
     // 건축공사비: 국토부 기본형건축비 ㎡당 232.8만원(고시 2026-369호, 2026.9, 16~25층·전용 60~85㎡ 지상층). 분양 수입과 짝을 맞추려고 넣는다.
     const constructionCostEok = Math.round(((netArea * (targetFar / 100) * 2328000) / 100000000) * 10) / 10;
 
@@ -483,7 +487,7 @@ export class LandCompensationEngine {
     const initialCash = cashAmountEok;
     const cashSavings = cashSavingsEok;
     const sitePrep = siteDevCostEok;
-    const indirect = Math.round(((totalComp + sitePrep) * 0.12) * 10) / 10;
+    const indirect = Math.round(((totalComp + sitePrep) * (input.overheadRatio ?? 0.12)) * 10) / 10;
     const totalProjectCost = Math.round((totalComp + sitePrep + constructionCostEok + indirect) * 10) / 10;
     const totalFloorAreaPyeong = Math.round(netArea * 0.3025 * (targetFar / 100));
     const projectedRevenue = Math.round(((totalFloorAreaPyeong * saleUnitPrice) / 10000) * 10) / 10;
@@ -522,6 +526,7 @@ export class LandCompensationEngine {
         totalProjectCost,
         greenSqm: Math.round(area - netArea),
         totalFloorAreaPyeong,
+        breakEvenManwonPerPyeong: totalFloorAreaPyeong > 0 ? Math.round((totalProjectCost * 10000) / totalFloorAreaPyeong) : 0,
         projectedRevenue,
         netProfit,
         bcRatio,

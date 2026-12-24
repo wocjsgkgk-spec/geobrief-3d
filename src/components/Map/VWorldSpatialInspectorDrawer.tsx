@@ -108,6 +108,10 @@ export const VWorldSpatialInspectorDrawer: React.FC<VWorldInspectorProps> = ({
 
   // [토지보상 & 기부대양여 시뮬레이션 인터랙티브 상태]
   const [realizationMultiplier, setRealizationMultiplier] = useState(1.55); // 1.0x ~ 2.5x
+  // 보상금·B/C에 들어가는 가정값(사용자가 바꿀 수 있다)
+  const [compensationMultiplier, setCompensationMultiplier] = useState(1.53);
+  const [siteDevManwon, setSiteDevManwon] = useState(280);
+  const [overheadRatio, setOverheadRatio] = useState(0.12);
   const [daetoRatio, setDaetoRatio] = useState(0.20);                      // 0% ~ 50%
   const [bondRatio, setBondRatio] = useState(0.15);                       // 0% ~ 40%
   const [targetFAR, setTargetFAR] = useState(250);                        // 150% ~ 400%
@@ -307,6 +311,9 @@ export const VWorldSpatialInspectorDrawer: React.FC<VWorldInspectorProps> = ({
       subregion: cadastralReport?.target?.subregion,
       militaryZones: landUse ? landUseFindings.map((f) => f.name).filter(isMilitaryZone) : undefined,
       realizationMultiplier,
+      compensationMultiplier,
+      siteDevManwonPerPyeong: siteDevManwon,
+      overheadRatio,
       daetoRatio,
       bondRatio,
       targetFAR,
@@ -326,6 +333,9 @@ export const VWorldSpatialInspectorDrawer: React.FC<VWorldInspectorProps> = ({
     regionName,
     cadastralReport?.target?.subregion,
     realizationMultiplier,
+    compensationMultiplier,
+    siteDevManwon,
+    overheadRatio,
     daetoRatio,
     bondRatio,
     targetFAR,
@@ -339,7 +349,7 @@ export const VWorldSpatialInspectorDrawer: React.FC<VWorldInspectorProps> = ({
     salePriceNote,
     '건축비 ㎡당 232.8만원(국토부 기본형건축비 2026.9)',
     greenSqm > 0 ? `법정 공원·녹지 ${greenSqm.toLocaleString()}㎡ 제외(도로·학교 용지는 미반영)` : '도로 등 공공용지 미반영',
-    '조성비 평당 280만원·토지 보상배율 1.53·부대비 12%는 가정값',
+    `조성비 평당 ${siteDevManwon}만원·토지 보상배율 ${compensationMultiplier.toFixed(2)}·부대비 ${Math.round(overheadRatio * 100)}%는 가정값`,
   ].join(' · ');
 
   // [다관점 종합 판단] 데이터가 없는 관점은 '판단 불가'로 남긴다
@@ -414,6 +424,7 @@ ${!canValue ? '- 공시지가 또는 면적을 확인하지 못해 계산하지 
 - 토지보상법 제70조 추정 보상금: ${compensationAnalysis.valuation3Tier.tier3.totalAmountFormatted}
 - 추천 취득방식: ${compensationAnalysis.recommendedStrategyLabel}
 - B/C 편익비용비: ${compensationAnalysis.financialSummary.bcRatio} (${compensationAnalysis.financialSummary.feasibilityVerdict})
+- 손익분기 분양가: 평당 약 ${compensationAnalysis.financialSummary.breakEvenManwonPerPyeong.toLocaleString()}만원
   (가정: ${bcAssumptions})`}
 
 ■ [토지이용규제]
@@ -738,7 +749,7 @@ ${landUseFindings.map((f) => `- ${f.name}: ${f.note}`).join('\n') || (landUse ? 
                     </span>
                   </span>
                   <span className="text-[11px] text-slate-400 block">
-                    순익 {compensationAnalysis.financialSummary.netProfit.toLocaleString()}억원
+                    순익 {compensationAnalysis.financialSummary.netProfit.toLocaleString()}억원 · 손익분기 분양가 평당 {compensationAnalysis.financialSummary.breakEvenManwonPerPyeong.toLocaleString()}만원
                   </span>
                   <span className="text-[11px] text-slate-400 block leading-tight mt-0.5">
                     가정: {bcAssumptions}
@@ -842,7 +853,58 @@ ${landUseFindings.map((f) => `- ${f.name}: ${f.note}`).join('\n') || (landUse ? 
                 <div className="space-y-1.5 text-[11px]">
                   <div>
                     <div className="flex justify-between text-slate-300 mb-0.5">
-                      <span>보상 현실화율 배수:</span>
+                      <span>토지 보상배율(공시지가 대비, 가정):</span>
+                      <span className="font-mono font-bold text-amber-400">{compensationMultiplier.toFixed(2)}배</span>
+                    </div>
+                    <input
+                      type="range"
+                      aria-label="토지 보상배율(공시지가 대비, 가정)"
+                      min="1"
+                      max="3"
+                      step="0.01"
+                      value={compensationMultiplier}
+                      onChange={(e) => setCompensationMultiplier(parseFloat(e.target.value))}
+                      className="w-full accent-amber-500 h-1 bg-slate-800 rounded cursor-pointer"
+                    />
+                  </div>
+
+                  <div>
+                    <div className="flex justify-between text-slate-300 mb-0.5">
+                      <span>조성공사비(평당, 가정):</span>
+                      <span className="font-mono font-bold text-cyan-400">{siteDevManwon}만원</span>
+                    </div>
+                    <input
+                      type="range"
+                      aria-label="조성공사비(평당, 가정)"
+                      min="50"
+                      max="600"
+                      step="10"
+                      value={siteDevManwon}
+                      onChange={(e) => setSiteDevManwon(parseFloat(e.target.value))}
+                      className="w-full accent-cyan-500 h-1 bg-slate-800 rounded cursor-pointer"
+                    />
+                  </div>
+
+                  <div>
+                    <div className="flex justify-between text-slate-300 mb-0.5">
+                      <span>부대비(보상·조성비 대비, 가정):</span>
+                      <span className="font-mono font-bold text-blue-400">{Math.round(overheadRatio * 100)}%</span>
+                    </div>
+                    <input
+                      type="range"
+                      aria-label="부대비(보상·조성비 대비, 가정)"
+                      min="0.05"
+                      max="0.25"
+                      step="0.01"
+                      value={overheadRatio}
+                      onChange={(e) => setOverheadRatio(parseFloat(e.target.value))}
+                      className="w-full accent-blue-500 h-1 bg-slate-800 rounded cursor-pointer"
+                    />
+                  </div>
+
+                  <div>
+                    <div className="flex justify-between text-slate-300 mb-0.5">
+                      <span>추정 시세 배율(②에만 적용):</span>
                       <span className="font-mono font-bold text-amber-400">{realizationMultiplier.toFixed(2)}x</span>
                     </div>
                     <input
@@ -1450,7 +1512,7 @@ ${landUseFindings.map((f) => `- ${f.name}: ${f.note}`).join('\n') || (landUse ? 
                     {compensationAnalysis.financialSummary.bcRatio} ({compensationAnalysis.financialSummary.feasibilityVerdict})
                   </span>
                   <span className="text-[11px] text-purple-400/80 block">
-                    순익 {compensationAnalysis.financialSummary.netProfit.toLocaleString()}억원
+                    순익 {compensationAnalysis.financialSummary.netProfit.toLocaleString()}억원 · 손익분기 분양가 평당 {compensationAnalysis.financialSummary.breakEvenManwonPerPyeong.toLocaleString()}만원
                   </span>
                   <span className="text-[11px] text-slate-400 block leading-tight mt-0.5">
                     가정: {bcAssumptions}

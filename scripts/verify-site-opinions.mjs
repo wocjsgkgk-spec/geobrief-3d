@@ -5,7 +5,7 @@ import { registerHooks } from 'node:module';
 import typescript from 'typescript';
 import { buildSiteOpinions } from '../src/utils/siteOpinions.ts';
 import { dominantZoning, isMilitaryZone } from '../src/utils/landUseZones.ts';
-import { developableArea } from '../src/lib/vendor/landCompensationEngine.ts';
+import { LandCompensationEngine, developableArea } from '../src/lib/vendor/landCompensationEngine.ts';
 import { buildViewLink, parseViewLink } from '../src/utils/viewLink.ts';
 import { pickComparables, pickSalePrice } from '../src/utils/landTradeStats.ts';
 
@@ -13,6 +13,14 @@ import { pickComparables, pickSalePrice } from '../src/utils/landTradeStats.ts';
 const linked = { center: [128.396, 37.368], zoom: 18.5, pitch: 70, bearing: -40 };
 assert.deepEqual(parseViewLink(new URL(buildViewLink('https://a.test/?region=wonju', linked)).search), linked);
 for (const bad of ['', '?view=', '?view=128,37,18,60', '?view=128,37,,60,0', '?view=0,0,18,60,0', '?view=a,b,c,d,e']) assert.equal(parseViewLink(bad), null);
+
+// 사업성 가정값을 바꾸면 보상금·B/C가 실제로 움직이고, 손익분기 분양가에서 B/C가 1이 된다
+const land = { basePricePerSqm: 500000, areaSqm: 12000, buildingAreaSqm: 0 };
+const fin = (o) => LandCompensationEngine.calculate({ ...land, ...o }).financialSummary;
+assert(fin({ compensationMultiplier: 2 }).totalCompensationCost > fin({}).totalCompensationCost);
+assert(fin({ siteDevManwonPerPyeong: 400 }).bcRatio < fin({}).bcRatio);
+assert(fin({ overheadRatio: 0.2 }).indirectCost > fin({}).indirectCost);
+assert.equal(fin({ buildingUnitCostManwon: fin({}).breakEvenManwonPerPyeong }).bcRatio, 1);
 
 const base = {
   officialPricePerSqm: 836200, 
