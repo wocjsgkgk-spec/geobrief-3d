@@ -271,7 +271,7 @@ export const Header: React.FC = () => {
       {/* 2. 중앙: 통합 검색창 & 풀옵션 드롭다운 메뉴바 */}
       <div ref={toolbarRef} className="flex items-center space-x-1 sm:space-x-1.5 md:space-x-2 flex-shrink min-w-0 mx-1 sm:mx-2 relative max-md:flex-1 max-md:overflow-x-auto max-md:[scrollbar-width:none] max-md:py-1">
         {/* [🔍 강원 전 지역 주소·지번·부지 검색] 입력창 */}
-        <div className="w-28 sm:w-36 md:w-44 lg:w-56 xl:w-64 flex-shrink">
+        <div className="w-28 sm:w-36 md:w-44 lg:w-56 xl:w-64 min-w-16 flex-shrink">
           <GangwonUnifiedSearch />
         </div>
 
