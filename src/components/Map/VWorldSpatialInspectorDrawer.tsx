@@ -847,7 +847,6 @@ ${landUseFindings.map((f) => `- ${f.name}: ${f.note}`).join('\n') || (landUse ? 
                     <Sliders className="w-3.5 h-3.5 text-cyan-400" />
                     실시간 보상가·사업성 시뮬레이터
                   </span>
-                  <span className="text-[11px] text-slate-400 font-mono">실시간 리액티브 연산</span>
                 </span>
 
                 <div className="space-y-1.5 text-[11px]">

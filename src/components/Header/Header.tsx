@@ -881,7 +881,7 @@ export const Header: React.FC = () => {
                   <span>토지가격 & 맞춤형 보상방안 (3-Tier)</span>
                 </div>
                 <span className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-amber-950 text-amber-300 border border-amber-800">
-                  원클릭 산정
+                  계산
                 </span>
               </button>
 
@@ -1298,7 +1298,7 @@ export const Header: React.FC = () => {
           type="button"
           onClick={toggleDetail3DMode}
           className="px-2 sm:px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-emerald-500/80 bg-emerald-950/40 hover:bg-emerald-900/60 text-emerald-200 shadow-emerald-950/40 ring-1 ring-emerald-500/50 flex items-center space-x-1 sm:space-x-1.5 whitespace-nowrap shadow-sm transition-all cursor-pointer group"
-          title="클릭하여 3D 디테일 모드(경량 네이티브 / 실감 LOD2+)를 원클릭 전환합니다"
+          title="3D 건물 표현을 간단한 모양과 실사 외벽 사이에서 바꿉니다"
         >
           <Sparkles className="w-3.5 h-3.5 text-emerald-400 group-hover:scale-110 transition-transform shrink-0" />
           <span className="hidden md:inline text-slate-300 font-medium">3D:</span>

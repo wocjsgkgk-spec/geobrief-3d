@@ -179,7 +179,7 @@ import {
   KOREAN_LANDUSE_LAYER_IDS,
   getKoreanLanduseLayerDefinitions,
 } from '@/utils/koreanLanduseRenderer';
-import { elevationCache, clearElevationCache, trueTerrainElevation } from '@/utils/elevationCache';
+import { fastTerrainElevation, elevationCache, clearElevationCache, trueTerrainElevation } from '@/utils/elevationCache';
 import { loadElevationSampler } from '@/utils/demSampler';
 import { daylightAtWinterSolstice, DAYLIGHT_TERRAIN_RADIUS_M } from '@/utils/daylightAnalysis';
 import { PrecisionAnalysisEngine } from '@/lib/vendor/precisionAnalysisEngine';
@@ -1956,19 +1956,10 @@ export const MapViewer: React.FC = () => {
             type: 'geojson',
             data: { type: 'FeatureCollection', features: [] },
           },
-          // [2단계 신규: 국토지리정보원 정밀 수치등고선 GeoJSON 소스]
+          // 지형(DEM)으로 계산한 등고선
           'contour-lines-source': {
             type: 'geojson',
             data: { type: 'FeatureCollection', features: [] },
-          },
-          // [2단계: 국토지리정보원 / 브이월드 등고선 WMS 래스터 소스 (서버 보안 프록시 경유)]
-          'vworld-contour-wms': {
-            type: 'raster',
-            tiles: [
-              '/api/vworld/wms?SERVICE=WMS&REQUEST=GetMap&VERSION=1.3.0&LAYERS=dt_d002,lt_l_toisdepcntah&STYLES=&CRS=EPSG:3857&BBOX={bbox-epsg-3857}&WIDTH=256&HEIGHT=256&FORMAT=image/png&TRANSPARENT=TRUE',
-            ],
-            tileSize: 256,
-            maxzoom: 19,
           },
           // [브이월드 건축물 공간정보 LT_C_SPBD WFS 소스]
           'vworld-buildings-source': {
@@ -2218,18 +2209,7 @@ export const MapViewer: React.FC = () => {
             layout: { visibility: 'none' },
           },
 
-          // [2단계 신규: 국토지리정보원 / 브이월드 수치지형도 1:5,000 WMS 래스터 등고선 레이어]
-          {
-            id: 'vworld-contour-raster',
-            type: 'raster',
-            source: 'vworld-contour-wms',
-            minzoom: 11,
-            paint: {
-              'raster-opacity': 0.35,
-            },
-            layout: { visibility: 'none' },
-          },
-          // [2단계 신규: 수치지형도 1:5,000 간곡선(Intermediate Contour) - 0.5px 반투명 화이트/골드]
+          // 등고선 10m 간격
           {
             id: 'contour-intermediate-line',
             type: 'line',
@@ -2238,12 +2218,12 @@ export const MapViewer: React.FC = () => {
             minzoom: 12,
             paint: {
               'line-color': '#FEF3C7',
-              'line-width': 0.5,
-              'line-opacity': 0.25,
+              'line-width': 0.8,
+              'line-opacity': 0.55,
             },
             layout: { visibility: 'none' },
           },
-          // [2단계 신규: 수치지형도 1:5,000 주곡선(Index Contour) - 0.8px 골드 라인]
+          // 등고선 50m마다 굵은 선
           {
             id: 'contour-index-line',
             type: 'line',
@@ -2252,8 +2232,8 @@ export const MapViewer: React.FC = () => {
             minzoom: 11,
             paint: {
               'line-color': '#F59E0B',
-              'line-width': 0.8,
-              'line-opacity': 0.40,
+              'line-width': 1.6,
+              'line-opacity': 0.9,
             },
             layout: { visibility: 'none' },
           },
@@ -2267,7 +2247,7 @@ export const MapViewer: React.FC = () => {
             layout: {
               'symbol-placement': 'line',
               'text-field': ['get', 'label'],
-              'text-size': 9,
+              'text-size': 12,
               'text-keep-upright': true,
               visibility: 'none',
             },
@@ -3824,7 +3804,6 @@ export const MapViewer: React.FC = () => {
         message.includes('hillshade') ||
         message.includes('Failed to fetch') ||
         message.includes('NetworkError') ||
-        sourceId.includes('vworld-contour') ||
         sourceId.includes('vworld-cadastral') ||
         sourceId.includes('openmaptiles') ||
         sourceId.includes('satellite') ||
@@ -4534,16 +4513,13 @@ export const MapViewer: React.FC = () => {
     return () => window.removeEventListener('geobrief-render-mode-change', handleRenderModeChange);
   }, []);
 
-  // 8-0-0. [2단계 신규: 국토지리정보원 정밀 등고선(Contour) 레이어 가시성 및 실시간 생성 동기화]
+  // 8-0-0. 등고선 표시와 계산
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !isMapLoaded) return;
 
     const contourVis = layers.demContours ? 'visible' : 'none';
 
-    if (map.getLayer('vworld-contour-raster')) {
-      map.setLayoutProperty('vworld-contour-raster', 'visibility', contourVis);
-    }
     if (map.getLayer('contour-intermediate-line')) {
       map.setLayoutProperty('contour-intermediate-line', 'visibility', contourVis);
     }
@@ -4559,30 +4535,28 @@ export const MapViewer: React.FC = () => {
       let contourTimer: NodeJS.Timeout | null = null;
 
       const updateContours = () => {
-        try {
-          if (cancelled) return;
-          const bounds = map.getBounds();
-          const bbox: [number, number, number, number] = [
-            bounds.getWest(),
-            bounds.getSouth(),
-            bounds.getEast(),
-            bounds.getNorth(),
-          ];
-          const queryElev = (coord: [number, number]) => {
-            return trueTerrainElevation(map, coord); // DEM 없으면 null(등고선 생성기가 건너뜀) — 예전엔 150m로 지어냈다
-          };
-          const contourData = generateContourLines(bbox, queryElev, {
-            gridResolution: 30,
-            intermediateInterval: 10,
-            indexInterval: 50,
-          });
-          const source = map.getSource('contour-lines-source') as maplibregl.GeoJSONSource;
-          if (source && typeof source.setData === 'function') {
-            source.setData(contourData);
-          }
-        } catch (err) {
-          console.warn('[MapViewer] Failed to generate contour lines:', err);
+        if (cancelled) return;
+        // 지형이 덜 왔을 때 그리면 거친 표고로 틀린 선이 남는다
+        if (!map.areTilesLoaded()) {
+          contourTimer = setTimeout(updateContours, 500);
+          return;
         }
+        // 기울인 화면은 지평선까지 포함하므로 화면 중심 주변만 촘촘히 계산한다
+        const b = map.getBounds();
+        const c = map.getCenter();
+        const reach = 1400 / 2 ** (map.getZoom() + 1);
+        const bbox: [number, number, number, number] = [
+          Math.max(b.getWest(), c.lng - reach),
+          Math.max(b.getSouth(), c.lat - reach * 0.8),
+          Math.min(b.getEast(), c.lng + reach),
+          Math.min(b.getNorth(), c.lat + reach * 0.8),
+        ];
+        const scale = map.getTerrain()?.exaggeration || 1;
+        const contourData = generateContourLines(bbox, (coord) => {
+          const v = map.getTerrain() ? fastTerrainElevation(map, coord) : null;
+          return v == null ? null : v / scale;
+        });
+        (map.getSource('contour-lines-source') as maplibregl.GeoJSONSource | undefined)?.setData(contourData);
       };
 
       const handleContourMoveStart = () => {

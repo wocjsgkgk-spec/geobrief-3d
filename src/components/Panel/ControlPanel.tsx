@@ -795,7 +795,7 @@ export const ControlPanel: React.FC = () => {
                       <div className="flex items-center justify-between">
                         <span className="text-[11px] font-bold text-slate-200 flex items-center gap-1.5">
                           <Layers className="w-3.5 h-3.5 text-emerald-400" />
-                          3D 조형 모드 원클릭 비교
+                          3D 조형 모드 비교
                         </span>
                         <span className={`text-[11px] font-mono font-bold px-1.5 py-0.2 rounded border ${
                           isMasterplanActive
@@ -2454,7 +2454,7 @@ export const ControlPanel: React.FC = () => {
                 className="w-full py-2 px-3 rounded-lg bg-gradient-to-r from-cyan-600 via-emerald-600 to-teal-600 hover:from-cyan-500 hover:to-teal-500 text-white font-bold text-[11px] shadow-md shadow-cyan-950/60 border border-cyan-300/50 flex items-center justify-center gap-2 transition-all hover:scale-[1.01]"
               >
                 <Sparkles className="w-3.5 h-3.5 text-cyan-200 animate-pulse" />
-                <span>{idleSiteScenario === 'defense_valley' ? '첨단 국방벤처' : idleSiteScenario === 'smart_town' ? '스마트타운' : '친환경물류'} 3D 마스터플랜 원클릭 자동 배치</span>
+                <span>{idleSiteScenario === 'defense_valley' ? '첨단 국방벤처' : idleSiteScenario === 'smart_town' ? '스마트타운' : '친환경물류'} 3D 마스터플랜 배치</span>
               </button>
             </div>
           </div>
@@ -3582,9 +3582,8 @@ export const ControlPanel: React.FC = () => {
         <div className="space-y-2">
           <div className="flex items-center justify-between">
             <label className="text-[11px] font-semibold text-slate-300">
-              베이스맵 스타일 원클릭 전환 (4종)
+              베이스맵
             </label>
-            <span className="text-[11px] text-emerald-400 font-mono">레이어 100% 보존</span>
           </div>
 
           <div className="grid grid-cols-2 gap-2">
@@ -3833,6 +3832,28 @@ export const ControlPanel: React.FC = () => {
               )}
             </div>
           )}
+        </div>
+
+        {/* 등고선 토글 */}
+        <div className="flex items-center justify-between p-2.5 rounded bg-[#18221b] border border-[#29382e]">
+          <div>
+            <div className="text-xs font-semibold text-slate-200 flex items-center gap-1.5">
+              <TrendingUp className="w-3.5 h-3.5 text-amber-400" />
+              <span>등고선</span>
+            </div>
+            <div className="text-[11px] text-slate-400 mt-0.5">
+              지형 자료로 계산 · 10m 간격, 50m마다 굵은 선
+            </div>
+          </div>
+          <label className="relative inline-flex items-center cursor-pointer">
+            <input aria-label="등고선 표시"
+              type="checkbox"
+              checked={layers.demContours}
+              onChange={() => handleToggleLayer('demContours')}
+              className="sr-only peer"
+            />
+            <div className="w-9 h-5 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-600"></div>
+          </label>
         </div>
 
         {/* 3단 경사도 분석 격자 오버레이 토글 */}

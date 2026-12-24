@@ -6,6 +6,7 @@ import typescript from 'typescript';
 import { buildSiteOpinions } from '../src/utils/siteOpinions.ts';
 import { dominantZoning, isMilitaryZone } from '../src/utils/landUseZones.ts';
 import { LandCompensationEngine, developableArea } from '../src/lib/vendor/landCompensationEngine.ts';
+import { traceIsolines } from '../src/lib/vendor/mengto-skills/isolines.ts';
 import { buildViewLink, parseViewLink } from '../src/utils/viewLink.ts';
 import { pickComparables, pickSalePrice } from '../src/utils/landTradeStats.ts';
 
@@ -21,6 +22,15 @@ assert(fin({ compensationMultiplier: 2 }).totalCompensationCost > fin({}).totalC
 assert(fin({ siteDevManwonPerPyeong: 400 }).bcRatio < fin({}).bcRatio);
 assert(fin({ overheadRatio: 0.2 }).indirectCost > fin({}).indirectCost);
 assert.equal(fin({ buildingUnitCostManwon: fin({}).breakEvenManwonPerPyeong }).bcRatio, 1);
+
+// 등고선: 원뿔이면 닫힌 원 하나로 이어지고, 표고가 없는 칸은 지어내지 않는다
+const axis = Array.from({ length: 41 }, (_, i) => i - 20);
+const cone = axis.map((y) => axis.map((x) => 100 - 3 * Math.hypot(x, y)));
+const rings = traceIsolines(axis, axis, cone, 10).filter((r) => r.level === 70);
+assert.equal(rings.length, 1);
+assert.deepEqual(rings[0].line[0], rings[0].line.at(-1));
+for (const [x, y] of rings[0].line) assert(Math.abs(Math.hypot(x, y) - 10) < 0.1);
+assert.equal(traceIsolines(axis, axis, cone.map((r) => r.map(() => null)), 10).length, 0);
 
 const base = {
   officialPricePerSqm: 836200, 

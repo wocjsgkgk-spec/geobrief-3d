@@ -33,7 +33,7 @@ const PRECISE_DEM_ZOOM = 12;
  */
 let fastZoomStamp = 0;
 let fastZoom = 0;
-function fastTerrainElevation(map: maplibregl.Map, coord: [number, number]): number | null {
+export function fastTerrainElevation(map: maplibregl.Map, coord: [number, number]): number | null {
   const terrain = (map as any).terrain;
   const tm = terrain?.tileManager ?? terrain?.sourceCache;
   if (!terrain || typeof terrain.getElevationForLngLatZoom !== 'function' || !tm || typeof tm.maxzoom !== 'number') {
