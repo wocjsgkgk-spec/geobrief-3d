@@ -125,6 +125,21 @@ body {
   outline-offset: -2px;
 }
 
+/* 휴대폰: 손가락으로 누를 수 있게 버튼의 최소 크기를 둔다 */
+@media (max-width: 767px) {
+  button,
+  select {
+    min-height: 36px;
+  }
+  .maplibregl-ctrl-group button {
+    width: 36px;
+    height: 36px;
+  }
+  .maplibregl-popup-close-button {
+    min-height: 0;
+  }
+}
+
 ::selection {
   background: rgba(16, 185, 129, 0.4);
 }

@@ -447,6 +447,8 @@ export async function fetchLocalVworldBuildings(options: {
           features: [],
         };
       }
+      // 횟수 제한·서버 오류 때 원본 파일 전체를 받으러 가면 더 느려진다. 실시간 조회로 넘긴다
+      return { success: false, hasLocalData: false, featureCount: 0, message: `건물 조회 실패 (HTTP ${apiRes.status})`, features: [] };
     }
 
     // BBOX 미지정 또는 스트리밍 폴백 시 Ghost-Downloader-3 멀티청크 분할 엔진으로 고속 수신

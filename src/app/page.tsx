@@ -3,6 +3,7 @@
 import { useEffect } from 'react';
 import dynamic from 'next/dynamic';
 import { useMapStore } from '@/store/useMapStore';
+import { NoticeToast } from '@/components/NoticeToast';
 import { Minimize2, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 
 const Header = dynamic(() => import('@/components/Header/Header').then((m) => m.Header), {
@@ -247,6 +248,8 @@ export default function Home() {
           )}
         </main>
       </div>
+
+      <NoticeToast />
 
       {/* [3D Tiles OGC 스트리밍 설정] 화면 정중앙 와이드 모달 */}
       <Custom3DTilesModal

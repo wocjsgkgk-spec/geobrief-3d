@@ -342,7 +342,7 @@ async function fetchVworldZoningLayer(
   bbox: [number, number, number, number],
   apiKey: string,
   timeoutMs = 3000
-): Promise<any[]> {
+): Promise<any[] | null> { // null = 조회 실패(자료 없음과 구분)
   const [minLng, minLat, maxLng, maxLat] = bbox;
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
@@ -363,13 +363,14 @@ async function fetchVworldZoningLayer(
     });
     clearTimeout(timeoutId);
 
-    if (!res.ok) return [];
+    if (!res.ok) return null;
 
     const json = await res.json();
+    if (json?.response?.status === 'ERROR') return null;
     return json?.response?.result?.featureCollection?.features || [];
   } catch {
     clearTimeout(timeoutId);
-    return [];
+    return null;
   }
 }
 
@@ -380,14 +381,11 @@ export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
   const bboxParam = searchParams.get('bbox');
 
-  // 기본 원주시 단구동 BBOX
-  let bbox: [number, number, number, number] = [127.935, 37.325, 127.965, 37.345];
-  if (bboxParam) {
-    const parts = bboxParam.split(',').map(Number);
-    if (parts.length === 4 && parts.every((n) => !isNaN(n))) {
-      bbox = [parts[0], parts[1], parts[2], parts[3]];
-    }
+  const parts = (bboxParam ?? '').split(',').map(Number);
+  if (parts.length !== 4 || !parts.every(Number.isFinite)) {
+    return NextResponse.json({ success: false, message: 'bbox(minLng,minLat,maxLng,maxLat)가 필요합니다.' }, { status: 400 });
   }
+  const bbox = parts as [number, number, number, number];
 
   const vworldApiKey =
     process.env.VWORLD_API_KEY ||
@@ -402,13 +400,12 @@ export async function GET(req: NextRequest) {
     fetchVworldZoningLayer('LT_C_UQ114', bbox, vworldApiKey, 3000), // 자연환경보전지역
   ];
 
-  const results = await Promise.allSettled(layerPromises);
-  const rawFeatures: any[] = [];
-  results.forEach((r) => {
-    if (r.status === 'fulfilled' && Array.isArray(r.value)) {
-      rawFeatures.push(...r.value);
-    }
-  });
+  const results = await Promise.all(layerPromises);
+  const failed = results.filter((r) => r === null).length;
+  if (failed === results.length) {
+    return NextResponse.json({ success: false, status: 'error', message: '용도지역 조회에 실패했습니다. 잠시 뒤 다시 시도해 주세요.' }, { status: 502 });
+  }
+  const rawFeatures: any[] = results.flatMap((r) => r ?? []);
 
   // GeoJSON 피처 가공 및 법정 색상/건폐율/용적률 주입
   const processedFeatures = rawFeatures
@@ -453,11 +450,11 @@ export async function GET(req: NextRequest) {
 
   return NextResponse.json({
     success: true,
-    status: isFallback ? 'no_data' : 'connected',
+    status: failed ? 'partial' : isFallback ? 'no_data' : 'connected',
     featureCount: finalFeatures.length,
     bbox,
     message: isFallback
-      ? '이 범위의 용도지역을 V-World에서 받지 못했습니다(조회 실패 또는 자료 없음)'
+      ? '이 범위에는 용도지역 자료가 없습니다'
       : `브이월드 실시간 용도지역 연동 완료 (${finalFeatures.length}개 필지·구역)`,
     features: {
       type: 'FeatureCollection',
@@ -466,7 +463,7 @@ export async function GET(req: NextRequest) {
     timestamp: Date.now(),
   }, {
     headers: {
-      'Cache-Control': 'public, max-age=600, stale-while-revalidate=1200',
+      'Cache-Control': failed ? 'no-store' : 'public, max-age=600, stale-while-revalidate=1200',
       'X-Zoning-Status': isFallback ? 'NO_DATA' : 'LIVE',
     },
   });

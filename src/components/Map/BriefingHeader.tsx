@@ -36,7 +36,7 @@ export const BriefingHeader: React.FC = () => {
   return (
     <div className="absolute top-3 left-4 right-14 md:left-[8.75rem] z-10 pointer-events-none flex justify-between items-start gap-4">
       {/* 1. 메인 타이틀 및 대상지 명칭 (인라인 직접 수정 가능) */}
-      <div className="bg-[#121814]/90 backdrop-blur-md border border-[#2b3a2e] px-4 py-2.5 rounded-xl shadow-2xl flex-1 min-w-0 max-w-sm pointer-events-auto transition-all hover:border-emerald-500/60 group">
+      <div className="bg-[#121814]/90 backdrop-blur-md border border-[#2b3a2e] px-4 py-1 md:py-2.5 rounded-xl shadow-2xl flex-1 min-w-0 max-w-sm pointer-events-auto transition-all hover:border-emerald-500/60 group">
         <div className="flex items-center space-x-2">
           <input
             type="text"
@@ -50,7 +50,8 @@ export const BriefingHeader: React.FC = () => {
           <button
             type="button"
             onClick={() => setHidden(true)}
-            className="p-1 rounded hover:bg-slate-800 text-slate-400 hover:text-rose-400 transition-colors flex-shrink-0"
+            aria-label="보고서 제목 카드 닫기"
+            className="p-1 max-md:px-3 rounded hover:bg-slate-800 text-slate-400 hover:text-rose-400 transition-colors flex-shrink-0"
             title="보고서 제목 카드 닫기"
           >
             <X className="w-3.5 h-3.5" />

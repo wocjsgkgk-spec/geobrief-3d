@@ -297,12 +297,13 @@ export function executeSemanticSpatialQuery(query: string): SemanticQueryResult[
     const normalizedScore = Math.max(0, Math.min(100, Math.round(score)));
 
     // 최소 점수 40점 이상인 경우만 결과에 포함
-    if (normalizedScore >= 40) {
+    // 조건에 맞은 근거가 하나도 없으면 기본 점수만으로 40점을 넘어도 내지 않는다(아무 말이나 쳐도 부지가 나왔다)
+    if (normalizedScore >= 40 && rationaleParts.length > 0) {
       results.push({
         site,
         score: normalizedScore,
         matchingBadges: badges,
-        matchingRationale: rationaleParts.join(' · ') || '공간 지식 그래프 기반 적지 분석 일치',
+        matchingRationale: rationaleParts.join(' · '),
       });
     }
   }

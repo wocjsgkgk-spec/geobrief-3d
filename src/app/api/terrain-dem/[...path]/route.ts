@@ -40,14 +40,7 @@ export async function GET(
   const { path } = await context.params;
 
   if (!path || path.length < 3) {
-    return new NextResponse(FALLBACK_ZERO_DEM_PNG, {
-      status: 200,
-      headers: {
-        'Content-Type': 'image/png',
-        'Cache-Control': 'public, max-age=86400',
-        ...CORS_HEADERS,
-      },
-    });
+    return new NextResponse('z/x/y 타일 번호가 필요합니다', { status: 400 });
   }
 
   // 경로 정규화 (보안 문자열 검사)
@@ -56,14 +49,7 @@ export async function GET(
   const y = path[2].replace(/[^0-9]/g, '');
 
   if (!z || !x || !y) {
-    return new NextResponse(FALLBACK_ZERO_DEM_PNG, {
-      status: 200,
-      headers: {
-        'Content-Type': 'image/png',
-        'Cache-Control': 'public, max-age=86400',
-        ...CORS_HEADERS,
-      },
-    });
+    return new NextResponse('z/x/y 타일 번호가 필요합니다', { status: 400 });
   }
 
   const cacheKey = `${z}/${x}/${y}`;
@@ -132,7 +118,7 @@ export async function GET(
     status: 200,
     headers: {
       'Content-Type': 'image/png',
-      'Cache-Control': 'public, max-age=3600',
+      'Cache-Control': 'no-store', // 잠깐의 장애로 받은 0m 지형이 브라우저에 남지 않게
       'X-Terrain-Fallback': 'TRUE',
       ...CORS_HEADERS,
     },

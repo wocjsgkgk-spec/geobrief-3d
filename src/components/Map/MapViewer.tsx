@@ -10,6 +10,7 @@ import { BORDER_SECURITY_GEOJSON } from '@/constants/borderSecurityZones';
 import { Compass, updateCompassDOM } from './Compass';
 import { ScaleBar, updateScaleBarDOM } from './ScaleBar';
 import { BriefingHeader } from './BriefingHeader';
+import { showNotice } from '../NoticeToast';
 import { LegendBox } from './LegendBox';
 import { AccessibilityTableOverlay } from './AccessibilityTableOverlay';
 import { ExportProgressModal } from '../Modal/ExportProgressModal';
@@ -5071,23 +5072,35 @@ export const MapViewer: React.FC = () => {
       map.setLayoutProperty('vworld-zoning-line', 'visibility', vis);
     }
 
-    if (layers.zoning) {
+    if (!layers.zoning) return;
+    let latest = 0;
+    const load = async () => {
+      const seq = ++latest; // 지도를 연달아 옮기면 마지막 화면의 응답만 쓴다
+      const b = map.getBounds();
       try {
-        const bounds = map.getBounds();
-        const bboxStr = `${bounds.getWest()},${bounds.getSouth()},${bounds.getEast()},${bounds.getNorth()}`;
-        fetch(`/api/vworld-zoning?bbox=${bboxStr}`)
-          .then((res) => res.json())
-          .then((data) => {
-            if (data.success && data.features) {
-              const src = map.getSource('vworld-zoning-source') as maplibregl.GeoJSONSource;
-              if (src) src.setData(sanitizeGeoJsonForMapLibre(data.features, 'zone'));
-            }
-          })
-          .catch(() => {});
-      } catch {
-        // ignore
+        const res = await fetch(`/api/vworld-zoning?bbox=${b.getWest()},${b.getSouth()},${b.getEast()},${b.getNorth()}`);
+        if (res.status === 429) return; // 횟수 제한 안내는 NoticeToast가 띄운다
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        if (seq !== latest) return;
+        (map.getSource('vworld-zoning-source') as maplibregl.GeoJSONSource | undefined)?.setData(sanitizeGeoJsonForMapLibre(data.features, 'zone'));
+      } catch (err) {
+        console.warn('[MapViewer] 용도지역 조회 실패:', err);
+        if (seq === latest) showNotice('용도지역을 불러오지 못했습니다. 잠시 뒤 다시 시도해 주세요.');
       }
-    }
+    };
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const onMoveEnd = () => {
+      clearTimeout(timer);
+      timer = setTimeout(load, 600);
+    };
+    load();
+    map.on('moveend', onMoveEnd);
+    return () => {
+      latest = -1;
+      clearTimeout(timer);
+      map.off('moveend', onMoveEnd);
+    };
   }, [layers.zoning, isMapLoaded]);
 
   // [브이월드 실사 3D 건물·교량·DEM 통합 스트리밍 레이어 토글 동기화]

@@ -77,8 +77,8 @@ export async function GET(req: NextRequest) {
   const roofParam = searchParams.get('roof') || '';
   const addressParam = searchParams.get('address') || '';
 
-  let lat = latParam ? parseFloat(latParam) : 37.3592;
-  let lng = lngParam ? parseFloat(lngParam) : 127.9351;
+  let lat = parseFloat(latParam ?? '');
+  let lng = parseFloat(lngParam ?? '');
 
   if (isNaN(lat) || isNaN(lng)) {
     return NextResponse.json(

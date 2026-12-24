@@ -282,9 +282,10 @@ export async function GET(request: NextRequest) {
 
         const text = await res.text();
         if (text.startsWith('<') || text.includes('ServiceException')) {
-          console.error('[V-World Data API Auth/Quota Error]', text.slice(0, 300));
+          // 장애 때는 칸마다 같은 안내 페이지가 오므로 요청당 한 번, 상태 코드만 남긴다
+          if (!hasAuthOrQuotaError) console.error(`[V-World Data API] JSON이 아닌 응답 (HTTP ${res.status})`);
           hasAuthOrQuotaError = true;
-          authErrorMessage = text.slice(0, 300);
+          authErrorMessage = `V-World가 오류 페이지를 돌려줌 (HTTP ${res.status})`;
           return [];
         }
 
@@ -327,16 +328,17 @@ export async function GET(request: NextRequest) {
       if (rawFeatures.length >= maxFeatures) break;
     }
 
-    if (rawFeatures.length === 0 && hasAuthOrQuotaError) {
+    // 전부 실패한 것을 '건물 0동'으로 답하면 화면이 빈 결과를 그대로 저장한다
+    if (rawFeatures.length === 0 && (hasAuthOrQuotaError || hasFailedCell)) {
       return NextResponse.json(
         {
           success: false,
-          status: 'auth_error',
+          status: 'error',
           featureCount: 0,
           errorDetail: authErrorMessage,
-          message: 'V-World WFS 인증/도메인 또는 쿼터 오류 발생 (오픈 무료 벡터로 안전 자동 대체)',
+          message: 'V-World 건물 조회 실패 (기본 지도 건물로 대체)',
         },
-        { status: 200 }
+        { status: 502 }
       );
     }
 
@@ -475,7 +477,7 @@ export async function GET(request: NextRequest) {
         featureCount: 0,
         message: `V-World WFS 통신 예외 발생: ${(err as Error)?.message || err}`,
       },
-      { status: 200 }
+      { status: 502 }
     );
   }
 }

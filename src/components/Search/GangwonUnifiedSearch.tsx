@@ -18,6 +18,8 @@ export const GangwonUnifiedSearch: React.FC<GangwonUnifiedSearchProps> = ({
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<UnifiedSearchResult[]>([]);
   const [isLoading, setIsLoading] = useState(false);
+  const [expanded, setExpanded] = useState(false); // 누르면 넓게 펼친다(휴대폰은 화면 폭)
+  const [failed, setFailed] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
   const [selectedIndex, setSelectedIndex] = useState<number>(-1);
   const wrapperRef = useRef<HTMLDivElement>(null);
@@ -32,6 +34,7 @@ export const GangwonUnifiedSearch: React.FC<GangwonUnifiedSearchProps> = ({
     const handleClickOutside = (e: MouseEvent) => {
       if (wrapperRef.current && !wrapperRef.current.contains(e.target as Node)) {
         setIsOpen(false);
+        setExpanded(false);
       }
     };
     document.addEventListener('mousedown', handleClickOutside);
@@ -47,43 +50,41 @@ export const GangwonUnifiedSearch: React.FC<GangwonUnifiedSearchProps> = ({
       return;
     }
 
+    let alive = true; // 늦게 온 이전 검색어의 응답이 새 결과를 덮지 않게
     const timer = setTimeout(async () => {
       setIsLoading(true);
+      setFailed(false);
       try {
         const regionQuery = encodeURIComponent(selectedRegionId || 'wonju');
         const res = await fetch(`/api/gangwon-search?q=${encodeURIComponent(query.trim())}&regionId=${regionQuery}`);
-        if (res.ok) {
-          const data = await res.json();
-          if (data.success && Array.isArray(data.results)) {
-            setResults(data.results);
-            setIsOpen(true);
-            setSelectedIndex(-1);
-          }
-        }
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        if (!alive) return;
+        setResults(data.results ?? []);
+        setIsOpen(true);
+        setSelectedIndex(-1);
       } catch (err) {
         console.warn('[GangwonUnifiedSearch] Search fetch failed:', err);
+        if (!alive) return;
+        setResults([]);
+        setFailed(true);
+        setIsOpen(true);
       } finally {
-        setIsLoading(false);
+        if (alive) setIsLoading(false);
       }
     }, 250);
 
-    return () => clearTimeout(timer);
+    return () => {
+      alive = false;
+      clearTimeout(timer);
+    };
   }, [query, selectedRegionId]);
 
   const handleSelect = (item: UnifiedSearchResult) => {
     const [lng, lat] = item.coords;
 
     if (!isNaN(lat) && !isNaN(lng)) {
-      // 1. 카메라 3D 비행 이동
-      flyToLocation({
-        longitude: lng,
-        latitude: lat,
-        zoom: item.category === 'region' ? 14 : 17,
-        pitch: item.category === 'region' ? 52 : 55,
-        bearing: 20,
-      });
-
-      // 2. 행정구역 및 군 유휴부지 선택 동기화
+      // 1. 행정구역 및 군 유휴부지 선택 동기화
       if (item.regionId) {
         selectRegion(item.regionId);
       }
@@ -91,10 +92,21 @@ export const GangwonUnifiedSearch: React.FC<GangwonUnifiedSearchProps> = ({
         selectIdleSite(item.siteId);
       }
 
+      // 2. 카메라 이동. 시·군 선택이 화면을 시·군 중심으로 옮기므로 그 뒤에 부른다(부지는 selectIdleSite가 맞는 배율로 이동)
+      if (!item.siteId) {
+        flyToLocation({
+          longitude: lng,
+          latitude: lat,
+          zoom: item.category === 'region' ? 14 : 17,
+          pitch: item.category === 'region' ? 52 : 55,
+          bearing: 20,
+        });
+      }
+
       // 3. 브리핑 부제 업데이트
       const shortTitle = item.title.split('(')[0].trim();
       updateMetadata({
-        subtitle: `${shortTitle} 일원 공간 지식 그래프 & 연속지적도 분석`,
+        subtitle: `${shortTitle} 일원 공간 분석`,
       });
 
       // 4. 부모 콜백 (필지 하이라이트 및 4대 리포트 트리거)
@@ -111,6 +123,7 @@ export const GangwonUnifiedSearch: React.FC<GangwonUnifiedSearchProps> = ({
 
       setQuery(item.title);
       setIsOpen(false);
+      setExpanded(false);
     }
   };
 
@@ -161,7 +174,7 @@ export const GangwonUnifiedSearch: React.FC<GangwonUnifiedSearchProps> = ({
   };
 
   return (
-    <div ref={wrapperRef} className={`relative select-none ${className}`}>
+    <div ref={wrapperRef} className={`relative select-none ${expanded ? 'max-md:fixed max-md:inset-x-2 max-md:top-2 z-50 md:w-64' : ''} ${className}`}>
       {/* Search Input Box */}
       <div className="relative flex items-center">
         <div className="absolute left-2.5 text-emerald-400 pointer-events-none flex items-center justify-center">
@@ -177,11 +190,12 @@ export const GangwonUnifiedSearch: React.FC<GangwonUnifiedSearchProps> = ({
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onFocus={() => {
+            setExpanded(true);
             if (results.length > 0) setIsOpen(true);
           }}
           onKeyDown={handleKeyDown}
           placeholder="주소·지번 또는 '원주 제한보호구역 3만평 산업적지' 자연어 검색..."
-          className="w-full bg-[#111913]/90 border border-[#2b3e30] focus:border-emerald-400 rounded-lg pl-8 pr-7 py-1.5 text-xs text-slate-100 placeholder-slate-400 focus:outline-none transition-all shadow-inner focus:ring-1 focus:ring-emerald-500/50"
+          className="w-full bg-[#111913] border border-[#2b3e30] focus:border-emerald-400 rounded-lg pl-8 pr-7 py-1.5 text-xs text-slate-100 placeholder-slate-400 focus:outline-none transition-all shadow-inner focus:ring-1 focus:ring-emerald-500/50"
         />
         {query && (
           <button
@@ -193,6 +207,12 @@ export const GangwonUnifiedSearch: React.FC<GangwonUnifiedSearchProps> = ({
           </button>
         )}
       </div>
+
+      {isOpen && !isLoading && query.trim() && results.length === 0 && (
+        <div role="status" className="absolute top-10 left-0 w-full min-w-[200px] px-3 py-2 bg-[#0c1410] border border-[#2a4030] rounded-xl shadow-2xl z-50 text-xs text-slate-300">
+          {failed ? '검색하지 못했습니다. 잠시 뒤 다시 시도해 주세요.' : '검색 결과가 없습니다.'}
+        </div>
+      )}
 
       {/* Auto-Complete Dropdown */}
       {isOpen && results.length > 0 && (

@@ -138,7 +138,8 @@ async function fetchVworldDataLayer(
   layerName: string,
   bbox: [number, number, number, number],
   apiKey: string,
-  timeoutMs = 3500
+  timeoutMs: number,
+  upstream: { failed: boolean }
 ): Promise<any[]> {
   const [minLng, minLat, maxLng, maxLat] = bbox;
   const controller = new AbortController();
@@ -160,12 +161,12 @@ async function fetchVworldDataLayer(
     });
 
     clearTimeout(timeoutId);
-    if (!res.ok) return [];
-
-    const json = await res.json();
+    const json = res.ok ? await res.json() : null;
+    if (!json || json.response?.status === 'ERROR') upstream.failed = true;
     return json?.response?.result?.featureCollection?.features || [];
   } catch {
     clearTimeout(timeoutId);
+    upstream.failed = true;
     return [];
   }
 }
@@ -366,13 +367,12 @@ export async function GET(req: NextRequest) {
   const regionId = (searchParams.get('regionId') || '').toLowerCase().replace(/[^a-z0-9_-]/g, '');
 
   // BBOX 파싱 [minLng, minLat, maxLng, maxLat]
-  let bbox: [number, number, number, number] = [127.93, 37.34, 127.94, 37.35]; // 기본 원주
-  if (bboxStr) {
-    const parts = bboxStr.split(',').map(Number);
-    if (parts.length === 4 && parts.every((n) => Number.isFinite(n))) {
-      bbox = [parts[0], parts[1], parts[2], parts[3]];
-    }
+  const parts = bboxStr.split(',').map(Number);
+  if (parts.length !== 4 || !parts.every(Number.isFinite)) {
+    return NextResponse.json({ success: false, message: 'bbox(minLng,minLat,maxLng,maxLat)가 필요합니다.' }, { status: 400 });
   }
+  const bbox = parts as [number, number, number, number];
+  const upstream = { failed: false }; // V-World 조회가 하나라도 실패하면 빠진 결과이므로 저장하지 않는다
 
   const [minLng, minLat, maxLng, maxLat] = bbox;
   const cLng = (minLng + maxLng) / 2;
@@ -421,9 +421,9 @@ export async function GET(req: NextRequest) {
           if (localRes.hasLocalData && localRes.features.length > 0) {
             return localRes.features.slice(0, 10000);
           }
-          return fetchVworldDataLayer('LT_C_SPBD', bbox, vworldApiKey, 4000).catch(() => []);
+          return fetchVworldDataLayer('LT_C_SPBD', bbox, vworldApiKey, 4000, upstream).catch(() => []);
         })
-        .catch(() => fetchVworldDataLayer('LT_C_SPBD', bbox, vworldApiKey, 4000).catch(() => []))
+        .catch(() => fetchVworldDataLayer('LT_C_SPBD', bbox, vworldApiKey, 4000, upstream).catch(() => []))
     );
   } else {
     promises.push(Promise.resolve([]));
@@ -435,9 +435,9 @@ export async function GET(req: NextRequest) {
       fetchLocalCadastralParcels(bbox, currentRegion.id)
         .then((localParcels) => {
           if (localParcels.length > 0) return localParcels;
-          return fetchVworldDataLayer('LP_PA_CBND_BUBUN', bbox, vworldApiKey, 3500).catch(() => []);
+          return fetchVworldDataLayer('LP_PA_CBND_BUBUN', bbox, vworldApiKey, 3500, upstream).catch(() => []);
         })
-        .catch(() => fetchVworldDataLayer('LP_PA_CBND_BUBUN', bbox, vworldApiKey, 3500).catch(() => []))
+        .catch(() => fetchVworldDataLayer('LP_PA_CBND_BUBUN', bbox, vworldApiKey, 3500, upstream).catch(() => []))
     );
   } else {
     promises.push(Promise.resolve([]));
@@ -447,10 +447,10 @@ export async function GET(req: NextRequest) {
   if (requestedLayers.includes('zoning')) {
     promises.push(
       Promise.allSettled([
-        fetchVworldDataLayer('LT_C_UQ111', bbox, vworldApiKey, 2500), // 주거
-        fetchVworldDataLayer('LT_C_UQ112', bbox, vworldApiKey, 2500), // 상업
-        fetchVworldDataLayer('LT_C_UQ113', bbox, vworldApiKey, 2500), // 공업
-        fetchVworldDataLayer('LT_C_UQ114', bbox, vworldApiKey, 2500), // 녹지
+        fetchVworldDataLayer('LT_C_UQ111', bbox, vworldApiKey, 2500, upstream), // 주거
+        fetchVworldDataLayer('LT_C_UQ112', bbox, vworldApiKey, 2500, upstream), // 상업
+        fetchVworldDataLayer('LT_C_UQ113', bbox, vworldApiKey, 2500, upstream), // 공업
+        fetchVworldDataLayer('LT_C_UQ114', bbox, vworldApiKey, 2500, upstream), // 녹지
       ]).then((settled) => {
         const list: any[] = [];
         settled.forEach((s) => {
@@ -713,11 +713,11 @@ export async function GET(req: NextRequest) {
     timestamp: Date.now(),
   };
 
-  setCachedData(cacheKey, responsePayload);
+  if (!upstream.failed) setCachedData(cacheKey, responsePayload);
 
   return NextResponse.json(responsePayload, {
     headers: {
-      'Cache-Control': 'public, max-age=900, stale-while-revalidate=1800',
+      'Cache-Control': upstream.failed ? 'no-store' : 'public, max-age=900, stale-while-revalidate=1800',
       'X-Spatial-Cache': 'MISS',
     },
   });

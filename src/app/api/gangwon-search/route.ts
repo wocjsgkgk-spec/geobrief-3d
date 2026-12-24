@@ -78,7 +78,7 @@ export async function GET(req: NextRequest) {
     for (const match of semanticMatches.slice(0, 3)) {
       results.push({
         id: `semantic-${match.site.id}`,
-        title: `${match.site.name} [적지 점수 ${match.score}점]`,
+        title: match.site.name,
         category: 'military_site',
         categoryLabel: '조건 검색',
         badge: match.matchingBadges.slice(0, 3).join(' · '),

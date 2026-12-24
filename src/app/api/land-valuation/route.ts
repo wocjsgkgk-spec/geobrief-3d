@@ -319,8 +319,8 @@ export async function GET(req: NextRequest) {
   const usageParam = searchParams.get('usage') || '';
   const siteIdParam = searchParams.get('siteId') || '';
 
-  const lat = latParam ? parseFloat(latParam) : 37.3592;
-  const lng = lngParam ? parseFloat(lngParam) : 127.9351;
+  const lat = parseFloat(latParam ?? '');
+  const lng = parseFloat(lngParam ?? '');
 
   if (isNaN(lat) || isNaN(lng)) {
     return NextResponse.json(

@@ -1297,7 +1297,7 @@ export const Header: React.FC = () => {
         <button
           type="button"
           onClick={toggleDetail3DMode}
-          className="px-2 sm:px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-emerald-500/80 bg-emerald-950/40 hover:bg-emerald-900/60 text-emerald-200 shadow-emerald-950/40 ring-1 ring-emerald-500/50 flex items-center space-x-1 sm:space-x-1.5 whitespace-nowrap shadow-sm transition-all cursor-pointer group"
+          className="md:max-2xl:hidden px-2 sm:px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-emerald-500/80 bg-emerald-950/40 hover:bg-emerald-900/60 text-emerald-200 shadow-emerald-950/40 ring-1 ring-emerald-500/50 flex items-center space-x-1 sm:space-x-1.5 whitespace-nowrap shadow-sm transition-all cursor-pointer group"
           title="3D 건물 표현을 간단한 모양과 실사 외벽 사이에서 바꿉니다"
         >
           <Sparkles className="w-3.5 h-3.5 text-emerald-400 group-hover:scale-110 transition-transform shrink-0" />
