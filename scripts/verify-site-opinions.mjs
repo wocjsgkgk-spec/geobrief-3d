@@ -8,6 +8,8 @@ import { dominantZoning, isMilitaryZone } from '../src/utils/landUseZones.ts';
 import { LandCompensationEngine, developableArea } from '../src/lib/vendor/landCompensationEngine.ts';
 import { traceIsolines } from '../src/lib/vendor/mengto-skills/isolines.ts';
 import { buildViewLink, parseViewLink } from '../src/utils/viewLink.ts';
+import { analyzeLos } from '../src/lib/vendor/tacticalLosEngine.ts';
+import { toObstacles } from '../src/utils/buildingObstacles.ts';
 import { pickComparables, pickSalePrice } from '../src/utils/landTradeStats.ts';
 
 // 시점 공유 주소: 왕복하면 같은 시점, 잘못된 값이면 첫 화면으로
@@ -22,6 +24,18 @@ assert(fin({ compensationMultiplier: 2 }).totalCompensationCost > fin({}).totalC
 assert(fin({ siteDevManwonPerPyeong: 400 }).bcRatio < fin({}).bcRatio);
 assert(fin({ overheadRatio: 0.2 }).indirectCost > fin({}).indirectCost);
 assert.equal(fin({ buildingUnitCostManwon: fin({}).breakEvenManwonPerPyeong }).bcRatio, 1);
+
+// 가시선: 경로 위 건물만 막고, 옆 건물·자기 건물은 막지 않으며, 높이 모르는 건물은 지어내지 않는다
+const box = (x, y, properties) => ({ type: 'Feature', properties, geometry: { type: 'Polygon', coordinates: [[[x - 1e-4, y - 1e-4], [x + 1e-4, y - 1e-4], [x + 1e-4, y + 1e-4], [x - 1e-4, y + 1e-4], [x - 1e-4, y - 1e-4]]] } });
+const los = (buildings, ground = () => 100) =>
+  analyzeLos({ coords: [128, 37.5], elevation: 0, heightOffset: 15 }, { coords: [128.01, 37.5], elevation: 0, heightOffset: 2 }, ground, toObstacles(buildings));
+assert(los([]).isClear);
+assert.equal(los([box(128.005, 37.5, { height: 30 })]).obstacleType, 'building');
+assert(los([box(128.005, 37.5003, { height: 30 })]).isClear); // 약 22m 옆
+assert(los([box(128.005, 37.5, {})]).isClear);
+assert(los([box(128, 37.5, { height: 30 }), box(128.01, 37.5, { height: 30 })]).isClear);
+assert.equal(los([box(128, 37.5, { height: 30 })]).pointA.elevation, 130);
+assert.equal(los([], ([x]) => (Math.abs(x - 128.005) < 5e-4 ? 200 : 100)).obstacleType, 'terrain');
 
 // 등고선: 원뿔이면 닫힌 원 하나로 이어지고, 표고가 없는 칸은 지어내지 않는다
 const axis = Array.from({ length: 41 }, (_, i) => i - 20);

@@ -51,7 +51,6 @@ import {
 } from '@/types/map';
 import { calculateSunPosition } from './safeGeoAlgorithms';
 import { runViewshedSimulation } from './spatialAnalysisEngine';
-import { TacticalLosEngine, TacticalViewshedResult } from './tacticalLosEngine';
 
 // =============================================================================
 // [도구 1: 3D 공간 거리 & 면적 & 표고차 측정기]
@@ -517,8 +516,6 @@ export class VWorldSlopeEngine {
     };
   }
 }
-
-export class VWorldTacticalLosEngine extends TacticalLosEngine {}
 
 // =============================================================================
 // [도구 6: 3D 건축물대장 & 연속지적도 원클릭 인스펙터]

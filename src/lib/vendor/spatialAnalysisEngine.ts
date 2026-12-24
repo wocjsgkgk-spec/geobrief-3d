@@ -27,6 +27,8 @@
  *    - 연속지적 경계선 및 필지 속성 통합 렌더링
  */
 
+import { losDistanceM } from './tacticalLosEngine';
+import { tallestAt, toObstacles } from '@/utils/buildingObstacles';
 import { trueTerrainElevation } from '@/utils/elevationCache';
 import * as turf from '@turf/turf';
 import type { Map as MapLibreMap } from 'maplibre-gl';
@@ -47,14 +49,6 @@ export interface ViewshedEngineOptions {
   radiusMeters?: number;         // 가시권 탐색 반경 (기본 1500m)
   azimuthStepDegrees?: number;   // 방위각 샘플링 각도 (기본 4도 -> 90개 광선)
   distanceStepMeters?: number;   // 레이 마칭 스텝 간격 (기본 40m)
-}
-
-interface BuildingObstacle {
-  minLng: number;
-  minLat: number;
-  maxLng: number;
-  maxLat: number;
-  height: number;
 }
 
 /**
@@ -78,19 +72,12 @@ export function runViewshedSimulation(
   const originGroundElevation = elevationAt(origin);
 
   // 주변 건물 차폐체 (화면에 그려진 건물 전체, 반경 밖은 제외)
-  const obstacles: BuildingObstacle[] = [];
-  for (const b of buildings) {
-    const h = Number(b.properties?.realHeight || b.properties?.height) || 0;
-    if (h <= 2.5) continue;
-    const bbox = turf.bbox(b);
-    if (turf.distance(origin, [bbox[0], bbox[1]], { units: 'kilometers' }) * 1000 > radiusMeters) continue;
-    obstacles.push({ minLng: bbox[0], minLat: bbox[1], maxLng: bbox[2], maxLat: bbox[3], height: h });
-  }
-
-  // 3. 관측점 자체 건물 탑재 여부 확인 (예: 빌딩 옥상, 망루)
-  const originBldg = obstacles.find(
-    (b) => origin[0] >= b.minLng && origin[0] <= b.maxLng && origin[1] >= b.minLat && origin[1] <= b.maxLat
+  const obstacles = toObstacles(buildings).filter(
+    (o) => losDistanceM(origin, [Math.min(Math.max(origin[0], o.minLng), o.maxLng), Math.min(Math.max(origin[1], o.minLat), o.maxLat)]) <= radiusMeters
   );
+
+  // 3. 관측점이 건물 위면 옥상 기준
+  const originBldg = tallestAt(obstacles, ...origin);
   const observerBaseElevation = originGroundElevation + (originBldg ? originBldg.height : 0);
   const observerEyeElevation = observerBaseElevation + observerHeightMeters;
 
@@ -125,14 +112,7 @@ export function runViewshedSimulation(
       const targetGroundElev = elevationAt(midCoords);
 
       // 건물 차폐체 충돌 검사
-      let bldgHeight = 0;
-      for (let j = 0; j < obstacles.length; j++) {
-        const ob = obstacles[j];
-        if (midCoords[0] >= ob.minLng && midCoords[0] <= ob.maxLng && midCoords[1] >= ob.minLat && midCoords[1] <= ob.maxLat) {
-          bldgHeight = ob.height;
-          break;
-        }
-      }
+      const bldgHeight = tallestAt(obstacles, ...midCoords)?.height ?? 0;
 
       const obstacleTopElev = targetGroundElev + bldgHeight;
       const targetObjectElev = targetGroundElev + targetHeightMeters;

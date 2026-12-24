@@ -2098,6 +2098,7 @@ export const useMapStore = create<MapStoreState>()(
           losAnalysis: {
             ...s.losAnalysis,
             step: s.losAnalysis.viewshedMode ? 'analyzed' : 'pick_b',
+            result: null,
             pointA: { ...point, heightOffset: s.losAnalysis.observerHeight ?? point.heightOffset ?? 15 },
           },
         })),
@@ -2107,6 +2108,7 @@ export const useMapStore = create<MapStoreState>()(
           losAnalysis: {
             ...s.losAnalysis,
             step: 'analyzed',
+            result: null,
             pointB: { ...point, heightOffset: s.losAnalysis.targetHeight ?? point.heightOffset ?? 2 },
           },
         })),
@@ -2124,6 +2126,7 @@ export const useMapStore = create<MapStoreState>()(
           losAnalysis: {
             ...s.losAnalysis,
             observerHeight: height,
+            result: null, // 조건이 바뀌면 다시 계산한다
             pointA: s.losAnalysis.pointA
               ? { ...s.losAnalysis.pointA, heightOffset: height }
               : null,
@@ -2135,6 +2138,8 @@ export const useMapStore = create<MapStoreState>()(
           losAnalysis: {
             ...s.losAnalysis,
             viewshedMode: enabled,
+            result: null,
+            step: !s.losAnalysis.pointA ? s.losAnalysis.step : enabled || s.losAnalysis.pointB ? 'analyzed' : 'pick_b',
           },
         })),
 
@@ -2143,6 +2148,7 @@ export const useMapStore = create<MapStoreState>()(
           losAnalysis: {
             ...s.losAnalysis,
             viewshedRadius: radius,
+            result: null,
           },
         })),
 

@@ -10,7 +10,6 @@ import {
   LosPoint,
 } from '@/types/map';
 import { extractCustomLayerMatrix } from '@/utils/customLayerMatrix';
-import { TacticalLosEngine } from '@/lib/vendor/tacticalLosEngine';
 
 /**
  * [3단계 신규: 지휘통제 및 보안 관제]
@@ -75,8 +74,6 @@ export class TacticalDefenseLayer implements maplibregl.CustomLayerInterface {
   private lastTime = 0;
   private animTimer = 0;
 
-  // 콜백
-  private onLosCalculated?: (result: LosAnalysisResult) => void;
   private isVisible = true;
 
   public setVisible(visible: boolean): void {
@@ -93,10 +90,6 @@ export class TacticalDefenseLayer implements maplibregl.CustomLayerInterface {
     this.scene.add(this.threatDomeGroup);
     this.scene.add(this.securityWallGroup);
     this.scene.add(this.losGroup);
-  }
-
-  setCallbacks(onLosCalculated: (result: LosAnalysisResult) => void): void {
-    this.onLosCalculated = onLosCalculated;
   }
 
   onAdd(map: maplibregl.Map, gl: WebGLRenderingContext | WebGL2RenderingContext): void {
@@ -556,39 +549,13 @@ export class TacticalDefenseLayer implements maplibregl.CustomLayerInterface {
     this.losClearPulseMesh = null;
 
     if (!this.map) return;
-    const { pointA, pointB, viewshedMode, viewshedRadius, observerHeight, targetHeight } = this.losState;
+    // 계산은 MapViewer가 하고 여기서는 그 결과만 그린다. 결과의 표고는 건물 위면 옥상 기준이다
+    const losResult = this.losState.result;
+    const pointA = losResult?.pointA ?? this.losState.pointA;
+    const pointB = this.losState.viewshedMode ? null : losResult?.pointB ?? this.losState.pointB;
     if (!pointA) return;
-
-    const obsH = observerHeight ?? pointA.heightOffset ?? 15.0;
-    const tgtH = targetHeight ?? pointB?.heightOffset ?? 2.0;
-
-    // 1. 360° 전방위 관측권(Viewshed) 분석 및 3D 부채꼴 메쉬 표출
-    if (viewshedMode) {
-      const radius = viewshedRadius || 1500;
-      const viewshed = TacticalLosEngine.analyzeViewshed360(this.map, { ...pointA, heightOffset: obsH }, radius, 36);
-      const viewshedMesh = TacticalLosEngine.buildViewshed3DMesh(viewshed, this.map);
-      this.losGroup.add(viewshedMesh);
-
-      if (this.onLosCalculated && !pointB && !this.losState.result) {
-        this.onLosCalculated({
-          pointA: { ...pointA, heightOffset: obsH },
-          pointB: {
-            coords: pointA.coords,
-            elevation: pointA.elevation,
-            heightOffset: radius,
-            name: `360° 전방위 관측권 (${radius}m)`,
-          },
-          isClear: viewshed.overallVisibilityRate > 50,
-          distanceMeters: radius,
-          horizontalDistanceMeters: radius,
-          elevationDiffMeters: 0,
-          samplingCount: 36,
-          calculatedAt: viewshed.calculatedAt,
-          visibilityRate: viewshed.overallVisibilityRate,
-          statusText: `360° 전방위 가시율 ${viewshed.overallVisibilityRate}%`,
-        });
-      }
-    }
+    const obsH = pointA.heightOffset;
+    const tgtH = pointB?.heightOffset ?? 2.0;
 
     // 2. 관측점 A 단독 마커 렌더링
     const mercA = maplibregl.MercatorCoordinate.fromLngLat(
@@ -623,17 +590,9 @@ export class TacticalDefenseLayer implements maplibregl.CustomLayerInterface {
     );
     this.losGroup.add(markerBMesh);
 
-    // 4. 지형(DEM) + 3D 건물 통합 광선(Raycasting) 분석
-    const losResult = TacticalLosEngine.analyzeRay(
-      this.map,
-      { ...pointA, heightOffset: obsH },
-      { ...pointB, heightOffset: tgtH },
-      { observerHeight: obsH, targetHeight: tgtH }
-    );
-
-    // 결과 통지
-    if (this.onLosCalculated && this.losState.step === 'analyzed' && !this.losState.result) {
-      this.onLosCalculated(losResult);
+    if (!losResult) {
+      this.map.triggerRepaint();
+      return;
     }
 
     // 5. 3D 가시선 빔 렌더링 & 발광 펄스

@@ -85,7 +85,6 @@ import {
   VWorld3DMeasureEngine,
   VWorldProfileEngine,
   VWorldSlopeEngine,
-  VWorldTacticalLosEngine,
   VWorldCutFillEngine,
 } from '@/lib/vendor/vworldAnalysisSuite';
 import { MilitarySiteUtilizationEngine } from '@/lib/vendor/militarySiteUtilizationEngine';
@@ -181,6 +180,8 @@ import {
 } from '@/utils/koreanLanduseRenderer';
 import { fastTerrainElevation, elevationCache, clearElevationCache, trueTerrainElevation } from '@/utils/elevationCache';
 import { loadElevationSampler } from '@/utils/demSampler';
+import { toObstacles } from '@/utils/buildingObstacles';
+import { analyzeLos, losDistanceM } from '@/lib/vendor/tacticalLosEngine';
 import { daylightAtWinterSolstice, DAYLIGHT_TERRAIN_RADIUS_M } from '@/utils/daylightAnalysis';
 import { PrecisionAnalysisEngine } from '@/lib/vendor/precisionAnalysisEngine';
 import {
@@ -2746,7 +2747,6 @@ export const MapViewer: React.FC = () => {
       measure: VWorld3DMeasureEngine,
       profile: VWorldProfileEngine,
       slope: VWorldSlopeEngine,
-      los: VWorldTacticalLosEngine,
       cutFill: VWorldCutFillEngine,
     };
     (window as any).__vworldReaCore = VWorldReaCoreEngine;
@@ -3581,9 +3581,6 @@ export const MapViewer: React.FC = () => {
       // [지휘통제 및 보안 관제] 3D 레이더 탐지 돔, 3D 보안벽, 입체 LOS 가시선 커스텀 레이어 등록
       try {
         const tdLayer = new TacticalDefenseLayer();
-        tdLayer.setCallbacks((result) => {
-          useMapStore.getState().setLosResult(result);
-        });
         map.addLayer(tdLayer);
         tacticalDefenseLayerRef.current = tdLayer;
         (window as any).__tacticalDefenseLayer = tdLayer;
@@ -5881,26 +5878,26 @@ export const MapViewer: React.FC = () => {
 
   // 가시권: 화면 밖 지형까지 DEM을 직접 받아 계산한다
   const viewshedRunRef = useRef(0);
-  const runViewshed = useCallback(async (origin: [number, number], observerHeightMeters: number) => {
-    const radiusMeters = 1500;
+  const runViewshed = useCallback(async (origin: [number, number], observerHeightMeters: number, radiusMeters = 1500): Promise<ReturnType<typeof calculateViewshed> | null> => {
     const run = ++viewshedRunRef.current; // 늦게 온 이전 결과는 버린다
     try {
       const elevationAt = await loadElevationSampler(origin, radiusMeters);
-      if (run !== viewshedRunRef.current) return;
-      setViewshedResult(
-        calculateViewshed(origin, elevationAt, (window as any).__realisticKoreanCityLayer?.getCachedFeatures?.() ?? [], {
+      if (run !== viewshedRunRef.current) return null;
+      const result = calculateViewshed(origin, elevationAt, (window as any).__realisticKoreanCityLayer?.getCachedFeatures?.() ?? [], {
           observerHeightMeters,
           targetHeightMeters: 2,
           radiusMeters,
           azimuthStepDegrees: 3,
-          distanceStepMeters: 30,
-        })
-      );
+          distanceStepMeters: Math.max(30, radiusMeters / 100),
+        });
+      setViewshedResult(result);
+      return result;
     } catch (err) {
-      if (run !== viewshedRunRef.current) return;
+      if (run !== viewshedRunRef.current) return null;
       console.warn('[MapViewer] 가시권 분석 실패:', err);
       setViewshedResult(null);
       alert('지형 자료를 받지 못해 가시권을 계산하지 못했습니다. 잠시 뒤 다시 시도하세요.');
+      return null;
     }
   }, [setViewshedResult]);
 
@@ -7042,6 +7039,62 @@ export const MapViewer: React.FC = () => {
     tacticalDefenseLayerRef.current.updateLosState(losAnalysis);
   }, [losAnalysis, terrainEnabled, terrainExaggeration]);
 
+  // 30-3b. 가시선·360° 계산: 화면에 안 보이는 구간의 표고도 직접 받아 쓴다(못 받은 곳을 0m로 보고 '확보'로 판정하지 않도록)
+  useEffect(() => {
+    const { isActive, pointA, pointB, viewshedMode, result, observerHeight, viewshedRadius } = losAnalysis;
+    if (!isActive || result || !pointA || (!viewshedMode && !pointB)) return;
+    let cancelled = false;
+    const run = async () => {
+      if (viewshedMode) {
+        const radius = viewshedRadius || 1500;
+        const vs = await runViewshed(pointA.coords, observerHeight || 15, radius);
+        if (cancelled) return;
+        if (!vs) return startLosAnalysis();
+        setLosResult({
+          pointA: { ...pointA, elevation: Math.round(vs.elevation) },
+          pointB: pointA,
+          isClear: vs.coverageRatio > 50,
+          distanceMeters: radius,
+          horizontalDistanceMeters: radius,
+          elevationDiffMeters: 0,
+          samplingCount: 0,
+          calculatedAt: vs.timestamp,
+          visibilityRate: vs.coverageRatio,
+          statusText: `360° 가시율 ${vs.coverageRatio}%`,
+        });
+        return;
+      }
+      if (!pointB) return;
+      const distance = losDistanceM(pointA.coords, pointB.coords);
+      const mid: [number, number] = [(pointA.coords[0] + pointB.coords[0]) / 2, (pointA.coords[1] + pointB.coords[1]) / 2];
+      try {
+        const elevationAt = await loadElevationSampler(mid, distance / 2 + 100, distance > 20000 ? 11 : 13);
+        if (cancelled) return;
+        const buildings = (window as any).__realisticKoreanCityLayer?.getCachedFeatures?.() ?? [];
+        setLosResult(analyzeLos(pointA, pointB, elevationAt, toObstacles(buildings)));
+      } catch (err) {
+        if (cancelled) return;
+        console.warn('[MapViewer] 가시선 분석 실패:', err);
+        alert('지형 자료를 받지 못해 가시선을 계산하지 못했습니다. 잠시 뒤 다시 시도하세요.');
+        startLosAnalysis();
+      }
+    };
+    void run();
+    return () => {
+      cancelled = true;
+    };
+  }, [losAnalysis, runViewshed, setLosResult, startLosAnalysis]);
+
+  // 360° 모드를 벗어나거나 분석을 닫으면 지도에 칠한 가시권도 지운다
+  const losViewshedOn = losAnalysis.isActive && Boolean(losAnalysis.viewshedMode);
+  useEffect(() => {
+    if (!losViewshedOn) return;
+    return () => {
+      viewshedRunRef.current++;
+      clearViewshed();
+    };
+  }, [losViewshedOn, clearViewshed]);
+
   // 30-4. [지휘통제 및 보안 관제] 3D LOS 가시선 지도 클릭 인터랙션 (관측점 A -> 목표점 B 선택)
   useEffect(() => {
     const map = mapRef.current;
@@ -7055,7 +7108,7 @@ export const MapViewer: React.FC = () => {
         const rawElev = trueTerrainElevation(map, coords);
         const elevation = rawElev !== null && rawElev !== undefined ? Math.round(rawElev) : 0;
 
-        if (losAnalysis.step === 'pick_a' || !losAnalysis.pointA) {
+        if (losAnalysis.viewshedMode || losAnalysis.step === 'pick_a' || !losAnalysis.pointA) {
           setLosPointA({
             coords,
             elevation,
@@ -7969,7 +8022,7 @@ export const MapViewer: React.FC = () => {
         </div>
 
         {/* [군사·입지 분석] 3D 가시권(Viewshed/사계) 분석 플로팅 컨트롤 & 결과 카드 */}
-        {(isViewshedMode || viewshedResult) && (
+        {(isViewshedMode || viewshedResult) && !losViewshedOn && (
           <div className="absolute top-16 right-6 z-30 w-84 max-w-[calc(100vw-3rem)] bg-[#0d1612]/95 backdrop-blur-md border border-teal-500/80 rounded-xl shadow-2xl p-3.5 text-xs space-y-3 ring-1 ring-teal-500/30 animate-fade-in">
             {/* 헤더 */}
             <div className="flex items-start justify-between">
@@ -8133,7 +8186,7 @@ export const MapViewer: React.FC = () => {
             {/* 관측점 OP 높이 설정 */}
             <div className="space-y-1 bg-[#0f1d2a] p-2 rounded-lg border border-[#1d354a]">
               <div className="flex items-center justify-between text-[11px]">
-                <span className="text-slate-400">관측점(OP/초소) 지상고</span>
+                <span className="text-slate-400">관측점(OP/초소) 높이(건물 위면 옥상 기준)</span>
                 <span className="font-mono font-bold text-cyan-300">
                   +{losAnalysis.observerHeight || 15}m
                 </span>
@@ -8221,7 +8274,7 @@ export const MapViewer: React.FC = () => {
                     {losAnalysis.result.isClear ? (
                       <>
                         <Check className="w-4 h-4 text-emerald-400" />
-                        <span>관측 확보 (Clear LOS)</span>
+                        <span>{losAnalysis.viewshedMode ? losAnalysis.result.statusText : '관측 확보 (Clear LOS)'}</span>
                       </>
                     ) : (
                       <>
@@ -8251,6 +8304,18 @@ export const MapViewer: React.FC = () => {
                   />
                 </div>
 
+                {losAnalysis.viewshedMode ? (
+                  <div className="text-[11px] bg-[#0f1d2a] p-2.5 rounded-lg border border-[#1d354a] space-y-1 text-slate-300">
+                    {viewshedResult && (
+                      <p className="font-mono">
+                        보임 {(viewshedResult.visibleAreaSqm / 10000).toFixed(1)}만㎡ · 가림 {(viewshedResult.hiddenAreaSqm / 10000).toFixed(1)}만㎡ (반경 {viewshedResult.radiusMeters.toLocaleString()}m)
+                      </p>
+                    )}
+                    <p className="text-slate-400">지도의 녹색은 보이는 곳, 적색은 가려진 곳입니다. 다른 지점을 누르면 다시 계산합니다.</p>
+                    <p className="text-slate-400">화면에 불러온 건물만 반영합니다. 나무 높이는 반영하지 않습니다.</p>
+                  </div>
+                ) : (
+                <>
                 {/* 거리 및 표고 정보 */}
                 <div className="grid grid-cols-2 gap-2 text-[11px] bg-[#0f1d2a] p-2.5 rounded-lg border border-[#1d354a]">
                   <div>
@@ -8275,7 +8340,7 @@ export const MapViewer: React.FC = () => {
                   <div>
                     <span className="text-slate-400 block text-[11px]">관측 / 목표 표고</span>
                     <span className="font-bold text-slate-300 font-mono text-[11px]">
-                      EL.{losAnalysis.pointA?.elevation}m → EL.{losAnalysis.pointB?.elevation}m
+                      EL.{losAnalysis.result.pointA.elevation}m → EL.{losAnalysis.result.pointB.elevation}m
                     </span>
                   </div>
                 </div>
@@ -8323,9 +8388,13 @@ export const MapViewer: React.FC = () => {
 
                   <div className="text-[11px] text-slate-400 pt-1 border-t border-slate-800/60 flex items-center justify-between font-mono">
                     <span>DEM + 3D 건물 레이캐스팅</span>
-                    <span className="text-slate-300">{losAnalysis.result.samplingCount}개 지점 (5m 간격)</span>
+                    <span className="text-slate-300">{losAnalysis.result.samplingCount.toLocaleString()}개 지점 ({losAnalysis.result.samplingIntervalMeters}m 간격) · 주변 건물 {losAnalysis.result.buildingCount}동</span>
                   </div>
+                  <p className="text-[11px] text-slate-400">화면에 불러온 건물만 반영합니다. 나무 높이는 반영하지 않습니다.</p>
                 </div>
+
+                </>
+                )}
 
                 {/* 재분석 / 초기화 액션 */}
                 <div className="flex items-center gap-1.5 pt-1">

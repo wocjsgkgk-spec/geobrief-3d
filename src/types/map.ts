@@ -571,9 +571,10 @@ export interface LosAnalysisResult {
     maxPenetration?: number;
   };
   samplingCount: number;
+  buildingCount?: number; // 경로를 감싼 범위에서 대조한 건물 수
   calculatedAt: number;
   visibilityRate?: number; // 가시율 (%)
-  statusText?: string; // '🟢 관측 확보' | '🔴 지형 차폐' | '🔴 건물 차폐'
+  statusText?: string; // '관측 확보' | '지형 차폐' | '건물 차폐'
   firstObstacleName?: string; // 최초 차폐 장애물명 (산악 능선 또는 차폐 건물명)
   firstObstacleHeight?: number; // 차폐 건물 높이 (m)
   obstacleType?: 'terrain' | 'building'; // 차폐 유형
