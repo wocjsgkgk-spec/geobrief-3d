@@ -71,7 +71,7 @@ export const UavHudOverlay: React.FC = () => {
       )}
 
       {/* 상단 텔레메트리 바 */}
-      <div className="absolute top-4 left-1/2 -translate-x-1/2 flex items-center gap-3 bg-[#07130d]/90 border border-emerald-500/70 px-4 py-1.5 rounded-xl shadow-2xl text-[11px] font-mono pointer-events-auto">
+      <div className="absolute top-4 left-1/2 -translate-x-1/2 w-max max-w-[95vw] whitespace-nowrap flex flex-wrap justify-center items-center gap-3 bg-[#07130d]/90 border border-emerald-500/70 px-4 py-1.5 rounded-xl shadow-2xl text-[11px] font-mono pointer-events-auto">
         <div className="flex items-center gap-1.5 text-rose-400 font-bold">
           <span className="w-2.5 h-2.5 rounded-full bg-rose-500" />
           <span>비행 {formatRecTime(recSeconds)}</span>

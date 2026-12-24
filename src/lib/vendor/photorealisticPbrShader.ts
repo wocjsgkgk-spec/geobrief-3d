@@ -108,6 +108,7 @@ export function getOrCreatePbrRmaTexture(diffuseCanvas?: HTMLCanvasElement): THR
  */
 const PBR_VERTEX_PARS = /* glsl */ `
   attribute float aHeight;
+  uniform vec3 uCameraPosition;
   varying float vBuildingHeight;
   varying float vHeight;
   varying vec3 vWorldNormalVec;
@@ -122,6 +123,16 @@ const PBR_VERTEX_MAIN = /* glsl */ `
   vec4 pbrWorldPos = modelMatrix * vec4(position, 1.0);
   vWorldPositionVec = pbrWorldPos.xyz;
   vWorldNormalVec = normalize((modelMatrix * vec4(normal, 0.0)).xyz);
+`;
+
+/**
+ * 안개 거리 = 실제 카메라까지 거리. three 기본값(-mvPosition.z)은 이 레이어의 카메라 구조(투영 행렬에 모두 합침)에서
+ * 원점의 남북 거리가 되어, 화면 앞 건물도 원점에서 멀면 뿌옇게 보였다.
+ */
+export const PBR_FOG_VERTEX = /* glsl */ `
+#ifdef USE_FOG
+  vFogDepth = distance(uCameraPosition, (modelMatrix * vec4(position, 1.0)).xyz);
+#endif
 `;
 
 const PBR_FRAGMENT_PARS = /* glsl */ `
@@ -384,6 +395,7 @@ export function attachSharedPbrShader(material: THREE.Material): void {
       '#include <begin_vertex>',
       `#include <begin_vertex>\n${PBR_VERTEX_MAIN}`
     );
+    shader.vertexShader = shader.vertexShader.replace('#include <fog_vertex>', PBR_FOG_VERTEX);
 
     // 3. 프래그먼트 셰이더 인젝션 (StreetsGL 15cm Window Recess, Specular, Sky Reflection, Parapet AO, Contact AO)
     shader.fragmentShader = shader.fragmentShader.replace(

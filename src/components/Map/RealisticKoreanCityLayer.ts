@@ -230,6 +230,14 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
   }
   private hasInitialBuilt: boolean = false;
   private lastBuiltZoom: number = 15.5;
+  /** 건물별 정밀도(LOD)를 정할 때 기준이 된 화면 중심 */
+  private detailCenter: [number, number] | null = null;
+  private static readonly DETAIL_RECENTER_M = 500;
+
+  private markDetailCenter(c: maplibregl.LngLat): void {
+    this.detailCenter = [c.lng, c.lat];
+    if (this.map) this.lastBuiltZoom = this.map.getZoom();
+  }
   private options: RealisticKoreanCityLayerOptions;
 
   // [2D 공간 해시 그리드]: 마우스 호버 피킹 0.01ms 즉시 조회를 위한 100m 셀 버킷
@@ -342,10 +350,7 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
     this.aerialRoof?.setFrame(this.originMercator.x, this.originMercator.y, this.originMeterScale);
 
     if (clearState) {
-      if (this.activeBuildIdleId) {
-        clearTimeout(this.activeBuildIdleId);
-        this.activeBuildIdleId = null;
-      }
+      this.activeBuildIdleId = null;
       this.isBuildingGeometry = false;
       this.hasInitialBuilt = false;
       this.persistentBuildingMap.clear();
@@ -931,12 +936,15 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
         }
         return;
       }
+      // 틀린 건물이 일부(20% 미만)면 기존 화면을 둔 채 다시 짓는다: 몇 동 때문에 시가지 전체가 몇 초 비었다
+      const wrong = (this.temporaryElevationBuildingKeys.size * misplaced) / sampled;
+      const keepVisible = wrong < this.builtBuildingKeys.size * 0.2;
       this.lastReanchorAt = performance.now();
       this.temporaryElevationBuildingKeys.clear();
       this.temporaryElevationUsed.clear();
       this.lastPhotorealCovered = 0;
       // 고도가 틀린 건물(떠 있거나 기둥이 길게 드러난 건물)은 빨리 바로잡는다: 일반 재빌드 간격(12초) 대신 4초
-      this.requestFullRebuild(4000, false);
+      this.requestFullRebuild(4000, keepVisible);
     }, wait);
   }
 
@@ -1158,8 +1166,9 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
         const approxArea = Math.max(10, wM * hM * 0.85);
         const minW = Math.max(1, Math.min(wM, hM));
 
-        // 4,500㎡ 초과 비건물 구획/필지, 폭 3.0m 미만 비건물, 산림 유령건물 100% 배제
-        if (approxArea > 4500 || approxArea < 20) continue;
+        // 폭 3.0m 미만 비건물, 산림 유령건물 배제. 등록 건물의 면적 상한은 isPermittedBuildingPolygon이 정한다
+        // (여기서 4,500㎡로 자르면 건물이 50동 미만인 농촌에서 큰 공장·학교가 빠졌다)
+        if (approxArea < 20) continue;
         if (minW < 3.0) continue;
         if (isMountainGhostBuilding(cX, cY, ef.properties || {}, this.map)) continue;
 
@@ -1288,10 +1297,19 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
     // [2단계: 줌 단계 대폭 변경(LOD 전환) 감지 & 더블버퍼링 무지연 갱신]
     const currentZ = this.map.getZoom();
     const zoomDelta = Math.abs(currentZ - this.lastBuiltZoom);
-    if (this.masterMesh && zoomDelta >= 1.5 && this.persistentBuildingMap.size > 0) {
-      this.lastBuiltZoom = currentZ;
+    // 가까이 본 채 옆으로 옮겨 가도 다시 짓는다: 정밀도는 지을 때의 화면 중심 거리로 정해져,
+    // 멀리서 간략하게 지은 건물이 바로 앞에 와도 간략한 모양으로 남았다.
+    const c = this.map.getCenter();
+    const movedM = this.detailCenter
+      ? Math.hypot(
+          (c.lng - this.detailCenter[0]) * 111320 * Math.cos((c.lat * Math.PI) / 180),
+          (c.lat - this.detailCenter[1]) * 110574
+        )
+      : 0;
+    const detailStale = zoomDelta >= 1.5 || (currentZ >= 15.3 && movedM > RealisticKoreanCityLayer.DETAIL_RECENTER_M);
+    if (this.masterMesh && detailStale && this.persistentBuildingMap.size > 0) {
       this.requestFullRebuild();
-      return;
+      if (!this.pendingRebuildTimer) return; // 바로 다시 짓기 시작함. 예약만 됐으면 새 건물은 아래에서 먼저 채운다
     }
 
     // 이미 화면에 있는 건물은 연산을 100% 생략하여 끊김과 깜빡임 0% 달성
@@ -1444,11 +1462,8 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
    * 18개 시·군 전환 시 기존 지역 메쉬와 VRAM 버퍼를 깨끗이 정리하고 새 기준점으로 초기화
    */
   public resetForRegionChange(newCenterLngLat: [number, number], regionId?: string): void {
-    if (this.activeBuildIdleId) {
-      if (typeof cancelIdleCallback === 'function') cancelIdleCallback(this.activeBuildIdleId);
-      else clearTimeout(this.activeBuildIdleId);
-      this.activeBuildIdleId = null;
-    }
+    this.activeBuildTaskId++; // 진행 중이던 이전 지역 빌드는 다음 조각에서 스스로 멈춘다
+    this.activeBuildIdleId = null;
     this.isBuildingGeometry = false;
     this.hasInitialBuilt = false;
     this.hasReceivedExternalFeatures = false;
@@ -1558,6 +1573,7 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
     // 고도 보정 재빌드(keepVisible=false)는 기존 메시가 틀린 고도라(산지에서 떠 있음) 붙잡지 않고 가까운 건물부터 다시 채운다
     this.deferCommitUntilDone = keepVisible && this.lastCommittedBuildingCount >= 300;
     this.resetAccumulatedBuffers();
+    if (this.map) this.markDetailCenter(this.map.getCenter());
     this.buildRealisticCityMesh(Array.from(this.persistentBuildingMap.values()));
   }
 
@@ -2094,37 +2110,7 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
         continue;
       }
 
-      // 폴리곤 내 홀(Holes / Inner Rings) 처리 및 인덱스 수집
-      const holeIndices: number[] = [];
-      const innerRings2D: { x: number; z: number }[][] = [];
-      if (polyItem.innerRings && polyItem.innerRings.length > 0) {
-        for (let h = 0; h < polyItem.innerRings.length; h++) {
-          const holeCoords = polyItem.innerRings[h];
-          if (!holeCoords || holeCoords.length < 3) continue;
-          const holePts: { x: number; z: number }[] = [];
-          const hLen = holeCoords.length;
-          for (let i = 0; i < hLen; i++) {
-            if (i === hLen - 1 && hLen > 3) {
-              const d0 = Math.abs(holeCoords[i][0] - holeCoords[0][0]);
-              const d1 = Math.abs(holeCoords[i][1] - holeCoords[0][1]);
-              if (d0 < 1e-7 && d1 < 1e-7) break;
-            }
-            const hCoord = maplibregl.MercatorCoordinate.fromLngLat([holeCoords[i][0], holeCoords[i][1]], 0);
-            const hMx = (hCoord.x - this.originMercator.x) / this.originMeterScale;
-            const hMz = (hCoord.y - this.originMercator.y) / this.originMeterScale;
-            const shMx = centerMx + (hMx - centerMx) * SHRINK_SCALE;
-            const shMz = centerMz + (hMz - centerMz) * SHRINK_SCALE;
-            holePts.push({ x: shMx, z: shMz });
-          }
-          if (holePts.length >= 3) {
-            holeIndices.push(pts2D.length);
-            innerRings2D.push(holePts);
-            for (const hp of holePts) {
-              pts2D.push(hp);
-            }
-          }
-        }
-      }
+      // 안뜰(내부 고리)은 지붕으로 덮는다: 빌더는 외곽선 한 고리만 다루는데 안쪽 점을 이어 붙여 벽이 건물을 가로질렀다(강원 58동)
 
       // 층수 미기록(변환본이 levels 2·height 8로 채운 값): 같은 크기의 기록 건물은 60㎡ 미만 88%, 130㎡ 미만 72%,
       // 300㎡ 미만 52%가 1층이다(강원 18개 시·군 약 27만 동). 그보다 크면 2층으로 둔다.
@@ -2369,8 +2355,6 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
         minEdgeLen,
         featProps,
         centerLngLat: [cLng, cLat],
-        holeIndices,
-        innerRings2D,
         lodLevel,
         addSlotQuad: this.addSlotQuad,
         addSlotTriangle: this.addSlotTriangle,
@@ -2426,17 +2410,9 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
     }
     this.isMoving = false;
 
-    if (this.activeBuildIdleId !== null) {
-      if (typeof window !== 'undefined' && 'cancelIdleCallback' in window) {
-        (window as any).cancelIdleCallback(this.activeBuildIdleId);
-      } else {
-        clearTimeout(this.activeBuildIdleId);
-      }
-      this.activeBuildIdleId = null;
-    }
-
+    this.activeBuildIdleId = null;
     this.isBuildingGeometry = true;
-    const currentTaskId = ++this.activeBuildTaskId;
+    const currentTaskId = ++this.activeBuildTaskId; // 이전 작업은 번호가 달라져 스스로 멈춘다
 
     try {
       const map = this.map;
@@ -2451,8 +2427,10 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
         const dLat = Math.abs(center.lat - this.originLngLat[1]);
         if (dLng > 0.05 || dLat > 0.05) {
           this.setOrigin([center.lng, center.lat], true);
+          this.isBuildingGeometry = true; // setOrigin이 풀어 버린 잠금을 되돌린다
         }
       }
+      if (this.builtBuildingKeys.size === 0) this.markDetailCenter(center);
 
       this.clampedAltitude = 0; // 항상 해수면(0m) 고정 기준계 유지 (표고 이중 가산 방지)
 
@@ -2518,10 +2496,8 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
 
       let lastSliceAt = 0;
       const executeSlice = (deadline?: any) => {
-        if (this.activeBuildTaskId !== currentTaskId) {
-          this.isBuildingGeometry = false;
-          return;
-        }
+        // 새 작업이 돌고 있으므로 잠금은 건드리지 않는다(풀면 새 작업까지 다시 시작된다)
+        if (this.activeBuildTaskId !== currentTaskId) return;
         if (!this.map) {
           this.isBuildingGeometry = false;
           return;
@@ -2579,6 +2555,10 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
             if (!bldgResult.isPrecise) {
               this.temporaryElevationBuildingKeys.add(key);
               this.temporaryElevationUsed.set(key, bldgResult.usedElev ?? 0);
+            } else {
+              // 정밀 고도로 다시 지었으면 임시 목록에서 뺀다(남겨 두면 같은 도시를 한 번 더 비우고 지었다)
+              this.temporaryElevationBuildingKeys.delete(key);
+              this.temporaryElevationUsed.delete(key);
             }
             newlyAddedCount++;
           }
@@ -2759,6 +2739,8 @@ export class RealisticKoreanCityLayer implements maplibregl.CustomLayerInterface
       }
 
       this.options.onBuildingCountChange?.(this.builtBuildingKeys.size);
+    } else {
+      this.masterGeometry?.clearGroups(); // 남은 건물이 없으면 이전 메시를 그리지 않는다
     }
 
     this.syncShadowLayer();

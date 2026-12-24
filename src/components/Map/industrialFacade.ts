@@ -110,6 +110,7 @@ export function getIndustrialPanelMaterial(): THREE.MeshStandardMaterial {
     vertexColors: true,
     side: THREE.DoubleSide,
     color: 0xffffff,
+    fog: false, // three 기본 안개는 이 레이어에서 카메라 거리가 아니라 원점 거리로 계산된다
   });
   return cachedMaterial;
 }

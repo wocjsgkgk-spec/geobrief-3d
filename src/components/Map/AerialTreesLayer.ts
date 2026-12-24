@@ -171,7 +171,7 @@ export class AerialTreesLayer implements maplibregl.CustomLayerInterface {
     polygonOffsetUnits: -1,
     side: THREE.DoubleSide,
   });
-  private tileCache = new Map<string, TileCells | null>();
+  private tileCache = new Map<string, TileCells>();
   private center: [number, number] | null = null;
   private origin = { x: 0, y: 0, s: 1 };
   private generation = 0;
@@ -203,12 +203,14 @@ export class AerialTreesLayer implements maplibregl.CustomLayerInterface {
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     map.on('moveend', this.handleMoveEnd);
     map.on('idle', this.handleIdle);
+    map.on('terrain', this.handleTerrain);
     this.handleMoveEnd();
   }
 
   onRemove(map: maplibregl.Map) {
     map.off('moveend', this.handleMoveEnd);
     map.off('idle', this.handleIdle);
+    map.off('terrain', this.handleTerrain);
     this.generation++;
     this.disposeMesh();
     this.geometries.forEach((g) => g.dispose());
@@ -228,6 +230,11 @@ export class AerialTreesLayer implements maplibregl.CustomLayerInterface {
       if (Math.hypot(dx, dy) < RECENTER_M) return;
     }
     void this.rebuild([c.lng, c.lat]);
+  };
+
+  /** 지형을 켜고 끄거나 배율을 바꾸면 바닥 고도가 달라진다(그대로 두면 나무가 떠 있거나 묻힌다) */
+  private handleTerrain = () => {
+    if (this.center) void this.rebuild(this.center);
   };
 
   /** 건물이 더 들어왔거나(첫 로딩) 정밀 지형이 늦게 도착하면 캐시된 판정으로 다시 배치(타일 재다운로드 없음) */
@@ -269,7 +276,10 @@ export class AerialTreesLayer implements maplibregl.CustomLayerInterface {
     const x0 = Math.floor(fx) - GRID / 2;
     const y0 = Math.floor(fy) - GRID / 2;
 
-    // 1. 타일별 나무 칸 판정(캐시)
+    // 1. 타일별 나무 칸 판정(캐시). 오래된 판정은 받기 전에 정리한다(받은 뒤 지우면 지금 격자가 빠질 수 있다)
+    if (this.tileCache.size > 400) {
+      for (const k of [...this.tileCache.keys()].slice(0, this.tileCache.size - 200)) this.tileCache.delete(k);
+    }
     const jobs: Promise<void>[] = [];
     for (let i = 0; i < GRID; i++) {
       for (let j = 0; j < GRID; j++) {
@@ -277,7 +287,7 @@ export class AerialTreesLayer implements maplibregl.CustomLayerInterface {
         if (this.tileCache.has(key)) continue;
         jobs.push(
           loadTile(x0 + i, y0 + j).then((bm) => {
-            if (!bm) return void this.tileCache.set(key, null);
+            if (!bm) return; // 실패는 기억하지 않는다: 일시 오류가 그 자리 나무를 계속 없앴다
             const cv = new OffscreenCanvas(256, 256);
             const ctx = cv.getContext('2d', { willReadFrequently: true })!;
             ctx.drawImage(bm, 0, 0, 256, 256);
@@ -296,10 +306,6 @@ export class AerialTreesLayer implements maplibregl.CustomLayerInterface {
     }
     await Promise.all(jobs);
     if (gen !== this.generation || !this.map) return;
-    if (this.tileCache.size > 400) {
-      // 오래된 타일 판정 정리(현재 격자는 다시 계산되므로 단순히 비워도 된다)
-      for (const k of [...this.tileCache.keys()].slice(0, this.tileCache.size - 200)) this.tileCache.delete(k);
-    }
 
     // 2. 건물 마스크(칸 단위) + 시가지 블록
     const inside = new Uint8Array(SIDE * SIDE);

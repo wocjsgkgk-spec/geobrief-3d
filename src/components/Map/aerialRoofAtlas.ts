@@ -8,6 +8,7 @@
  */
 import * as THREE from 'three';
 import { vworldSatelliteUrl } from '@/utils/satelliteTiles';
+import { SHARED_PBR_UNIFORMS, PBR_FOG_VERTEX } from '@/lib/vendor/photorealisticPbrShader';
 
 // 근접 화면(지도 줌 17.5 이상)은 z19(약 0.24m/px, 차량·태양광 패널이 보임), 그 밖은 z18(약 0.5m/px)
 const NEAR_ZOOM = 19;
@@ -35,6 +36,8 @@ export class AerialRoofAtlas {
   private zoom = FAR_ZOOM;
   private uploadTimer: ReturnType<typeof setTimeout> | null = null;
   private disposed = false;
+  /** 캔버스에 실제로 그려진 타일(x/y). 받는 중에 화면을 옮기면 빈 칸이 받은 칸으로 잘못 넘어가 지붕이 회색으로 남았다 */
+  private loaded = new Set<string>();
   private uniforms = {
     uAtlas: { value: null as THREE.Texture | null },
     uAtlasOffset: { value: new THREE.Vector2() },
@@ -57,13 +60,14 @@ export class AerialRoofAtlas {
     this.material = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, toneMapped: false });
     this.material.color.setScalar(0.96);
     this.material.onBeforeCompile = (shader) => {
-      Object.assign(shader.uniforms, this.uniforms);
+      Object.assign(shader.uniforms, this.uniforms, { uCameraPosition: SHARED_PBR_UNIFORMS.uCameraPosition });
       shader.vertexShader = shader.vertexShader
         .replace(
           '#include <common>',
           `#include <common>
 uniform vec2 uAtlasOffset;
 uniform float uScaleTiles;
+uniform vec3 uCameraPosition;
 varying vec2 vAtlasUv;
 varying vec3 vRoofN;
 varying float vRoofY;`
@@ -75,7 +79,8 @@ vec2 atlasTile = uAtlasOffset + vec2(position.x, position.z) * uScaleTiles;
 vAtlasUv = vec2(atlasTile.x / ${GRID.toFixed(1)}, 1.0 - atlasTile.y / ${GRID.toFixed(1)});
 vRoofN = normal;
 vRoofY = position.y;`
-        );
+        )
+        .replace('#include <fog_vertex>', PBR_FOG_VERTEX);
       shader.fragmentShader = shader.fragmentShader
         .replace(
           '#include <common>',
@@ -105,7 +110,7 @@ if (abs(vRoofN.y) < 0.97) {
 diffuseColor.rgb *= (atlasInside && uReady > 0.5) ? roofPhoto : vec3(0.26, 0.26, 0.25);`
         );
     };
-    this.material.customProgramCacheKey = () => 'aerial-roof-v2';
+    this.material.customProgramCacheKey = () => 'aerial-roof-v3';
   }
 
   /** 지도 줌에 맞는 아틀라스 줌. 경계(17.5) 근처를 오갈 때 144장을 반복해 받지 않도록 ±0.3 여유를 둔다. */
@@ -167,12 +172,14 @@ diffuseColor.rgb *= (atlasInside && uReady > 0.5) ? roofPhoto : vec3(0.26, 0.26,
         for (let j = 0; j < GRID; j++) {
           const oi = i + dxT;
           const oj = j + dyT;
-          if (oi >= 0 && oi < GRID && oj >= 0 && oj < GRID) have.add(`${i}:${j}`);
+          if (oi >= 0 && oi < GRID && oj >= 0 && oj < GRID && this.loaded.has(`${nx0 + i}/${ny0 + j}`)) have.add(`${i}:${j}`);
         }
     } else {
+      this.loaded.clear();
       this.ctx.fillStyle = '#8a8a86';
       this.ctx.fillRect(0, 0, SIZE, SIZE);
     }
+    this.loaded = new Set([...have].map((k) => k.split(':')).map(([i, j]) => `${nx0 + +i}/${ny0 + +j}`));
     this.x0 = nx0;
     this.y0 = ny0;
     this.updateUniforms();
@@ -195,6 +202,7 @@ diffuseColor.rgb *= (atlasInside && uReady > 0.5) ? roofPhoto : vec3(0.26, 0.26,
       img.onload = () => {
         if (gen === this.generation && !this.disposed) {
           this.ctx.drawImage(img, i * TILE_PX, j * TILE_PX, TILE_PX, TILE_PX);
+          this.loaded.add(`${this.x0 + i}/${this.y0 + j}`);
           this.scheduleUpload();
         }
         next();

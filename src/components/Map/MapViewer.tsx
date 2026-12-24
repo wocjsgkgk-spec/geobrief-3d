@@ -3621,7 +3621,9 @@ export const MapViewer: React.FC = () => {
               setTerrainClampedBuildingsVisible(map, Boolean(useMapStore.getState().layers.buildings3D));
               setGpuBuildingLayersVisibility(map, Boolean(useMapStore.getState().layers.buildings3D));
               if (realisticKoreanCityLayerRef.current) {
-                realisticKoreanCityLayerRef.current.setVisible(true);
+                // 건물을 끄거나 다른 모드로 둔 상태를 존중한다(master3DRendererManager와 같은 규칙)
+                const s = useMapStore.getState();
+                realisticKoreanCityLayerRef.current.setVisible(Boolean(s.layers.buildings3D) && s.renderMode3D === 'facade');
               }
               map.triggerRepaint();
             },
@@ -6926,7 +6928,7 @@ export const MapViewer: React.FC = () => {
   useEffect(() => {
     if (!uavSensorLayerRef.current) return;
     uavSensorLayerRef.current.updateSensors(surveillanceSensors);
-  }, [surveillanceSensors]);
+  }, [surveillanceSensors, terrainEnabled, terrainExaggeration]);
 
   useEffect(() => {
     if (!uavSensorLayerRef.current) return;
@@ -6935,13 +6937,14 @@ export const MapViewer: React.FC = () => {
 
   useEffect(() => {
     if (!uavSensorLayerRef.current) return;
-    const center =
-      polygonCenter ||
-      (mapRef.current
-        ? [mapRef.current.getCenter().lng, mapRef.current.getCenter().lat]
-        : [initialViewport.longitude, initialViewport.latitude]);
-    uavSensorLayerRef.current.updateSitePolygon(completedPolygon, center);
-  }, [completedPolygon, polygonCenter]);
+    const map = mapRef.current;
+    // 부지가 화면 밖이면 지금 보는 곳 위를 난다(침수 분석과 같은 규칙). 비행을 켤 때마다 다시 잡는다
+    const siteInView = Boolean(polygonCenter && (!map || map.getBounds().contains(polygonCenter)));
+    const view = map?.getCenter();
+    const center: [number, number] =
+      siteInView && polygonCenter ? polygonCenter : view ? [view.lng, view.lat] : [initialViewport.longitude, initialViewport.latitude];
+    uavSensorLayerRef.current.updateSitePolygon(siteInView ? completedPolygon : null, center);
+  }, [completedPolygon, polygonCenter, uavFlight.isActive, terrainEnabled, terrainExaggeration]);
 
   // 27. [3D 감시 센서 콘 배치 모드] 인터랙션 리스너
   useEffect(() => {
@@ -7025,19 +7028,19 @@ export const MapViewer: React.FC = () => {
   useEffect(() => {
     if (!tacticalDefenseLayerRef.current) return;
     tacticalDefenseLayerRef.current.updateThreatDome(threatDome);
-  }, [threatDome]);
+  }, [threatDome, terrainEnabled, terrainExaggeration]);
 
   // 30-2. [지휘통제 및 보안 관제] 3D 보안벽(Security Wall) 상태 동기화
   useEffect(() => {
     if (!tacticalDefenseLayerRef.current) return;
     tacticalDefenseLayerRef.current.updateSecurityWall(securityWall, completedPolygon);
-  }, [securityWall, completedPolygon]);
+  }, [securityWall, completedPolygon, terrainEnabled, terrainExaggeration]);
 
   // 30-3. [지휘통제 및 보안 관제] 3D LOS 가시선 광선 상태 동기화
   useEffect(() => {
     if (!tacticalDefenseLayerRef.current) return;
     tacticalDefenseLayerRef.current.updateLosState(losAnalysis);
-  }, [losAnalysis]);
+  }, [losAnalysis, terrainEnabled, terrainExaggeration]);
 
   // 30-4. [지휘통제 및 보안 관제] 3D LOS 가시선 지도 클릭 인터랙션 (관측점 A -> 목표점 B 선택)
   useEffect(() => {

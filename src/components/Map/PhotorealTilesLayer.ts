@@ -182,12 +182,15 @@ export class PhotorealTilesLayer implements maplibregl.CustomLayerInterface {
 
     map.on('moveend', this.syncRegion);
     map.on('moveend', this.scheduleLift);
+    map.on('terrain', this.handleTerrain);
     this.syncRegion();
   }
 
   onRemove() {
     this.map?.off('moveend', this.syncRegion);
     this.map?.off('moveend', this.scheduleLift);
+    this.map?.off('terrain', this.handleTerrain);
+    this.map?.off('idle', this.scheduleLift);
     if (this.liftTimer) clearTimeout(this.liftTimer);
     this.disposeTilesets();
     this.dracoLoader?.dispose();
@@ -212,6 +215,12 @@ export class PhotorealTilesLayer implements maplibregl.CustomLayerInterface {
     photorealCoverage.setEnabled(visible);
     this.map?.triggerRepaint();
   }
+
+  /** 지형 켜기·배율 변경: 바로 한 번, 지형 타일이 다 온 뒤 한 번 더 높이를 맞춘다 */
+  private handleTerrain = () => {
+    this.scheduleLift();
+    this.map?.once('idle', this.scheduleLift);
+  };
 
   private scheduleLift = () => {
     if (this.liftTimer) return;

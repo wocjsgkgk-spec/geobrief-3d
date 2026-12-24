@@ -183,25 +183,27 @@ export class ElevationCache {
   private loadedDemTiles = new Set<string>();
   private loadedDemMaxZ = -1;
   private loadedDemStamp = 0;
+  private demUnreadable = false;
 
   /**
    * 해당 지점을 덮는 로드된 DEM 타일의 최대 줌. DEM 소스 내부 구조를 읽을 수 없으면 99(검사 생략).
    */
   private demZoomAt(map: maplibregl.Map, lng: number, lat: number): number {
-    const tiles = listDemTiles(map);
-    if (!tiles) return 99;
     const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
     if (now - this.loadedDemStamp > 250) {
       this.loadedDemStamp = now;
       this.loadedDemTiles.clear();
       this.loadedDemMaxZ = -1;
-      for (const t of tiles) {
+      const tiles = listDemTiles(map);
+      this.demUnreadable = !tiles;
+      for (const t of tiles ?? []) {
         const c = t?.tileID?.canonical;
         if (!c || !t.dem) continue;
         this.loadedDemTiles.add(`${c.z}/${c.x}/${c.y}`);
         if (c.z > this.loadedDemMaxZ) this.loadedDemMaxZ = c.z;
       }
     }
+    if (this.demUnreadable) return 99;
     const sinLat = Math.sin((lat * Math.PI) / 180);
     const fx = (lng + 180) / 360;
     const fy = 0.5 - Math.log((1 + sinLat) / (1 - sinLat)) / (4 * Math.PI);

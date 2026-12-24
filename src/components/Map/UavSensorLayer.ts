@@ -36,6 +36,7 @@ export class UavSensorLayer implements maplibregl.CustomLayerInterface {
 
   // 드론 내부 서브 부품
   private droneBody: THREE.Group = new THREE.Group();
+  private droneScale: THREE.Group = new THREE.Group();
   private propellers: THREE.Mesh[] = [];
 
   // 상태 보관
@@ -52,6 +53,7 @@ export class UavSensorLayer implements maplibregl.CustomLayerInterface {
   // 비행 경로 곡선
   private flightCurve: THREE.CatmullRomCurve3 | null = null;
   private flightPathMercatorPoints: THREE.Vector3[] = [];
+  private curveLengthMeters = 2500;
   private flightT = 0; // 0 ~ 1 루프 진행률
   private pendingFpvFrame = 0;
   private lastTimestamp = 0;
@@ -148,10 +150,8 @@ export class UavSensorLayer implements maplibregl.CustomLayerInterface {
         }
 
         // 비행 속도 (km/h -> 진행률 t 증가)
-        // 곡선 대략적인 둘레 3000m 기준
         const speedMps = (this.uavState.speedKmh * 1000) / 3600;
-        const curveLengthMeters = 2500;
-        const step = (speedMps * deltaSec) / curveLengthMeters;
+        const step = (speedMps * deltaSec) / this.curveLengthMeters;
         this.flightT = (this.flightT + step) % 1;
 
         // 현재 및 다음 지점 샘플링
@@ -229,10 +229,7 @@ export class UavSensorLayer implements maplibregl.CustomLayerInterface {
    */
   public updateSensors(sensors: SurveillanceSensor[]): void {
     this.sensors = sensors;
-    while (this.sensorsGroup.children.length > 0) {
-      const c = this.sensorsGroup.children[0];
-      this.sensorsGroup.remove(c);
-    }
+    this.disposeChildren(this.sensorsGroup);
     this.sensorMaterials = [];
 
     for (const sensor of sensors) {
@@ -241,6 +238,15 @@ export class UavSensorLayer implements maplibregl.CustomLayerInterface {
     }
 
     if (this.map) this.map.triggerRepaint();
+  }
+
+  private disposeChildren(group: THREE.Group): void {
+    group.traverse((o) => {
+      const m = o as THREE.Mesh;
+      m.geometry?.dispose();
+      (m.material as THREE.Material | undefined)?.dispose();
+    });
+    group.clear();
   }
 
   /**
@@ -252,7 +258,7 @@ export class UavSensorLayer implements maplibregl.CustomLayerInterface {
     // 1. Mercator 위치 변환
     const mercator = maplibregl.MercatorCoordinate.fromLngLat(
       sensor.coords,
-      sensor.elevation
+      sensor.elevation * (this.map?.getTerrain()?.exaggeration ?? 1) // 저장값은 실제 고도
     );
     const meterScale = mercator.meterInMercatorCoordinateUnits();
 
@@ -342,8 +348,11 @@ export class UavSensorLayer implements maplibregl.CustomLayerInterface {
 
     coneMesh.position.y = -coneHeight / 2; // 꼭짓점을 피봇에 맞춤
 
-    conePivot.rotation.y = THREE.MathUtils.degToRad(-sensor.yawDeg);
-    conePivot.rotation.x = THREE.MathUtils.degToRad(sensor.pitchDeg);
+    // 콘은 아래(-Y)를 향한다: 수평에서 pitchDeg만큼 아래로 들어 올린 뒤 방위각(북 0°, 시계방향)으로 돌린다.
+    // 순서를 정하지 않으면(XYZ) 방위각이 콘 자체의 축을 돌려 아무 효과가 없었다.
+    conePivot.rotation.order = 'YXZ';
+    conePivot.rotation.y = THREE.MathUtils.degToRad(sensor.yawDeg);
+    conePivot.rotation.x = THREE.MathUtils.degToRad(sensor.pitchDeg - 90);
 
     conePivot.add(coneMesh);
     group.add(conePivot);
@@ -364,17 +373,16 @@ export class UavSensorLayer implements maplibregl.CustomLayerInterface {
   }
 
   public updateUavState(state: Partial<UavFlightState>): void {
+    const prevAltitude = this.uavState.altitudeMeters;
     this.uavState = { ...this.uavState, ...state };
-    this.uavGroup.visible = this.uavState.isActive;
-    this.pathLineGroup.visible = this.uavState.isActive;
+    this.uavGroup.visible = this.isVisible && this.uavState.isActive;
+    this.pathLineGroup.visible = this.isVisible && this.uavState.isActive;
+    if (this.uavState.altitudeMeters !== prevAltitude) this.rebuildFlightPath();
     if (this.map) this.map.triggerRepaint();
   }
 
   private rebuildFlightPath(): void {
-    while (this.pathLineGroup.children.length > 0) {
-      const c = this.pathLineGroup.children[0];
-      this.pathLineGroup.remove(c);
-    }
+    this.disposeChildren(this.pathLineGroup);
 
     const waypointsLngLat: [number, number][] = [];
     const altAgl = this.uavState.altitudeMeters;
@@ -427,6 +435,10 @@ export class UavSensorLayer implements maplibregl.CustomLayerInterface {
       0.5
     );
 
+    const meterScale = maplibregl.MercatorCoordinate.fromLngLat(this.siteCenter).meterInMercatorCoordinateUnits();
+    this.curveLengthMeters = Math.max(1, this.flightCurve.getLength() / meterScale);
+    this.droneScale.scale.setScalar(meterScale * 3); // 실제 기체보다 크게(폭 약 50m) 그려 브리핑 화면에서 보이게
+
     // 비행 궤적 리본 라인 메쉬 (네온 시안 #06B6D4)
     const pathSamples = this.flightCurve.getPoints(120);
     const pathGeo = new THREE.BufferGeometry().setFromPoints(pathSamples);
@@ -439,8 +451,8 @@ export class UavSensorLayer implements maplibregl.CustomLayerInterface {
     const pathLine = new THREE.LineLoop(pathGeo, pathMat);
     this.pathLineGroup.add(pathLine);
 
-    this.uavGroup.visible = this.uavState.isActive;
-    this.pathLineGroup.visible = this.uavState.isActive;
+    this.uavGroup.visible = this.isVisible && this.uavState.isActive;
+    this.pathLineGroup.visible = this.isVisible && this.uavState.isActive;
   }
 
   /**
@@ -448,13 +460,14 @@ export class UavSensorLayer implements maplibregl.CustomLayerInterface {
    */
   private buildDroneModel(): void {
     const root = this.droneBody;
+    // 재질 metalness를 낮게 둔다: 이 장면엔 반사할 환경맵이 없어 금속 재질은 새까맣게 나온다
     const bodyScale = 4.5; // 가시성을 위해 적절한 브리핑 스케일
 
     // 1. 메인 퓨젤라지 동체 (카본 매트 다크 슬레이트)
     const bodyGeo = new THREE.BoxGeometry(1.6 * bodyScale, 0.45 * bodyScale, 2.2 * bodyScale);
     const bodyMat = new THREE.MeshStandardMaterial({
       color: 0x1e293b,
-      metalness: 0.85,
+      metalness: 0.2,
       roughness: 0.25,
     });
     const body = new THREE.Mesh(bodyGeo, bodyMat);
@@ -464,32 +477,32 @@ export class UavSensorLayer implements maplibregl.CustomLayerInterface {
     const armGeo = new THREE.CylinderGeometry(0.12 * bodyScale, 0.12 * bodyScale, 3.8 * bodyScale, 8);
     const armMat = new THREE.MeshStandardMaterial({
       color: 0x0f172a,
-      metalness: 0.9,
+      metalness: 0.2,
       roughness: 0.2,
     });
 
     const arm1 = new THREE.Mesh(armGeo, armMat);
-    arm1.rotation.z = Math.PI / 4;
-    arm1.rotation.y = Math.PI / 2;
+    arm1.rotation.z = Math.PI / 2; // 눕힌 뒤 좌우 45°로 벌려 X자
+    arm1.rotation.y = Math.PI / 4;
     root.add(arm1);
 
     const arm2 = new THREE.Mesh(armGeo, armMat);
-    arm2.rotation.z = -Math.PI / 4;
-    arm2.rotation.y = Math.PI / 2;
+    arm2.rotation.z = Math.PI / 2;
+    arm2.rotation.y = -Math.PI / 4;
     root.add(arm2);
 
     // 3. 4개 로터 모터 및 프로펠러 블레이드
     const motorGeo = new THREE.CylinderGeometry(0.25 * bodyScale, 0.25 * bodyScale, 0.4 * bodyScale, 12);
     const motorMat = new THREE.MeshStandardMaterial({
       color: 0x475569,
-      metalness: 0.8,
+      metalness: 0.2,
       roughness: 0.2,
     });
 
     const propGeo = new THREE.BoxGeometry(2.4 * bodyScale, 0.04 * bodyScale, 0.22 * bodyScale);
     const propMat = new THREE.MeshStandardMaterial({
       color: 0x94a3b8,
-      metalness: 0.5,
+      metalness: 0.2,
       roughness: 0.3,
       transparent: true,
       opacity: 0.85,
@@ -517,7 +530,7 @@ export class UavSensorLayer implements maplibregl.CustomLayerInterface {
     const gimbalGeo = new THREE.SphereGeometry(0.42 * bodyScale, 16, 12);
     const gimbalMat = new THREE.MeshStandardMaterial({
       color: 0x0284c7, // 감시 렌즈 글래스
-      metalness: 0.95,
+      metalness: 0.2,
       roughness: 0.1,
     });
     const gimbal = new THREE.Mesh(gimbalGeo, gimbalMat);
@@ -539,15 +552,10 @@ export class UavSensorLayer implements maplibregl.CustomLayerInterface {
     beaconGreen.position.set(1.4 * bodyScale, 0, 0);
     root.add(beaconGreen);
 
-    // 드론 모델 전체를 Mercator 미터 스케일로 감싸서 uavGroup에 탑재
-    // Three.js(Y-Up) -> Mercator(Z-Up)
-    root.rotation.x = Math.PI / 2;
-
-    const dummyWrapper = new THREE.Group();
-    // 가시성을 위한 적정 스케일 (실제 드론 2m보다 약간 크게 브리핑 가시성 확보)
-    dummyWrapper.scale.set(0.000008, 0.000008, 0.000008);
-    dummyWrapper.add(root);
-    this.uavGroup.add(dummyWrapper);
+    // 지도 좌표는 z가 위: lookAt이 기수(+z)를 진행 방향, 기체 윗면(+y)을 하늘로 맞춘다
+    this.uavGroup.up.set(0, 0, 1);
+    this.droneScale.add(root);
+    this.uavGroup.add(this.droneScale);
   }
 
   private mercatorToLngLat(x: number, y: number): [number, number] {
@@ -558,6 +566,9 @@ export class UavSensorLayer implements maplibregl.CustomLayerInterface {
   }
 
   onRemove(): void {
+    cancelAnimationFrame(this.pendingFpvFrame);
+    this.disposeChildren(this.sensorsGroup);
+    this.disposeChildren(this.pathLineGroup);
     if (this.renderer) {
       this.renderer.dispose();
       this.renderer = null;

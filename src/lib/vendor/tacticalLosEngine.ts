@@ -134,7 +134,7 @@ export class TacticalLosEngine {
 
         const props = feat.properties || {};
         const bH = Number(props.realHeight || props.height || 18.0);
-        const name = String(props.name || props.buld_nm || props.building || '3D 고층 건물');
+        const name = String(props.name || props.buld_nm || props.building || '건물');
 
         candidateBuildings.push({
           cLng,

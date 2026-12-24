@@ -668,8 +668,8 @@ export class TacticalDefenseLayer implements maplibregl.CustomLayerInterface {
           side: THREE.DoubleSide,
         })
       );
-      halo.rotation.x = -Math.PI / 2;
       pulseGroup.add(halo);
+      pulseGroup.scale.setScalar(mercA.meterInMercatorCoordinateUnits()); // 미터 → 지도 좌표(없으면 지구보다 커서 안 보인다)
 
       this.losGroup.add(pulseGroup);
       this.losClearPulseMesh = pulseGroup;
@@ -713,8 +713,8 @@ export class TacticalDefenseLayer implements maplibregl.CustomLayerInterface {
           side: THREE.DoubleSide,
         })
       );
-      halo.rotation.x = -Math.PI / 2;
       pulseGroup.add(halo);
+      pulseGroup.scale.setScalar(mercA.meterInMercatorCoordinateUnits()); // 미터 → 지도 좌표(없으면 지구보다 커서 안 보인다)
 
       this.losGroup.add(pulseGroup);
       this.losClearPulseMesh = pulseGroup;
@@ -728,8 +728,8 @@ export class TacticalDefenseLayer implements maplibregl.CustomLayerInterface {
       ]);
       const blockedMat = new THREE.LineDashedMaterial({
         color: 0xef4444,
-        dashSize: 4,
-        gapSize: 2,
+        dashSize: 12 * mercA.meterInMercatorCoordinateUnits(),
+        gapSize: 8 * mercA.meterInMercatorCoordinateUnits(),
         transparent: true,
         opacity: 0.9,
         depthWrite: false,
@@ -899,9 +899,13 @@ export class TacticalDefenseLayer implements maplibregl.CustomLayerInterface {
 
   private disposeHierarchy(obj: THREE.Object3D): void {
     obj.traverse((child) => {
-      if ((child as THREE.Mesh).isMesh) {
-        const m = child as THREE.Mesh;
-        if (m.geometry) m.geometry.dispose();
+      // 선·글자표도 GPU 자원을 쥐고 있으므로 메시만 고르지 않는다(보안벽 무늬 텍스처는 계속 쓰므로 남긴다)
+      const m = child as THREE.Mesh;
+      m.geometry?.dispose();
+      for (const mat of m.material ? [m.material].flat() : []) {
+        const tex = (mat as THREE.MeshBasicMaterial).map;
+        if (tex && tex !== this.wallTexture) tex.dispose();
+        if (mat !== this.wallMaterial) mat.dispose();
       }
     });
   }
