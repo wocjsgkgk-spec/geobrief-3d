@@ -36,7 +36,7 @@ export const BriefingHeader: React.FC = () => {
   return (
     <div className="absolute top-3 left-4 right-14 md:left-[8.75rem] z-10 pointer-events-none flex justify-between items-start gap-4">
       {/* 1. 메인 타이틀 및 대상지 명칭 (인라인 직접 수정 가능) */}
-      <div className="bg-[#121814]/90 backdrop-blur-md border border-[#2b3a2e] px-4 py-2.5 rounded-xl shadow-2xl max-w-2xl pointer-events-auto transition-all hover:border-emerald-500/60 group">
+      <div className="bg-[#121814]/90 backdrop-blur-md border border-[#2b3a2e] px-4 py-2.5 rounded-xl shadow-2xl flex-1 min-w-0 max-w-sm pointer-events-auto transition-all hover:border-emerald-500/60 group">
         <div className="flex items-center space-x-2">
           <input
             type="text"
@@ -90,7 +90,7 @@ export const BriefingHeader: React.FC = () => {
             <span>접경지역</span>
           </div>
         )}
-        <div className="hidden md:block bg-[#121814]/90 backdrop-blur-md border border-[#2b3a2e] px-3.5 py-2 rounded-xl shadow-2xl text-right text-[11px] space-y-1 transition-all hover:border-emerald-500/60 group">
+        <div className="hidden xl:block bg-[#121814]/90 backdrop-blur-md border border-[#2b3a2e] px-3.5 py-2 rounded-xl shadow-2xl text-right text-[11px] space-y-1 transition-all hover:border-emerald-500/60 group">
         <div className="flex items-center justify-end space-x-1.5 text-slate-300">
           <Building2 className="w-3 h-3 text-emerald-400 flex-shrink-0" />
           <input

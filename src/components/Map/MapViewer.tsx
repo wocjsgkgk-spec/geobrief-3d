@@ -85,7 +85,6 @@ import {
   VWorldProfileEngine,
   VWorldSlopeEngine,
   VWorldTacticalLosEngine,
-  VWorldInspectorEngine,
   VWorldCutFillEngine,
 } from '@/lib/vendor/vworldAnalysisSuite';
 import { MilitarySiteUtilizationEngine } from '@/lib/vendor/militarySiteUtilizationEngine';
@@ -1643,6 +1642,7 @@ export const MapViewer: React.FC = () => {
   const showAccessibilityTable = useMapStore((s) => s.showAccessibilityTable);
   const [showPolygonLabel, setShowPolygonLabel] = useState<boolean>(true);
 
+  const measureKind = useMapStore((st) => st.measureSubtype);
   const cadastralRequestRef = useRef(0);
   const handleCloseCadastralReport = useCallback(() => {
     setCadastralReport(null);
@@ -2746,7 +2746,6 @@ export const MapViewer: React.FC = () => {
       profile: VWorldProfileEngine,
       slope: VWorldSlopeEngine,
       los: VWorldTacticalLosEngine,
-      inspector: VWorldInspectorEngine,
       cutFill: VWorldCutFillEngine,
     };
     (window as any).__vworldReaCore = VWorldReaCoreEngine;
@@ -6457,14 +6456,31 @@ export const MapViewer: React.FC = () => {
             setMeasureResult(res);
           }
         } else if (subtype === 'height') {
-          if (currentPts.length === 0) {
-            addMeasurePoint(pt);
-          } else {
-            const nextPts: [number, number][] = [currentPts[0], pt];
-            addMeasurePoint(pt);
-            const res = VWorld3DMeasureEngine.calculate(map, nextPts, { subtype: 'height' });
-            setMeasureResult(res);
-          }
+          // 화면의 건물 높이에는 추정치가 섞여 있어, 누른 필지의 건축물대장 값을 조회해 보여 준다
+          const store = useMapStore.getState();
+          store.setMeasurePoints([pt]);
+          setMeasureResult(null);
+          fetch(`/api/cadastral-analysis?lng=${pt[0]}&lat=${pt[1]}&regionId=${store.selectedRegionId}`)
+            .then((r) => (r.ok ? r.json() : null))
+            .catch(() => null)
+            .then((d) => {
+              const now = useMapStore.getState();
+              if (now.measureSubtype !== 'height' || now.measurePoints[0] !== pt) return; // 그새 다른 곳을 눌렀다
+              const rep = d?.buildingReport;
+              const ground = d?.accessibilityReport?.elevationM ?? NaN; // 표고를 못 구했으면 화면에서 '미확인'으로 보인다
+              setMeasureResult({
+                subtype: 'height',
+                points: [pt],
+                elevations: [ground, ground],
+                horizontalDistanceMeters: 0,
+                surfaceDistanceMeters: 0,
+                directDistanceMeters: 0,
+                elevationDeltaMeters: 0,
+                slopePercent: 0,
+                slopeDegrees: 0,
+                registerBuildings: rep && rep.status !== 'unknown' ? rep.buildings ?? [] : null,
+              });
+            });
         } else if (subtype === 'area') {
           const nextPts: [number, number][] = [...currentPts, pt];
           addMeasurePoint(pt);
@@ -8319,7 +8335,7 @@ export const MapViewer: React.FC = () => {
         )}
 
         {/* [토목·실무 도구] 정밀 3D 거리 및 고저차 측정 도구 (3D Ruler) 플로팅 카드 */}
-        {(isMeasureMode || measureResult || measurePoints.length > 0) && (
+        {measureKind === 'distance' && (isMeasureMode || measureResult || measurePoints.length > 0) && (
           <div className="absolute top-16 left-6 z-30 w-84 max-w-[calc(100vw-3rem)] bg-[#121722]/95 backdrop-blur-md border border-amber-500/80 rounded-xl shadow-2xl p-3.5 text-xs space-y-3 ring-1 ring-amber-500/30 animate-fade-in">
             {/* 헤더 */}
             <div className="flex items-start justify-between">

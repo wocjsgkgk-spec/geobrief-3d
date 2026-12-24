@@ -3703,7 +3703,7 @@ export const ControlPanel: React.FC = () => {
           <div className="grid grid-cols-3 gap-1 pt-0.5">
             {[
               { type: 'distance' as const, label: '3D 거리/경사', desc: '직선·표고차' },
-              { type: 'height' as const, label: '건물 실측고', desc: '지표~옥상' },
+              { type: 'height' as const, label: '건물 높이', desc: '건축물대장' },
               { type: 'area' as const, label: '다각형 면적', desc: '㎡ 및 평수' },
             ].map((st) => (
               <button
@@ -3725,9 +3725,13 @@ export const ControlPanel: React.FC = () => {
           {/* 측정 안내 문구 */}
           <div className="text-[11px] text-amber-200/80 bg-amber-950/30 p-1.5 rounded border border-amber-800/30">
             {measureSubtype === 'distance' && '지도 위 2개 지점을 클릭하면 3D 경사거리, 2D 수평거리, 표고차(ΔH), 경사도를 즉시 산출합니다.'}
-            {measureSubtype === 'height' && '건물의 지표면 기단부와 옥상 포인트를 클릭하면 실측 건물 높이와 층수를 계산합니다.'}
+            {measureSubtype === 'height' && '건물이 있는 땅을 한 번 누르면 그 필지의 건축물대장에 적힌 높이와 층수를 보여 줍니다.'}
             {measureSubtype === 'area' && '다각형의 모서리를 순서대로 3점 이상 클릭하면 면적(㎡/평), 둘레, 포함 건물/필지 수를 집계합니다.'}
           </div>
+
+          {measureSubtype === 'height' && measurePoints.length > 0 && !measureResult && (
+            <div className="text-[11px] text-slate-300">건축물대장을 조회하는 중입니다…</div>
+          )}
 
           {/* 실시간 측정 결과 카드 */}
           {measureResult && (
@@ -3735,7 +3739,7 @@ export const ControlPanel: React.FC = () => {
               <div className="flex items-center justify-between text-xs">
                 <span className="font-bold text-amber-300 flex items-center gap-1">
                   <CheckCircle2 className="w-3.5 h-3.5 text-amber-400" />
-                  실측 연산 결과
+                  측정 결과
                 </span>
                 <button
                   type="button"
@@ -3776,30 +3780,26 @@ export const ControlPanel: React.FC = () => {
               )}
 
               {measureResult.subtype === 'height' && (
-                <div className="grid grid-cols-2 gap-1.5 text-[11px]">
-                  <div className="col-span-2 p-2 rounded bg-amber-950/50 border border-amber-700/60 flex items-center justify-between">
-                    <div>
-                      <span className="text-slate-400 block text-[11px]">실측 건물 높이</span>
-                      <span className="font-mono font-extrabold text-amber-300 text-base">
-                        {measureResult.buildingHeightMeters?.toFixed(1) || measureResult.elevationDeltaMeters} m
-                      </span>
+                <div className="space-y-1.5 text-[11px]">
+                  {!measureResult.registerBuildings?.length ? (
+                    <div className="p-2 rounded bg-[#101b13] border border-[#213524] text-slate-300">
+                      {measureResult.registerBuildings
+                        ? '이 필지에는 등록된 건축물대장이 없습니다.'
+                        : '건축물대장을 조회하지 못했습니다. 잠시 뒤 다시 눌러 주세요.'}
                     </div>
-                    <span className="font-mono text-xs font-bold px-2 py-1 rounded bg-amber-900/60 text-amber-200 border border-amber-600">
-                      지상 약 {Math.max(1, Math.round((measureResult.buildingHeightMeters || measureResult.elevationDeltaMeters) / 3.2))}층
-                    </span>
-                  </div>
-                  <div className="p-1.5 rounded bg-[#101b13] border border-[#213524]">
-                    <span className="text-slate-400 block text-[11px]">지표면 표고</span>
-                    <span className="font-mono font-bold text-slate-200">
-                      EL. {measureResult.elevations[0]} m
-                    </span>
-                  </div>
-                  <div className="p-1.5 rounded bg-[#101b13] border border-[#213524]">
-                    <span className="text-slate-400 block text-[11px]">옥상 표고</span>
-                    <span className="font-mono font-bold text-amber-300">
-                      EL. {measureResult.elevations[1]} m
-                    </span>
-                  </div>
+                  ) : (
+                    <ul className="space-y-1 max-h-48 overflow-y-auto">
+                      {measureResult.registerBuildings.map((b, i) => (
+                        <li key={i} className="p-2 rounded bg-amber-950/50 border border-amber-700/60 flex items-center justify-between gap-2">
+                          <span className="text-slate-200">{b.name}</span>
+                          <span className="font-mono font-bold text-amber-300 whitespace-nowrap">
+                            {b.heightM > 0 ? `${b.heightM} m` : '높이 미기재'} · {b.floors > 0 ? `지상 ${b.floors}층` : '층수 미기재'}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  <div className="text-slate-400">지표면 표고 {Number.isFinite(measureResult.elevations[0]) ? `EL. ${measureResult.elevations[0]} m` : '미확인'} · 출처: 건축물대장 표제부</div>
                 </div>
               )}
 

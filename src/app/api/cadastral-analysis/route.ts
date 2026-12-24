@@ -252,6 +252,7 @@ export async function GET(req: NextRequest) {
   // [4단계: 건축물대장 표제부 (국토교통부 BldRgstHubService) 및 V-World SPBD]
   // ---------------------------------------------------------------------------
   let buildingInfo: any = null;
+  let registerList: any[] = [];
   let registerAnswered = false; // 건축HUB가 실제로 응답했는지(시간 초과·오류면 '없음'이 아니라 '모름')
   try {
     const origin = req.nextUrl.origin || 'http://localhost:3110';
@@ -265,9 +266,13 @@ export async function GET(req: NextRequest) {
         // 실시간 조회 결과만 인정(캐시 폴백 목록은 이 필지 건물이 아니다)
         if (bldData?.sourceStatus?.buildingRegister === 'live_api') {
           registerAnswered = true;
-          // 한 필지에 주건물과 부속건물(창고·화장실 등)이 함께 있다: 연면적이 가장 큰 주건물을 보여 준다
-          const list: any[] = bldData.buildingRegisters || [];
-          buildingInfo = list.reduce((a: any, b: any) => (Number(b?.totArea) || 0) > (Number(a?.totArea) || 0) ? b : a, list[0] || null);
+          // 한 필지에 주건물과 부속건물(창고·화장실 등)이 함께 있다: 연면적이 가장 큰 건물을 대표로 보여 준다.
+          // 지하주차장은 면적만 커서(원주시청 필지) 다른 건물이 있으면 뒤로 미룬다
+          const isParking = (b: any) => String(b?.dongNm || '').includes('주차');
+          registerList = [...(bldData.buildingRegisters || [])].sort(
+            (a: any, b: any) => Number(isParking(a)) - Number(isParking(b)) || (Number(b?.totArea) || 0) - (Number(a?.totArea) || 0)
+          );
+          buildingInfo = registerList[0] || null;
         }
       }
     }
@@ -345,6 +350,11 @@ export async function GET(req: NextRequest) {
       registerAnswered,
       heightM: buildingInfo.heit || 0,
       approvalDate: buildingInfo.useAprDay || '-',
+      buildings: registerList.slice(0, 20).map((b: any) => ({
+        name: [b.bldNm, b.dongNm].filter(Boolean).join(' ') || b.mainPurpsCdNm || '건물명 미기재',
+        floors: b.grndFlrCnt || 0,
+        heightM: b.heit || 0,
+      })),
       source: !noRegister ? '국토교통부 건축HUB 표제부 API' : registerAnswered ? '건축HUB 조회 결과 없음' : '건축HUB 조회 실패',
     },
     // [4] 지형

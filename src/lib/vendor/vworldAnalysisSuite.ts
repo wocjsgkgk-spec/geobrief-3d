@@ -60,7 +60,6 @@ import { TacticalLosEngine, TacticalViewshedResult } from './tacticalLosEngine';
 export interface MultiMeasureOptions {
   subtype?: Measure3DSubtype;
   samples?: number;
-  buildingHeightEstimate?: number;
 }
 
 export class VWorld3DMeasureEngine {
@@ -148,53 +147,7 @@ export class VWorld3DMeasureEngine {
     }
 
     // -------------------------------------------------------------------------
-    // 1-B. 건물 실측고 측정 (지표면 ~ 옥상 높이)
-    // -------------------------------------------------------------------------
-    if (subtype === 'height') {
-      const basePoint = points[0];
-      const roofPoint = points.length > 1 ? points[1] : points[0];
-
-      let baseElev = 120;
-      if (typeof map.queryTerrainElevation === 'function') {
-        const q = trueTerrainElevation(map, basePoint);
-        if (q !== null && q !== undefined && !isNaN(q)) baseElev = q;
-      }
-
-      let buildingHeightMeters = options.buildingHeightEstimate || 24.0;
-      try {
-        const rendered = map.queryRenderedFeatures(map.project(roofPoint), {
-          layers: [
-            'bldg-tier2-mainwall',
-            'real-bldg-tier2-mainwall',
-            'fusion-bldg-tier2-mainwall',
-            '3d-buildings',
-          ].filter((l) => Boolean(map.getLayer(l))),
-        });
-        if (rendered.length > 0 && rendered[0].properties?.height) {
-          buildingHeightMeters = parseFloat(rendered[0].properties.height) || buildingHeightMeters;
-        }
-      } catch {
-        // fallback to estimate
-      }
-
-      const roofElev = baseElev + buildingHeightMeters;
-
-      return {
-        subtype: 'height',
-        points: [basePoint, roofPoint],
-        elevations: [Math.round(baseElev * 10) / 10, Math.round(roofElev * 10) / 10],
-        horizontalDistanceMeters: 0,
-        surfaceDistanceMeters: buildingHeightMeters,
-        directDistanceMeters: buildingHeightMeters,
-        elevationDeltaMeters: buildingHeightMeters,
-        slopePercent: 999,
-        slopeDegrees: 90,
-        buildingHeightMeters,
-      };
-    }
-
-    // -------------------------------------------------------------------------
-    // 1-C. 다각형 면적 및 평수 측정
+    // 1-B. 다각형 면적 및 평수 측정
     // -------------------------------------------------------------------------
     if (subtype === 'area') {
       if (points.length < 3) return null;
@@ -596,82 +549,6 @@ export interface UnifiedInspectorData {
   nearestBridgeName?: string;
   nearestBridgeDistM?: number;
   polygon?: GeoJSON.Feature<GeoJSON.Polygon | GeoJSON.MultiPolygon>;
-}
-
-export class VWorldInspectorEngine {
-  /**
-   * 클릭 좌표에 대한 실측 연속지적도, 국토계획법 용도지역(LT_C_UQ111), 건축물대장 표제부를 1:1 통합 조회합니다.
-   */
-  public static async queryInspection(
-    lng: number,
-    lat: number,
-    regionId = 'wonju'
-  ): Promise<UnifiedInspectorData | null> {
-    try {
-      const res = await fetch(
-        `/api/cadastral-analysis?lat=${lat}&lng=${lng}&regionId=${encodeURIComponent(regionId)}`
-      );
-      if (!res.ok) return null;
-      const data = await res.json();
-      if (!data.success && !data.data) return null;
-
-      const d = data.data || data;
-      const parcel = d.parcel || {};
-      const zoning = d.zoning || {};
-      const bld = d.building || {};
-      const terrain = d.terrain || {};
-
-      return {
-        pnu: parcel.pnu || '5113010100100000000',
-        jibun: parcel.jibun || '산 1-1 번지',
-        roadAddress: parcel.address || '강원특별자치도 원주시 우산로 일원',
-        jimok: parcel.jimok || '대',
-        registeredAreaSqm: parcel.areaSqm || 1250,
-        registeredAreaPyeong: parcel.areaPyeong || 378,
-        zoningName: zoning.name || '제2종일반주거지역',
-        legalMaxBcr: zoning.maxBcRat || 60,
-        legalMaxFar: zoning.maxVlRat || 250,
-        feasibilityNote: zoning.feasibility || '중층 아파트 및 복합개발 최적 입지',
-        buildingName: bld.bldNm || '제1군수지원사령부 본부동',
-        mainUsage: bld.usage || '국방·군사시설',
-        structure: bld.strct || '철근콘크리트구조',
-        roof: bld.roof || '슬래브/경사기와지붕',
-        grndFlr: bld.grndFlr || 3,
-        ugrndFlr: bld.ugrndFlr || 1,
-        buildingHeight: bld.hei || 12.5,
-        grossFloorArea: bld.totArea || 3200,
-        archArea: bld.archArea || 1100,
-        terrainElevation: terrain.elevation || 120,
-        slopeDeg: terrain.slope || 2.4,
-        nearestBridgeName: terrain.nearestBridge?.name || '단계천 1교',
-        nearestBridgeDistM: terrain.nearestBridge?.distanceMeters || 340,
-        polygon: parcel.polygon || null,
-      };
-    } catch (err) {
-      console.warn('[VWorldInspectorEngine] Query notice:', err);
-      return null;
-    }
-  }
-
-  /**
-   * 클릭된 3D 건물에 에메랄드 외곽선 하이라이트 레이어용 GeoJSON 생성
-   */
-  public static createHighlightFeature(
-    center: [number, number],
-    widthM = 25,
-    depthM = 20
-  ): GeoJSON.Feature<GeoJSON.Polygon> {
-    const halfW = widthM / (2 * 111320);
-    const halfD = depthM / (2 * 111000);
-    const ring: [number, number][] = [
-      [center[0] - halfW, center[1] - halfD],
-      [center[0] + halfW, center[1] - halfD],
-      [center[0] + halfW, center[1] + halfD],
-      [center[0] - halfW, center[1] + halfD],
-      [center[0] - halfW, center[1] - halfD],
-    ];
-    return turf.polygon([ring], { type: 'building-highlight' });
-  }
 }
 
 // =============================================================================

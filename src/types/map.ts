@@ -275,7 +275,8 @@ export interface Measure3DResult {
   elevationDeltaMeters: number;
   slopePercent: number;
   slopeDegrees: number;
-  buildingHeightMeters?: number;
+  /** 높이 측정: 누른 필지의 건축물대장 건물 목록(값 0은 대장에 미기재). null이면 대장 조회 실패 */
+  registerBuildings?: { name: string; floors: number; heightM: number }[] | null;
   areaSqm?: number;
   areaPyeong?: number;
   perimeterMeters?: number;
