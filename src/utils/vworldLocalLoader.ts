@@ -415,10 +415,10 @@ export async function fetchLocalVworldBuildings(options: {
   // [무지연 렌더링 혁신]: 23MB(30,466동) 파일 전체를 브라우저에 다운로드하여 메인 스레드를 3초간 프리즈시키는 방식을 폐기하고,
   // 서버 사이드 BBOX 공간 인덱싱 API(/api/gangwon-spatial)를 통해 현재 뷰포트 내 건물(~150KB)만 초고속 수신합니다.
   try {
-    if (bbox && Array.isArray(bbox) && bbox.length === 4) {
+    // 서버에서는 이 함수를 부르는 곳이 바로 이 API라서 자기 자신을 끝없이 다시 부르게 된다
+    if (typeof window !== 'undefined' && bbox && Array.isArray(bbox) && bbox.length === 4) {
       const bboxStr = bbox.map((v) => Number(v).toFixed(5)).join(',');
-      const relUrl = `/api/gangwon-spatial?bbox=${bboxStr}&regionId=${rId}&layers=buildings`;
-      const apiUrl = typeof window !== 'undefined' ? relUrl : resolveFullUrl(relUrl);
+      const apiUrl = `/api/gangwon-spatial?bbox=${bboxStr}&regionId=${rId}&layers=buildings`;
       const apiRes = await fetch(apiUrl, { headers: { Accept: 'application/json' }, cache: 'no-store' });
       if (apiRes.ok) {
         const apiJson = await apiRes.json();

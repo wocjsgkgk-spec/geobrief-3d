@@ -157,6 +157,10 @@ export async function GET(req: NextRequest) {
   const ji = searchParams.get('ji') || undefined;
   const sigunguName = searchParams.get('sigunguName') || '원주시';
 
+  if (!/^(51|42)\d{3}$/.test(sigunguCd) || !/^\d{5}$/.test(bjdongCd) || !/^\d{0,4}$/.test(bun ?? '') || !/^\d{0,4}$/.test(ji ?? '')) {
+    return NextResponse.json({ success: false, message: '강원 시·군·법정동 코드와 숫자 번지만 조회합니다.' }, { status: 400 });
+  }
+
   const buildingKey = getNormalizedDataGoKrKey();
   const hasValidKey = Boolean(buildingKey && buildingKey.length > 5);
 

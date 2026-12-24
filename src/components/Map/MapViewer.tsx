@@ -493,6 +493,8 @@ const baseStyle: maplibregl.StyleSpecification = {
     },
   },
   layers: [
+    // 먼 곳 항공사진이 아직 안 왔을 때 땅이 검게 비지 않도록 숲 색을 깐다
+    { id: 'ground-fill', type: 'background', paint: { 'background-color': '#33422f' } },
     {
       id: 'satellite-underlay-layer',
       type: 'raster',
@@ -2650,11 +2652,6 @@ export const MapViewer: React.FC = () => {
 
     // [1단계: 검은색 화면 및 RTT 먹통 원천 방지 - 순수 위성 래스터 + 3D DEM 베이스 스타일로 지도 초기화]
     const initialMapStyle = baseStyle;
-    if (initialMapStyle && initialMapStyle.layers) {
-      initialMapStyle.layers = initialMapStyle.layers.filter(
-        (l: any) => l.type !== 'background'
-      );
-    }
 
     const urlRegionParam = typeof window !== 'undefined'
       ? new URLSearchParams(window.location.search).get('region')?.trim().toLowerCase()
@@ -2923,20 +2920,6 @@ export const MapViewer: React.FC = () => {
       if (hasInitializedMapLayers) return;
       hasInitializedMapLayers = true;
       setIsMapLoaded(true);
-
-      // [1. 검은색 background 레이어 존재 시 제거하여 위성 타일 가림 방지]
-      try {
-        const bgLayers = map.getStyle().layers?.filter(
-          (l: any) => l.type === 'background'
-        ) || [];
-        bgLayers.forEach((l: any) => {
-          if (map.getLayer(l.id)) {
-            map.removeLayer(l.id);
-          }
-        });
-      } catch (bgErr) {
-        console.warn('[MapViewer] background layer cleanup notice:', bgErr);
-      }
 
       // [2. 지형(Terrarium DEM)과 위성 레이어 드레이핑(Draping) 결합: 기본 고저차 1.0x 안정화]
       if (map.getSource('terrarium-dem')) {

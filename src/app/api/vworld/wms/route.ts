@@ -11,6 +11,9 @@ export const dynamic = 'force-dynamic';
  * Eliminates client-side V-World API key exposure by securely attaching
  * the server environment key and validating target URL against SSRF rules.
  */
+// 지도 이미지 요청에 필요한 값만 넘긴다. 전부 넘기면 GetCapabilities 응답에 인증키가 섞여 나오고, HTML·외부 SLD 요청도 통과한다
+const GETMAP_PARAMS = ['LAYERS', 'STYLES', 'CRS', 'BBOX', 'WIDTH', 'HEIGHT', 'TRANSPARENT'];
+
 export async function GET(req: NextRequest) {
   try {
     const { searchParams } = new URL(req.url);
@@ -20,20 +23,18 @@ export async function GET(req: NextRequest) {
       process.env.NEXT_PUBLIC_VWORLD_API_KEY ||
       '';
 
-    const forwardParams = new URLSearchParams();
+    const forwardParams = new URLSearchParams({ SERVICE: 'WMS', REQUEST: 'GetMap', VERSION: '1.3.0', FORMAT: 'image/png' });
     searchParams.forEach((val, key) => {
-      // Do not allow client to override API key with untrusted key
-      if (key.toUpperCase() !== 'KEY') {
-        forwardParams.set(key, val);
-      }
+      if (GETMAP_PARAMS.includes(key.toUpperCase())) forwardParams.set(key.toUpperCase(), val);
     });
+    if (!(Number(forwardParams.get('WIDTH')) <= 1024 && Number(forwardParams.get('HEIGHT')) <= 1024)) {
+      return NextResponse.json({ error: 'WIDTH·HEIGHT는 1024 이하여야 합니다' }, { status: 400 });
+    }
 
     if (apiKey) {
       forwardParams.set('KEY', apiKey.trim());
     }
-    if (!forwardParams.has('DOMAIN')) {
-      forwardParams.set('DOMAIN', getVworldDomain());
-    }
+    forwardParams.set('DOMAIN', getVworldDomain());
 
     const upstreamUrl = `https://api.vworld.kr/req/wms?${forwardParams.toString()}`;
 
@@ -61,7 +62,8 @@ export async function GET(req: NextRequest) {
     }
 
     const buffer = await upstreamRes.arrayBuffer();
-    const contentType = upstreamRes.headers.get('content-type') || 'image/png';
+    const contentType = upstreamRes.headers.get('content-type') || '';
+    if (!contentType.startsWith('image/')) return new NextResponse(null, { status: 502 }); // 오류 문서를 이미지로 캐시하지 않는다
 
     return new NextResponse(buffer, {
       status: 200,

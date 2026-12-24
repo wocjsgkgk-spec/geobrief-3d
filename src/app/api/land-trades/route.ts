@@ -17,8 +17,8 @@ export async function GET(request: NextRequest) {
   const jimok = (searchParams.get('jimok') || '').trim();
   const landUse = (searchParams.get('landUse') || '').trim();
   const months = Math.min(Math.max(Number(searchParams.get('months')) || 12, 1), 24);
-  if (!/^\d{5}$/.test(lawdCd)) {
-    return NextResponse.json({ success: false, message: 'lawdCd는 5자리 시·군·구 코드여야 합니다.' }, { status: 400 });
+  if (!/^(51|42)\d{3}$/.test(lawdCd)) {
+    return NextResponse.json({ success: false, message: 'lawdCd는 강원 시·군 5자리 코드여야 합니다.' }, { status: 400 });
   }
   if (!getRtmsKey()) {
     return NextResponse.json({ success: false, status: 'no_key', message: 'DATA_GO_KR_API_KEY가 없습니다.' });

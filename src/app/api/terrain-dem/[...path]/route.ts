@@ -53,8 +53,7 @@ export async function GET(
   // 경로 정규화 (보안 문자열 검사)
   const z = path[0].replace(/[^0-9]/g, '');
   const x = path[1].replace(/[^0-9]/g, '');
-  const rawY = path[2].replace(/[^0-9a-zA-Z._-]/g, '');
-  const y = rawY.endsWith('.png') ? rawY.slice(0, -4) : rawY;
+  const y = path[2].replace(/[^0-9]/g, '');
 
   if (!z || !x || !y) {
     return new NextResponse(FALLBACK_ZERO_DEM_PNG, {

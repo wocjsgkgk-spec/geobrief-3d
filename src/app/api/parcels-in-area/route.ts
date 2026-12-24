@@ -26,12 +26,18 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'polygon(GeoJSON Feature<Polygon>)이 필요합니다' }, { status: 400 });
   }
   let area = 0;
+  let extent = 0;
   try {
+    if (turf.coordAll(polygon).length > 2000) {
+      return NextResponse.json({ error: '꼭짓점은 2,000개까지만 받습니다' }, { status: 400 });
+    }
     area = turf.area(polygon);
+    extent = turf.area(turf.bboxPolygon(turf.bbox(polygon)));
   } catch {
     return NextResponse.json({ error: '잘못된 다각형입니다' }, { status: 400 });
   }
-  if (!(area > 0) || area > MAX_AREA_SQM) {
+  // 멀리 떨어진 조각들은 면적이 작아도 조회 범위가 넓어진다
+  if (!(area > 0) || area > MAX_AREA_SQM || extent > MAX_AREA_SQM * 10) {
     return NextResponse.json({ error: `면적 ${Math.round(area).toLocaleString()}㎡: 0~5㎢ 범위만 조회합니다` }, { status: 400 });
   }
   try {

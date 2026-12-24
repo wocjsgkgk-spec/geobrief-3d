@@ -43,7 +43,6 @@ export async function GET(request: NextRequest) {
 
   const apiKey =
     process.env.VWORLD_API_KEY ||
-    process.env.DATA_GO_KR_API_KEY ||
     '';
 
   const upstreamUrl = VWorldQuadtreeIndexer.getUpstreamTileUrl({

@@ -12,8 +12,8 @@ export const dynamic = 'force-dynamic';
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
   const lawdCd = (searchParams.get('lawdCd') || '').trim();
-  if (!/^\d{5}$/.test(lawdCd)) {
-    return NextResponse.json({ success: false, message: 'lawdCd는 5자리 시·군·구 코드여야 합니다.' }, { status: 400 });
+  if (!/^(51|42)\d{3}$/.test(lawdCd)) {
+    return NextResponse.json({ success: false, message: 'lawdCd는 강원 시·군 5자리 코드여야 합니다.' }, { status: 400 });
   }
   if (!getRtmsKey()) return NextResponse.json({ success: false, status: 'no_key' });
   const { status, trades, period } = await fetchRtmsMonths<AptTrade>('RTMSDataSvcAptTrade', lawdCd, 12, (tag) => {

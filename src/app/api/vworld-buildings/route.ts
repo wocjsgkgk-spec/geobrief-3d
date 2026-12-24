@@ -238,8 +238,10 @@ export async function GET(request: NextRequest) {
     subCells.push([minLng, minLat, maxLng, maxLat]);
   }
 
+  const maxFeatures = Math.min(25000, Math.max(100, Number(searchParams.get('maxFeatures')) || 25000));
+
   // 서버 사이드 메모리 캐시 검사
-  const cacheKey = `${cleanKey.slice(0, 6)}_${minLng.toFixed(3)}_${minLat.toFixed(3)}_${maxLng.toFixed(3)}_${maxLat.toFixed(3)}`;
+  const cacheKey = `${cleanKey.slice(0, 6)}_${minLng.toFixed(3)}_${minLat.toFixed(3)}_${maxLng.toFixed(3)}_${maxLat.toFixed(3)}_${maxFeatures}`;
   const cached = serverVworldCache.get(cacheKey);
   if (cached && Date.now() - cached.timestamp < SERVER_CACHE_TTL_MS) {
     return NextResponse.json(cached.data);
@@ -247,12 +249,11 @@ export async function GET(request: NextRequest) {
 
   // 3. V-World OGC WFS 1.1.0 API 호출 (LT_C_SPBD)
   const preferredDomain = getVworldDomain();
-  const maxFeaturesParam = searchParams.get('maxFeatures');
-  const maxFeatures = Math.min(25000, Math.max(100, parseInt(maxFeaturesParam || '25000', 10)));
 
   const rawFeatures: any[] = [];
   const seenFeatureIds = new Set<string>();
   let hasAuthOrQuotaError = false;
+  let hasFailedCell = false; // 일부라도 못 받았으면 건물이 빠진 결과이므로 캐시하지 않는다
   let authErrorMessage = '';
 
   try {
@@ -301,10 +302,12 @@ export async function GET(request: NextRequest) {
             [];
           return items;
         } catch {
+          hasFailedCell = true;
           return [];
         }
       } catch (err: any) {
         clearTimeout(timeoutId);
+        hasFailedCell = true;
         console.warn('[V-World Data API] Cell fetch notice:', err?.message || err);
         return [];
       }
@@ -459,7 +462,9 @@ export async function GET(request: NextRequest) {
       const oldestKey = serverVworldCache.keys().next().value;
       if (oldestKey) serverVworldCache.delete(oldestKey);
     }
-    serverVworldCache.set(cacheKey, { timestamp: Date.now(), data: result });
+    if (!hasAuthOrQuotaError && !hasFailedCell) {
+      serverVworldCache.set(cacheKey, { timestamp: Date.now(), data: result });
+    }
     return NextResponse.json(result);
   } catch (err) {
     console.warn('[V-World WFS Exception]', (err as Error)?.message || err);

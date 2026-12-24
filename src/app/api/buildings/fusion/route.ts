@@ -306,65 +306,6 @@ async function fetchOsmBuildings(
   return { tagMap, osmFeatures };
 }
 
-/**
- * 국토교통부 건물통합정보 / 건축물대장 API (공공데이터포털 data.go.kr) 조회
- */
-async function fetchPublicDataBuildingRegistry(
-  apiKey: string,
-  minLng: number,
-  minLat: number,
-  maxLng: number,
-  maxLat: number
-): Promise<Map<string, { height?: number; levels?: number; name?: string; bdtypCd?: string }>> {
-  const registryMap = new Map<string, { height?: number; levels?: number; name?: string; bdtypCd?: string }>();
-  if (!apiKey || apiKey === 'your_public_data_portal_key_here') return registryMap;
-
-  // 공공데이터포털 건축물대장 표제부 API 엔드포인트
-  const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), 4000);
-
-  try {
-    // 국토교통부 오픈데이터 연동 규격
-    const url = assertSafeUpstreamUrl(
-      `https://apis.data.go.kr/1613000/BldRgstService_v2/getBrTitleInfo?serviceKey=${encodeURIComponent(
-        apiKey
-      )}&numOfRows=100&pageNo=1&_type=json`
-    );
-
-    const res = await fetch(url, {
-      signal: controller.signal,
-      cache: 'no-store',
-    });
-
-    clearTimeout(timeoutId);
-
-    if (res.ok) {
-      const json = await res.json();
-      const items = json?.response?.body?.items?.item || [];
-      for (const it of Array.isArray(items) ? items : [items]) {
-        const bldName = (it.bldNm || '').trim();
-        const height = parseFloat(it.heit || '0');
-        const levels = parseInt(it.grndFlrCnt || '0', 10);
-        const bdtypCd = it.mainPurpsCd || '';
-
-        if (bldName) {
-          registryMap.set(bldName.toLowerCase(), {
-            height: height > 0 ? height : undefined,
-            levels: levels > 0 ? levels : undefined,
-            name: bldName,
-            bdtypCd,
-          });
-        }
-      }
-    }
-  } catch {
-    clearTimeout(timeoutId);
-    // 공공데이터포털 미등록 또는 통신 불가 시 V-World + OSM으로 무중단 폴백
-  }
-
-  return registryMap;
-}
-
 // 서버 사이드 인메모리 융합 BBOX 공간 쿼리 캐시 (TTL 15분, 최대 300개 영역)
 const serverFusionCache = new Map<string, { timestamp: number; data: any }>();
 const SERVER_CACHE_TTL_MS = 15 * 60 * 1000;
@@ -453,9 +394,6 @@ export async function GET(request: NextRequest) {
     '';
   const cleanVworldKey = rawVworldKey.replace(/['"`]/g, '').trim();
 
-  const rawDataGoKey = process.env.DATA_GO_KR_API_KEY || '';
-  const cleanDataGoKey = rawDataGoKey.replace(/['"`]/g, '').trim();
-
   const domain = getVworldDomain();
 
   // 3. 국토교통부 브이월드 OGC WFS 1.1.0 실측 건물 수신
@@ -499,13 +437,8 @@ export async function GET(request: NextRequest) {
     hasVworld = false;
   }
 
-  // 병렬 수신: OSM Overpass 건물 폴리곤 및 지붕 태그 & 국토교통부 공공데이터
-  const [{ tagMap: osmTagsMap, osmFeatures }, publicDataMap] = await Promise.all([
-    fetchOsmBuildings(minLng, minLat, maxLng, maxLat),
-    fetchPublicDataBuildingRegistry(cleanDataGoKey, minLng, minLat, maxLng, maxLat),
-  ]);
-
-  const hasDataGoKr = publicDataMap.size > 0;
+  // OSM Overpass 건물 폴리곤 및 지붕 태그
+  const { tagMap: osmTagsMap, osmFeatures } = await fetchOsmBuildings(minLng, minLat, maxLng, maxLat);
   let hasOsm = osmTagsMap.size > 0 || osmFeatures.length > 0;
 
   // 4. 피처 컬렉션 추출: V-World WFS 우선, V-World 부재 또는 인증키 에러 시 OSM Overpass 건물 폴리곤으로 자동 대체 (가짜 더미 0건 보장)
@@ -545,25 +478,22 @@ export async function GET(request: NextRequest) {
 
       const lookupKey = bldName.toLowerCase();
 
-      // [2] 국토교통부 건물통합정보(공공데이터포털) 교차 매핑
-      const publicData = publicDataMap.get(lookupKey);
-
       // [3] 건물 용도 및 국방/공공 플래그 판별
       const { usageType, isMilitaryOrPublic, category, color: baseColor } = classifyBuildingUsage(
         bldName,
         buldNmDc,
-        publicData?.bdtypCd || bdtypCd
+        bdtypCd
       );
 
       // [4] 실측 지상층수(grnd_flr / gro_flo_co) 및 건물높이(hei) 정밀 추출 및 층당 3.2m 계산
       const parsedGrndFlr = parseInt(
-        String(props.grnd_flr || props.GRND_FLR || publicData?.levels || props.gro_flo_co || props.GRO_FLO_CO || props.grnd_flr_cnt || ''),
+        String(props.grnd_flr || props.GRND_FLR || props.gro_flo_co || props.GRO_FLO_CO || props.grnd_flr_cnt || ''),
         10
       );
       const hasGrndFlr = !isNaN(parsedGrndFlr) && parsedGrndFlr > 0;
 
       const parsedHei = parseFloat(
-        String(props.hei || props.HEI || publicData?.height || props.bld_hgt || props.height || '')
+        String(props.hei || props.HEI || props.bld_hgt || props.height || '')
       );
       const hasHei = !isNaN(parsedHei) && parsedHei > 0;
 
@@ -616,7 +546,7 @@ export async function GET(request: NextRequest) {
 
       // 건물용도명 추출
       const usageName = String(
-        props.main_purps_cd_nm || props.bdtyp_cd_nm || (publicData as any)?.mainPurpsCdNm || props.usage_nm || usageType
+        props.main_purps_cd_nm || props.bdtyp_cd_nm || props.usage_nm || usageType
       ).trim();
 
       // 건축 외장재 컬러 팔레트:
@@ -666,7 +596,7 @@ export async function GET(request: NextRequest) {
           source: isOsmFallback ? 'osm' : 'fusion',
           fusedSources: {
             vworld: !isOsmFallback && hasVworld,
-            dataGoKr: !!publicData,
+            dataGoKr: false,
             osm: isOsmFallback || !!osmData,
           },
         },
@@ -683,7 +613,7 @@ export async function GET(request: NextRequest) {
     status: 'connected' as const,
     fusionSources: {
       vworld: hasVworld,
-      dataGoKr: hasDataGoKr,
+      dataGoKr: false,
       osm: hasOsm,
     },
     featureCount: fusedFeatures.length,
@@ -699,7 +629,7 @@ export async function GET(request: NextRequest) {
     const oldestKey = serverFusionCache.keys().next().value;
     if (oldestKey) serverFusionCache.delete(oldestKey);
   }
-  serverFusionCache.set(cacheKey, { timestamp: Date.now(), data: responsePayload });
+  if (hasVworld) serverFusionCache.set(cacheKey, { timestamp: Date.now(), data: responsePayload }); // V-World 실패 때의 대체 결과는 저장하지 않는다
 
   return NextResponse.json(responsePayload);
 }

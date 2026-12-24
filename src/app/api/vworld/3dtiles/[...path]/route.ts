@@ -22,12 +22,11 @@ export async function GET(
     return getTileset(request);
   }
 
-  if (path.some((seg) => seg === '..' || seg === '.')) {
-    return new NextResponse('Invalid tile path', { status: 400 });
-  }
-
   // 2. 경로 정규화 및 지역 기반 상류 원천 URL 동적 매핑
   const cleanSegments = path.map((seg) => seg.replace(/[^a-zA-Z0-9._$-]/g, ''));
+  if (cleanSegments.some((seg) => seg === '..' || seg === '.')) {
+    return new NextResponse('Invalid tile path', { status: 400 });
+  }
   const joinedPath = cleanSegments.join('/');
   const regionParam = (new URL(request.url).searchParams.get('region') || 'wonju').toLowerCase();
   const REGION_BASE_DIR: Record<string, string> = {
